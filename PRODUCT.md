@@ -10,7 +10,7 @@ web
 
 ## Users
 
-Publicul principal este format din cupluri din România care își organizează nunta și au nevoie să transforme multe detalii disparate într-un plan coerent. Publicul secundar include partenerii, membrii familiei, plannerii și echipa operațională care colaborează în același eveniment. Landing-ul vorbește persoanei care decide dacă Sarbato îi poate reda controlul fără să îi ceară să înțeleagă arhitectura produsului.
+Sarbato se adresează persoanelor și echipelor care organizează evenimente în România, de la nunți, botezuri și aniversări până la conferințe, festivaluri și evenimente corporate. Organizatorii colaborează cu familia, colegii sau echipa de producție pentru a coordona fiecare etapă a evenimentului.
 
 ## Product Purpose
 

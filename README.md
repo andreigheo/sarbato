@@ -1,6 +1,10 @@
-# WeddingOS
+# Sarbato
 
-WeddingOS este un workspace pnpm cu frontend Next.js, backend NestJS modular și worker BullMQ persistent. Slice 0/1 acoperă autentificarea, sesiunile, workspaces, memberships, roluri/capabilities, echipa, preferințele și auditul. Slice 2A adaugă transactional outbox, joburi durabile, livrare email asincronă, notificări, activity projections și onboarding persistent. Modulele de planning, guests, vendors, finance, contracts, billing și AI rămân planificate.
+Sarbato este o platformă în limba română pentru organizarea evenimentelor, de la nunți, botezuri și aniversări până la conferințe, festivaluri și evenimente corporate. Organizatorii și echipele lor pot coordona invitațiile, confirmările de participare, furnizorii și bugetul în același loc.
+
+## Arhitectură
+
+Proiectul folosește un workspace pnpm cu frontend Next.js, backend modular NestJS și un worker persistent BullMQ.
 
 ## Cerințe locale
 
