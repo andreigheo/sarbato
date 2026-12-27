@@ -556,7 +556,7 @@ test("S10C E2E 16 — complete restore target is isolated from source", async ()
   }
 });
 
-test("S10C E2E 17 — security gate has zero critical and high findings", async () => {
+test("S10C E2E 17 — security gate has zero findings across all dependency severities", async () => {
   const gate = JSON.parse(
     await readFile(
       resolve(root, "ops/release-evidence/current/security-gate.json"),
@@ -564,12 +564,17 @@ test("S10C E2E 17 — security gate has zero critical and high findings", async 
     ),
   ) as {
     status: string;
-    vulnerabilities: { critical: number; high: number };
+    vulnerabilities: {
+      critical: number;
+      high: number;
+      moderate: number;
+      low: number;
+    };
     secretFindings: number;
   };
   expect(gate).toMatchObject({
     status: "PASSED",
-    vulnerabilities: { critical: 0, high: 0 },
+    vulnerabilities: { critical: 0, high: 0, moderate: 0, low: 0 },
     secretFindings: 0,
   });
 });
@@ -820,7 +825,9 @@ function mutationHeaders(extra: Record<string, string> = {}) {
 async function seedReadyReleaseEvidence(directory: string) {
   const files: Record<string, unknown> = {
     "pnpm-audit.json": {
-      metadata: { vulnerabilities: { high: 0, critical: 0 } },
+      metadata: {
+        vulnerabilities: { high: 0, critical: 0, moderate: 0, low: 0 },
+      },
     },
     "beta-gate.json": {
       database: { migrationsUpToDate: true },

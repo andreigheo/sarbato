@@ -1,3 +1,4 @@
+import { dependenciesClean } from "./dependency-policy.mjs";
 import { createHash } from "node:crypto";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -58,9 +59,7 @@ const gates = {
   openApi: beta?.artifacts?.openApi === true,
   openApiArtifact: await fresh("openapi.json", 24),
   builds: beta?.build?.passed === true,
-  dependencyScan:
-    (vulnerabilities.high ?? Infinity) === 0 &&
-    (vulnerabilities.critical ?? Infinity) === 0,
+  dependencyScan: dependenciesClean(vulnerabilities),
   secretScan: beta?.security?.secretFindings === 0,
   securityGate: securityGate?.status === "PASSED",
   sbom: await fresh("weddingos.cdx.json", 24),

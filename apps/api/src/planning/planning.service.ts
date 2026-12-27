@@ -3099,7 +3099,12 @@ export class PlanningService {
     );
   }
 
-  async search(userId: string, workspaceId: string, query: string, capabilities: readonly CapabilityKey[]) {
+  async search(
+    userId: string,
+    workspaceId: string,
+    query: string,
+    capabilities: readonly CapabilityKey[],
+  ) {
     return this.database.withContext(
       { userId, workspaceId },
       async (transaction) => {
@@ -3793,8 +3798,19 @@ export class PlanningService {
               href: `/accommodation?property=${item.propertyId}&room=${item.id}`,
             })),
             ...shortcuts(q),
-          ].filter((item) => capabilities.includes(searchPermissions[item.type]))
-            .sort((a, b) => Number(b.title.toLocaleLowerCase("ro") === q.toLocaleLowerCase("ro")) - Number(a.title.toLocaleLowerCase("ro") === q.toLocaleLowerCase("ro")))
+          ]
+            .filter((item) =>
+              capabilities.includes(searchPermissions[item.type]),
+            )
+            .sort(
+              (a, b) =>
+                Number(
+                  b.title.toLocaleLowerCase("ro") === q.toLocaleLowerCase("ro"),
+                ) -
+                Number(
+                  a.title.toLocaleLowerCase("ro") === q.toLocaleLowerCase("ro"),
+                ),
+            )
             .slice(0, 50),
         };
       },

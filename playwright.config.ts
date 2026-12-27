@@ -67,7 +67,12 @@ export default defineConfig({
               ...devices["Desktop Safari"],
               launchOptions:
                 process.platform === "linux"
-                  ? { env: { ...process.env, WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1" } }
+                  ? {
+                      env: {
+                        ...process.env,
+                        WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1",
+                      },
+                    }
                   : {},
             },
           },

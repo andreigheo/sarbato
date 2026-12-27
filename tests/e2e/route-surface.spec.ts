@@ -344,7 +344,9 @@ test("Account navigation — validate invitation destinations and clear the sess
   try {
     const page = await context.newPage();
     await page.goto("/start");
-    const link = page.getByPlaceholder("https://sarbato.space/invitation?token=...");
+    const link = page.getByPlaceholder(
+      "https://sarbato.space/invitation?token=...",
+    );
     const open = page.getByRole("button", { name: "Deschide invitația" });
     for (const invalid of [
       "https://example.invalid/invitation?token=test",
@@ -353,7 +355,9 @@ test("Account navigation — validate invitation destinations and clear the sess
     ]) {
       await link.fill(invalid);
       await open.click();
-      await expect(page.getByText("Lipește linkul complet primit în invitația Sarbato.")).toBeVisible();
+      await expect(
+        page.getByText("Lipește linkul complet primit în invitația Sarbato."),
+      ).toBeVisible();
       await expect(page).toHaveURL(origin + "/start");
     }
     for (const path of ["/invitation", "/vendor-invitation"]) {
@@ -364,11 +368,17 @@ test("Account navigation — validate invitation destinations and clear the sess
       await page.goBack();
       await expect(link).toBeVisible();
     }
-    await page.getByRole("button", { name: "Deconectare", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Deconectare", exact: true })
+      .click();
     await expect(page).toHaveURL(origin + "/sign-in?switch=1");
-    await expect.poll(async () =>
-      (await context.cookies()).some(({ name }) => name === "weddingos_session"),
-    ).toBe(false);
+    await expect
+      .poll(async () =>
+        (await context.cookies()).some(
+          ({ name }) => name === "weddingos_session",
+        ),
+      )
+      .toBe(false);
   } finally {
     await context.close();
   }
@@ -387,12 +397,18 @@ test("Account navigation — sign-in switch clears a stale cookie if logout fail
       failedLogout = true;
       await route.abort();
     });
-    await page.getByRole("button", { name: "Deconectare", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Deconectare", exact: true })
+      .click();
     await expect(page).toHaveURL(origin + "/sign-in?switch=1");
     expect(failedLogout).toBe(true);
-    await expect.poll(async () =>
-      (await context.cookies()).some(({ name }) => name === "weddingos_session"),
-    ).toBe(false);
+    await expect
+      .poll(async () =>
+        (await context.cookies()).some(
+          ({ name }) => name === "weddingos_session",
+        ),
+      )
+      .toBe(false);
   } finally {
     await context.close();
   }

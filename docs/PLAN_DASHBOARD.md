@@ -61,15 +61,15 @@ Scenariile sunt în `tests/e2e/slice-1.spec.ts`, `slice-2b.spec.ts`, `slice-3.sp
 
 ### Rezultate locale
 
-| Verificare | Rezultat |
-| --- | --- |
-| Compilare contracte, API, worker și Next.js | Reușită |
-| TypeScript pentru aplicația web | Fără erori |
-| ESLint pentru src | 0 erori, 20 de avertismente privind navigarea cu window.location.assign |
-| Teste unitare web, worker, API | 123 + 32 + 278 trecute |
-| Teste de integrare | 42 din 42 trecute |
-| Rute pe build | 69 din 69 trecute |
-| Playwright Chromium, inclusiv scenarii API | 266 din 266 trecute |
+| Verificare                                  | Rezultat                                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| Compilare contracte, API, worker și Next.js | Reușită                                                                 |
+| TypeScript pentru aplicația web             | Fără erori                                                              |
+| ESLint pentru src                           | 0 erori, 20 de avertismente privind navigarea cu window.location.assign |
+| Teste unitare web, worker, API              | 123 + 32 + 278 trecute                                                  |
+| Teste de integrare                          | 42 din 42 trecute                                                       |
+| Rute pe build                               | 69 din 69 trecute                                                       |
+| Playwright Chromium, inclusiv scenarii API  | 266 din 266 trecute                                                     |
 
 Testele au rulat în mediul local izolat, cu câte un proces Playwright. Acoperirea include problemele reproduse la audit. Unele combinații de tip de rezultat și permisiuni rămân fără un scenariu separat. Nu s-au rulat Firefox, WebKit sau tranzacții externe în această etapă. Nu s-a făcut publicare în producție.
 
@@ -94,14 +94,14 @@ Scenariile sunt în [slice-5.spec.ts](../tests/e2e/slice-5.spec.ts). Folosesc co
 
 ### Rezultatele etapei 2
 
-| Verificare | Rezultat |
-| --- | --- |
-| Build local pentru producție | API, worker și Next.js trecute |
-| Teste unitare | 123 web, 32 worker și 278 API trecute |
-| Integrare API | 42 din 42 trecute |
-| TypeScript și ESLint | Verificare TypeScript trecută, lint API trecut, lint web fără erori. Unul dintre cele 15 avertismente a fost corectat și reverificat punctual, celelalte 14 sunt în afara paginilor modificate |
-| Mediu local | 3 migrări aplicate. API, Redis și worker disponibile. OpenAPI confirmă 718 operații pe 559 de căi, fără contracte lipsă |
-| Chromium și API pe buildul de verificare | 62 din 62 scenarii comerciale și 7 din 7 verificări de roluri trecute |
+| Verificare                               | Rezultat                                                                                                                                                                                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build local pentru producție             | API, worker și Next.js trecute                                                                                                                                                                 |
+| Teste unitare                            | 123 web, 32 worker și 278 API trecute                                                                                                                                                          |
+| Integrare API                            | 42 din 42 trecute                                                                                                                                                                              |
+| TypeScript și ESLint                     | Verificare TypeScript trecută, lint API trecut, lint web fără erori. Unul dintre cele 15 avertismente a fost corectat și reverificat punctual, celelalte 14 sunt în afara paginilor modificate |
+| Mediu local                              | 3 migrări aplicate. API, Redis și worker disponibile. OpenAPI confirmă 718 operații pe 559 de căi, fără contracte lipsă                                                                        |
+| Chromium și API pe buildul de verificare | 62 din 62 scenarii comerciale și 7 din 7 verificări de roluri trecute                                                                                                                          |
 
 În rularea completă inițială au trecut 254 din 268 de teste. Două au eșuat, iar 12 au fost omise din cauza ordinii de execuție. Testul pentru Favorite a descoperit că organizatorul primea mereu disponibilitate necunoscută. După corecție, profilul 51 apare inclusiv la filtrarea după dată, iar în Favorite apar schimbările de preț și disponibilitate. Am verificat și că o reprogramare în conflict este respinsă, că o programare validă actualizează calendarul și că anularea o elimină.
 
@@ -135,15 +135,15 @@ Scenariile sunt în `tests/e2e/slice-3.spec.ts`, `tests/e2e/slice-4.spec.ts` și
 - Același scenariu verifică separat răspunsurile familiilor, transportul la două evenimente și o singură cerere de cazare. Urmărește procesarea în fundal până la final, compară versiunea alocării după două citiri și verifică efectele unei corecții asupra mesei, meniului, alergiilor, transportului și cazării.
 - Prima rulare de integrare a scos la iveală două regresii. Am restabilit dezactivarea meniului anterior când noul formular ascunde alegerea și am păstrat ultima confirmare a familiei pentru logistică până la primirea unui nou răspuns. Toate cele 42 de teste au trecut la reluare.
 
-| Verificare | Rezultat |
-| --- | --- |
-| Teste unitare | 435 trecute, dintre care 125 web, 278 API și 32 worker |
-| Integrare locală | 42 din 42 trecute |
-| Scenarii Chromium pentru etapa 3 | 61 din 61 trecute, incluse și în suita completă |
-| Regresie completă Chromium și API | 270 din 270 trecute la ultima rulare |
-| Build local | Pachetul de bază de date, API, worker și Next.js au trecut |
-| TypeScript și ESLint | TypeScript trecut. Lint fără erori, cu 4 avertismente de navigare în afara paginilor etapei |
-| Servicii locale | API pregătit, PostgreSQL și Redis conectate, worker sănătos |
+| Verificare                        | Rezultat                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| Teste unitare                     | 435 trecute, dintre care 125 web, 278 API și 32 worker                                      |
+| Integrare locală                  | 42 din 42 trecute                                                                           |
+| Scenarii Chromium pentru etapa 3  | 61 din 61 trecute, incluse și în suita completă                                             |
+| Regresie completă Chromium și API | 270 din 270 trecute la ultima rulare                                                        |
+| Build local                       | Pachetul de bază de date, API, worker și Next.js au trecut                                  |
+| TypeScript și ESLint              | TypeScript trecut. Lint fără erori, cu 4 avertismente de navigare în afara paginilor etapei |
+| Servicii locale                   | API pregătit, PostgreSQL și Redis conectate, worker sănătos                                 |
 
 La prima rulare completă, 268 din 270 de teste au trecut. Am stabilizat ordinea răspunsurilor și a selecțiilor RSVP și am făcut verificarea de contrast după animația de deschidere a dialogului, cu aceleași praguri de accesibilitate. Am repetat integrarea și întreaga suită Chromium pe versiunea corectată.
 
@@ -162,15 +162,15 @@ Rezultatele sunt locale, pe date izolate. Nu am validat în această etapă Fire
 
 Scenariul 31 creează un eveniment cu 105 invitați. Verifică absența invitatului 105 de pe prima pagină, îl înregistrează prin căutare manuală și citește starea din CSV-ul descărcat. Verifică blocarea închiderii din interfață și API, rezolvă restanțele, închide planul, verifică refuzul redeschiderii unei verificări și caută planul în arhivă înainte și după reîncărcare.
 
-| Verificare | Rezultat |
-| --- | --- |
-| Teste unitare | 435 trecute, dintre care 125 web, 278 API și 32 worker |
-| Integrare API | 42 din 42 trecute |
-| Scenarii Chromium și API pentru etapa 4 | 31 din 31 trecute |
-| Regresie completă Chromium și API | 272 din 272 trecute, inclusiv cele 31 ale etapei 4 |
-| Build local | API, worker și Next.js au trecut |
-| TypeScript și ESLint | TypeScript trecut. Lint fără erori, cu 4 avertismente în alte pagini |
-| Servicii locale | API pregătit, PostgreSQL și Redis conectate, worker sănătos |
+| Verificare                              | Rezultat                                                             |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| Teste unitare                           | 435 trecute, dintre care 125 web, 278 API și 32 worker               |
+| Integrare API                           | 42 din 42 trecute                                                    |
+| Scenarii Chromium și API pentru etapa 4 | 31 din 31 trecute                                                    |
+| Regresie completă Chromium și API       | 272 din 272 trecute, inclusiv cele 31 ale etapei 4                   |
+| Build local                             | API, worker și Next.js au trecut                                     |
+| TypeScript și ESLint                    | TypeScript trecut. Lint fără erori, cu 4 avertismente în alte pagini |
+| Servicii locale                         | API pregătit, PostgreSQL și Redis conectate, worker sănătos          |
 
 Testele au folosit date izolate și stocare locală. În etapa 4 nu am rulat Firefox, Safari/WebKit sau teste în producție. Nu am făcut deploy.
 
@@ -205,16 +205,16 @@ Testele au folosit date izolate și stocare locală. În etapa 4 nu am rulat Fir
 
 Pentru testele izolate Copilot se rulează numai scenariul `Copilot provider boundary`, cu `SARBATO_E2E_COPILOT=off` și apoi `SARBATO_E2E_COPILOT=local`. În primul caz nu pleacă nicio cerere. În al doilea, un server de test pe interfața locală primește date fictive, întoarce o propunere fără efecte automate, apoi răspunde cu HTTP 503 pentru verificarea răspunsului local de rezervă.
 
-| Verificare | Rezultat |
-| --- | --- |
-| Integrare API | 42 din 42 trecute |
-| Planificare și inteligență, Chromium și API | 54 din 54 trecute |
-| Copilot cu furnizor oprit și furnizor local | 2 din 2 trecute separat |
-| Regresie completă Chromium și API | 275 din 275 trecute, incluzând cele 54 de scenarii dedicate |
-| Unitare | 435 din 435 trecute, dintre care 125 web, 278 API și 32 worker |
-| Build local | Next.js, API și worker au trecut |
-| TypeScript și ESLint | TypeScript trecut. Lint fără erori, cu 4 avertismente existente în afara etapei |
-| Servicii locale | API pregătit, PostgreSQL și Redis conectate, worker sănătos |
+| Verificare                                  | Rezultat                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| Integrare API                               | 42 din 42 trecute                                                               |
+| Planificare și inteligență, Chromium și API | 54 din 54 trecute                                                               |
+| Copilot cu furnizor oprit și furnizor local | 2 din 2 trecute separat                                                         |
+| Regresie completă Chromium și API           | 275 din 275 trecute, incluzând cele 54 de scenarii dedicate                     |
+| Unitare                                     | 435 din 435 trecute, dintre care 125 web, 278 API și 32 worker                  |
+| Build local                                 | Next.js, API și worker au trecut                                                |
+| TypeScript și ESLint                        | TypeScript trecut. Lint fără erori, cu 4 avertismente existente în afara etapei |
+| Servicii locale                             | API pregătit, PostgreSQL și Redis conectate, worker sănătos                     |
 
 După regresia completă, am corectat ordinea declarațiilor în fișa riscului pentru React Compiler. Am repetat buildul web, cele 54 de scenarii dedicate, TypeScript și ESLint.
 
@@ -259,14 +259,14 @@ Verificările au folosit date de test, Chromium și servicii locale. Nu am testa
 
 Rezultatele de mai sus descriu fiecare etapă la momentul implementării. Auditul final reia împreună fluxurile active pe date locale izolate. Scenariile combină acțiuni în browser, apeluri API și verificări ale efectelor persistate.
 
-| Etapa | Fluxuri urmărite |
-| --- | --- |
-| 1 | Sarcini și căutare dincolo de prima pagină, navigare rapidă, filtre de activitate și conținutul CSV descărcat |
-| 2 | Buget și paginare în Marketplace, ciornă, cerere, negociere, contract și efectul rezervării asupra bugetului |
-| 3 | Studio, ciornă și versiune publicată, campanii, deschiderea invitației, RSVP și actualizarea logisticii |
-| 4 | Listă și check-in pe pagina a doua, export, moderare și retragere din galerie, închidere și arhivă |
-| 5 | Automatizări, riscuri și Plan B, persistența conversațiilor și indisponibilitatea serviciului AI |
-| 6 | Profil și catalog, schimbarea organizației, abonamente, moderare, suport, permisiuni și setări |
+| Etapa | Fluxuri urmărite                                                                                              |
+| ----- | ------------------------------------------------------------------------------------------------------------- |
+| 1     | Sarcini și căutare dincolo de prima pagină, navigare rapidă, filtre de activitate și conținutul CSV descărcat |
+| 2     | Buget și paginare în Marketplace, ciornă, cerere, negociere, contract și efectul rezervării asupra bugetului  |
+| 3     | Studio, ciornă și versiune publicată, campanii, deschiderea invitației, RSVP și actualizarea logisticii       |
+| 4     | Listă și check-in pe pagina a doua, export, moderare și retragere din galerie, închidere și arhivă            |
+| 5     | Automatizări, riscuri și Plan B, persistența conversațiilor și indisponibilitatea serviciului AI              |
+| 6     | Profil și catalog, schimbarea organizației, abonamente, moderare, suport, permisiuni și setări                |
 
 ### Corecții și acoperire suplimentară
 
@@ -285,10 +285,10 @@ Cu serviciile de test pregătite și buildul E2E disponibil, se setează `SARBAT
 ### Rezultatele finale
 
 | Motor Playwright | Scenarii trecute | Eșuate | Omise din suita activă |
-| --- | ---: | ---: | ---: |
-| Chromium | 285 | 0 | 0 |
-| Firefox | 285 | 0 | 0 |
-| WebKit pe Linux | 285 | 0 | 0 |
+| ---------------- | ---------------: | -----: | ---------------------: |
+| Chromium         |              285 |      0 |                      0 |
+| Firefox          |              285 |      0 |                      0 |
+| WebKit pe Linux  |              285 |      0 |                      0 |
 
 În total au trecut 855 de execuții ale acelorași 285 de scenarii, cu un singur worker și fără reîncercări automate. Cele patru scenarii adăugate față de etapa 6 sunt cele trei inventare mobile și schimbarea organizației furnizorului. Rulările de diagnostic și repetările dedicate nu se adună la acest total.
 

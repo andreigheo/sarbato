@@ -6,11 +6,11 @@ Capturile și jurnalele din `.local-dev/` sunt dovezi locale. Aceste fișiere su
 
 Comparația folosește prototipul mobil aprobat și pagina existentă pentru antet, Hero, firul dintre secțiuni și abonamente. Capturile sunt locale. Comenzile de test nu publică date.
 
-| Stare | Referință | Implementare |
-| --- | --- | --- |
-| Confirmare și lista organizatorului, mobil | [Prototip](.local-dev/plan-landing/Mobil.png) | [Invitație](.local-dev/claritate/hero-390.png) · [Listă](.local-dev/claritate/lista-390.png) |
-| Hero pe desktop | [Pagina inițială](.local-dev/plan-landing/capturi/03-invitatie.png) | [Confirmare](.local-dev/claritate/hero-1280.png) · [Listă](.local-dev/claritate/lista-1280.png) |
-| Detaliul invitației | [Ecranul final inițial](.local-dev/plan-landing/capturi/invitation-thanks.png) | [Ecranul final actual](.local-dev/claritate/tests/landing-Hero-ul-trece-din--2413f-Sarbato-fără-salt-de-layout-chromium/invitation-thanks.png) |
+| Stare                                      | Referință                                                                      | Implementare                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Confirmare și lista organizatorului, mobil | [Prototip](.local-dev/plan-landing/Mobil.png)                                  | [Invitație](.local-dev/claritate/hero-390.png) · [Listă](.local-dev/claritate/lista-390.png)                                                   |
+| Hero pe desktop                            | [Pagina inițială](.local-dev/plan-landing/capturi/03-invitatie.png)            | [Confirmare](.local-dev/claritate/hero-1280.png) · [Listă](.local-dev/claritate/lista-1280.png)                                                |
+| Detaliul invitației                        | [Ecranul final inițial](.local-dev/plan-landing/capturi/invitation-thanks.png) | [Ecranul final actual](.local-dev/claritate/tests/landing-Hero-ul-trece-din--2413f-Sarbato-fără-salt-de-layout-chromium/invitation-thanks.png) |
 
 Referința mobilă de 798 × 705 px conține două ferestre de 390 × 705 px CSS separate prin 18 px. Implementarea folosește două capturi de 390 × 705 px, la aceeași densitate de un pixel pe pixel CSS. Desktopul folosește 1280 × 900 px CSS și 1280 × 900 px în capturi. Am comparat la scara originală, fără redimensionare.
 
@@ -37,11 +37,11 @@ Au trecut toate cele 105 cazuri din suita paginii publice, cu un singur proces d
 
 Am comparat panourile din conceptele alese cu secțiunile din buildul izolat. În planșele de mai jos, stânga arată referința, iar dreapta implementarea. Am normalizat lățimea pentru comparație. Conceptele sunt ilustrații ale interfeței, cu alte dimensiuni și cu unele titluri repetate. Capturile separate arată pagina la dimensiunile reale.
 
-| Exemplu | Comparație desktop | Comparație mobil | Capturi din implementare |
-| --- | --- | --- | --- |
-| Furnizori, ofertă acceptată | [Varianta 1](.local-dev/panouri/qa-furnizori-desktop.png) | [Varianta 1](.local-dev/panouri/qa-furnizori-mobile.png) | [1440](.local-dev/panouri/furnizori-1440.png) · [864](.local-dev/panouri/furnizori-864.png) · [390](.local-dev/panouri/furnizori-390.png) · [320](.local-dev/panouri/furnizori-320.png) |
-| Furnizori, ofertă în analiză | — | — | [1440](.local-dev/panouri/oferta-1440.png) · [390](.local-dev/panouri/oferta-390.png) |
-| Programul serii, ora 19:00 | [Varianta 2](.local-dev/panouri/qa-program-desktop.png) | [Varianta 2](.local-dev/panouri/qa-program-mobile.png) | [1440](.local-dev/panouri/program-1440.png) · [864](.local-dev/panouri/program-864.png) · [390](.local-dev/panouri/program-390.png) · [320](.local-dev/panouri/program-320.png) |
+| Exemplu                      | Comparație desktop                                        | Comparație mobil                                         | Capturi din implementare                                                                                                                                                                |
+| ---------------------------- | --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Furnizori, ofertă acceptată  | [Varianta 1](.local-dev/panouri/qa-furnizori-desktop.png) | [Varianta 1](.local-dev/panouri/qa-furnizori-mobile.png) | [1440](.local-dev/panouri/furnizori-1440.png) · [864](.local-dev/panouri/furnizori-864.png) · [390](.local-dev/panouri/furnizori-390.png) · [320](.local-dev/panouri/furnizori-320.png) |
+| Furnizori, ofertă în analiză | —                                                         | —                                                        | [1440](.local-dev/panouri/oferta-1440.png) · [390](.local-dev/panouri/oferta-390.png)                                                                                                   |
+| Programul serii, ora 19:00   | [Varianta 2](.local-dev/panouri/qa-program-desktop.png)   | [Varianta 2](.local-dev/panouri/qa-program-mobile.png)   | [1440](.local-dev/panouri/program-1440.png) · [864](.local-dev/panouri/program-864.png) · [390](.local-dev/panouri/program-390.png) · [320](.local-dev/panouri/program-320.png)         |
 
 ### Rezultatul comparației
 

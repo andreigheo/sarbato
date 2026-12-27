@@ -1,3 +1,4 @@
+import { dependenciesClean } from "./dependency-policy.mjs";
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { resolve, relative } from "node:path";
@@ -97,9 +98,10 @@ const release = {
     secretScanClean:
       JSON.parse(await readFile(resolve(output, "gitleaks.json"), "utf8"))
         .length === 0,
+    dependenciesClean: dependenciesClean(vulnerabilities),
     highCriticalVulnerabilitiesResolved:
-      (vulnerabilities.high ?? 0) === 0 &&
-      (vulnerabilities.critical ?? 0) === 0,
+      (vulnerabilities.high ?? Infinity) === 0 &&
+      (vulnerabilities.critical ?? Infinity) === 0,
     stagingLikeRehearsalPassed: false,
     completeRestorePassed: false,
     externalOffHostBackupConfigured: false,

@@ -1,3 +1,4 @@
+import { dependenciesClean, hasValidCounts } from "./dependency-policy.mjs";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
@@ -21,7 +22,7 @@ async function capture(args, allowAuditExit = false) {
     child.stdout.on("data", (chunk) => stdout.push(Buffer.from(chunk)));
     child.stderr.on("data", (chunk) => stderr.push(Buffer.from(chunk)));
     child.once("error", reject);
-    child.once("exit", (code) => {
+    child.once("close", (code) => {
       if (code !== 0 && !allowAuditExit)
         reject(new Error(Buffer.concat(stderr).toString("utf8")));
       else resolveCapture(Buffer.concat(stdout).toString("utf8"));
@@ -37,11 +38,7 @@ async function checksum(path) {
 
 const auditBody = await capture(["audit", "--json"], true);
 const audit = JSON.parse(auditBody);
-if (
-  !["critical", "high", "moderate", "low"].every((level) =>
-    Number.isInteger(audit.metadata?.vulnerabilities?.[level]),
-  )
-)
+if (!hasValidCounts(audit.metadata?.vulnerabilities))
   throw new Error("Dependency audit did not return valid counts");
 await writeFile(
   resolve(output, "pnpm-audit.json"),
@@ -161,9 +158,7 @@ await writeFile(
 const vulnerabilities = audit.metadata?.vulnerabilities ?? {};
 const gate = {
   status:
-    (vulnerabilities.high ?? 0) === 0 &&
-    (vulnerabilities.critical ?? 0) === 0 &&
-    findings.length === 0
+    dependenciesClean(vulnerabilities) && findings.length === 0
       ? "PASSED"
       : "BLOCKED",
   vulnerabilities,

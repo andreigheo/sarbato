@@ -34,7 +34,10 @@ async function bootstrap() {
   application.use(helmet());
   application.use(cookieParser());
   // Up to 10,000 UUIDs for an exact snapshot of filtered activity.
-  application.use("/api/v1/workspaces/:workspaceId/activity-exports", json({ limit: "420kb" }));
+  application.use(
+    "/api/v1/workspaces/:workspaceId/activity-exports",
+    json({ limit: "420kb" }),
+  );
   application.use(
     (_request: Request, response: Response, next: NextFunction) => {
       response.setHeader("Cache-Control", "no-store");

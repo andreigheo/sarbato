@@ -127,7 +127,10 @@ export class ActivityService {
           userVisibleJob: true,
           payload: {
             subject: { eventId },
-            export: { requestedByUserId: userId, filters: { ...input, actorNames } },
+            export: {
+              requestedByUserId: userId,
+              filters: { ...input, actorNames },
+            },
           },
         });
         if (!jobId) throw new Error("Activity export job was not created");
