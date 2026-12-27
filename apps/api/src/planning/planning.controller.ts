@@ -722,7 +722,12 @@ export class PlanningController {
   ) {
     return apiResponse(
       request,
-      await this.planning.search(auth.userId, uuid(workspaceId), query ?? ""),
+      await this.planning.search(
+        auth.userId,
+        uuid(workspaceId),
+        query ?? "",
+        request.membership?.capabilities ?? [],
+      ),
     );
   }
 

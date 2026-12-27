@@ -136,6 +136,7 @@ export class InvitationCampaignService {
       async (tx) => {
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "invitation.publish",
           idempotencyKey,
@@ -371,6 +372,7 @@ export class InvitationCampaignService {
         const input = { workspaceId, versionId, expectedVersion };
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "invitation.version.restore",
           idempotencyKey,
@@ -453,6 +455,7 @@ export class InvitationCampaignService {
       async (tx) => {
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "invitation.variant.create",
           idempotencyKey,
@@ -674,6 +677,7 @@ export class InvitationCampaignService {
         const replayInput = { workspaceId, expectedVersion, ...input };
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "invitation.sync.apply",
           idempotencyKey,
@@ -782,6 +786,7 @@ export class InvitationCampaignService {
         };
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "invitation.recipients.create",
           idempotencyKey,
@@ -1041,6 +1046,7 @@ export class InvitationCampaignService {
         const input = { campaignId, guestIds: [...new Set(guestIds)] };
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "campaign.audience.add-guests",
           idempotencyKey,
@@ -1239,6 +1245,28 @@ export class InvitationCampaignService {
           })
         ).map((row) => [row.id, row.name]),
       );
+      const grants = await tx.guestAccessGrant.findMany({
+        where: {
+          workspaceId,
+          invitationRecipientId: { in: rows.map((r) => r.id) },
+          revokedAt: null,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+        select: { invitationRecipientId: true, channel: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      });
+      const links = new Map<
+        string,
+        Array<{ channel: string; createdAt: string }>
+      >();
+      for (const grant of grants) {
+        const list = links.get(grant.invitationRecipientId) ?? [];
+        list.push({
+          channel: grant.channel,
+          createdAt: grant.createdAt.toISOString(),
+        });
+        links.set(grant.invitationRecipientId, list);
+      }
       return {
         items: rows.map((row) => {
           const householdId = canonicalHouseholdId(row);
@@ -1264,6 +1292,7 @@ export class InvitationCampaignService {
             preferredLanguage: row.preferredLanguage,
             status: row.status.toLowerCase(),
             openedAt: iso(row.openedAt),
+            activeLinks: links.get(row.id) ?? [],
             lastAccessedAt: iso(row.lastAccessedAt),
             rsvpCompletedAt: iso(row.rsvpCompletedAt),
             version: row.version,
@@ -1463,9 +1492,23 @@ export class InvitationCampaignService {
         take: 51,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
+      const page = rows.slice(0, 50);
+      const groups = await tx.campaignRecipient.groupBy({
+        by: ["campaignId", "status"],
+        where: { workspaceId, campaignId: { in: page.map((row) => row.id) } },
+        _count: true,
+      });
+      const totals = new Map<string, typeof groups>();
+      for (const group of groups) {
+        const bucket = totals.get(group.campaignId) ?? [];
+        bucket.push(group);
+        totals.set(group.campaignId, bucket);
+      }
       return {
         items: await Promise.all(
-          rows.slice(0, 50).map((row) => this.mapCampaign(tx, row)),
+          page.map((row) =>
+            this.mapCampaign(tx, row, totals.get(row.id) ?? []),
+          ),
         ),
         nextCursor: rows.length > 50 ? rows[49]!.id : null,
       };
@@ -1484,6 +1527,7 @@ export class InvitationCampaignService {
       async (tx) => {
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "campaign.create",
           idempotencyKey,
@@ -1656,6 +1700,7 @@ export class InvitationCampaignService {
         };
         const prior = await replay(
           tx,
+          workspaceId,
           userId,
           "campaign.transition",
           idempotencyKey,
@@ -2461,12 +2506,15 @@ export class InvitationCampaignService {
       updatedAt: Date;
       version: number;
     },
+    counts?: Array<{ status: string; _count: number }>,
   ) {
-    const grouped = await tx.campaignRecipient.groupBy({
-      by: ["status"],
-      where: { campaignId: row.id },
-      _count: true,
-    });
+    const grouped =
+      counts ??
+      (await tx.campaignRecipient.groupBy({
+        by: ["status"],
+        where: { campaignId: row.id },
+        _count: true,
+      }));
     return {
       id: row.id,
       workspaceId: row.workspaceId,
@@ -3414,16 +3462,24 @@ export function campaignTransition(
 }
 async function replay(
   tx: Transaction,
+  workspaceId: string,
   actorUserId: string,
   operation: string,
   key: string,
   input: unknown,
 ) {
+  // Serialize even when there is no record yet. The lock matches the unique index.
+  const lockKey = JSON.stringify([actorUserId, operation, key]);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
   const row = await tx.idempotencyRecord.findUnique({
     where: { actorUserId_operation_key: { actorUserId, operation, key } },
   });
   if (!row) return null;
-  if (row.requestHash !== stableHash(input))
+  if (row.expiresAt <= new Date()) {
+    await tx.idempotencyRecord.deleteMany({ where: { id: row.id } });
+    return null;
+  }
+  if (row.workspaceId !== workspaceId || row.requestHash !== stableHash(input))
     problem(
       "IDEMPOTENCY_CONFLICT",
       HttpStatus.CONFLICT,

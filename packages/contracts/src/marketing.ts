@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const PUBLIC_PRODUCT_PROOF_SCHEMA_VERSION = "1.0" as const;
 export const PUBLIC_PRODUCT_PROOF_MINIMUM_COHORT = 20 as const;

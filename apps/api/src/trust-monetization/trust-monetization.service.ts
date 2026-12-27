@@ -855,13 +855,30 @@ export class TrustMonetizationService {
           data.verificationStatus = "REVOKED";
         await tx.vendorReview.update({ where: { id: review.id }, data });
         await tx.vendorReviewModerationCase.update({
-          where: { id: caseId },
+          where: { id: caseId, version },
           data: {
             status: "RESOLVED",
             resolvedAt: new Date(),
             version: { increment: 1 },
           },
         });
+        if (moderation.sourceType === "DISPUTE") {
+          await tx.vendorReviewDispute.update({
+            where: { id: moderation.sourceId },
+            data: {
+              status: [
+                "HIDE_CONTENT",
+                "SUSPEND_REVIEW",
+                "REJECT_REVIEW",
+                "REVOKE_VERIFICATION",
+              ].includes(decision)
+                ? "UPHELD"
+                : "REJECTED",
+              resolvedAt: new Date(),
+              version: { increment: 1 },
+            },
+          });
+        }
         await this.rebuildRating(tx, review.vendorOrganizationId);
         await this.emit(tx, {
           event: "review.moderation_decided.v1",
@@ -915,7 +932,18 @@ export class TrustMonetizationService {
 
   async subscription(userId: string, organizationId: string) {
     return this.vendorContext(userId, organizationId, async (tx) =>
-      safe(await this.ensureSubscription(tx, organizationId)),
+      safe({
+        ...(await this.ensureSubscription(tx, organizationId)),
+        checkoutMode: this.environment.SUBSCRIPTION_PROVIDER,
+        lastCheckout: await tx.subscriptionCheckout.findFirst({
+          where: {
+            vendorOrganizationId: organizationId,
+            provider: this.environment.SUBSCRIPTION_PROVIDER,
+          },
+          orderBy: { createdAt: "desc" },
+          select: { status: true, expiresAt: true, planId: true },
+        }),
+      }),
     );
   }
 
@@ -1019,10 +1047,22 @@ export class TrustMonetizationService {
     key: string,
     input: Input,
   ) {
-    const context = await this.vendorContext(
+    const provider = this.environment.SUBSCRIPTION_PROVIDER;
+    const simulated =
+      provider === "fake" &&
+      input.simulate === true &&
+      ["development", "test"].includes(this.environment.NODE_ENV);
+    if (provider === "disabled" || (input.simulate === true && !simulated))
+      problem(
+        "VALIDATION_FAILED",
+        HttpStatus.BAD_REQUEST,
+        "Modul de plată nu este disponibil.",
+      );
+    return this.vendorContext(
       userId,
       organizationId,
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"subscription:" + organizationId},0))`;
         const organization = await tx.vendorOrganization.findUniqueOrThrow({
           where: { id: organizationId },
         });
@@ -1059,7 +1099,7 @@ export class TrustMonetizationService {
             select: { id: true },
           }),
         );
-        return {
+        const context = {
           organization,
           plan,
           price,
@@ -1067,122 +1107,163 @@ export class TrustMonetizationService {
           existingCheckout,
           trialUsed,
         };
-      },
-    );
-    if (context.existingCheckout)
-      return safe({
-        checkout: context.existingCheckout,
-        subscription: context.subscription,
-      });
-    const customer = context.subscription.providerCustomerId
-      ? { providerCustomerId: context.subscription.providerCustomerId }
-      : await this.subscriptionProvider.createCustomer({
-          organizationId,
-          email: context.organization.contactEmail,
+        if (
+          existingCheckout &&
+          (existingCheckout.planId !== plan.id ||
+            existingCheckout.priceId !== price.id ||
+            existingCheckout.provider !== provider)
+        )
+          problem(
+            "VALIDATION_FAILED",
+            HttpStatus.CONFLICT,
+            "Cheia a fost utilizată pentru o altă achiziție.",
+          );
+        if (context.existingCheckout)
+          return safe({
+            checkout: context.existingCheckout,
+            subscription: context.subscription,
+          });
+        const customer =
+          context.subscription.provider === provider &&
+          context.subscription.providerCustomerId
+            ? { providerCustomerId: context.subscription.providerCustomerId }
+            : await this.subscriptionProvider.createCustomer({
+                organizationId,
+                email: context.organization.contactEmail,
+              });
+        const checkoutId = randomUUID();
+        const expiresAt = new Date(Date.now() + 30 * 60_000);
+        const providerCheckout = await this.subscriptionProvider.createCheckout(
+          {
+            checkoutId,
+            customerId: customer.providerCustomerId,
+            priceId: context.price.providerPriceId ?? context.price.id,
+            expiresAt,
+          },
+        );
+        if (
+          provider === "configured" &&
+          !/^https:\/\//i.test(providerCheckout.url)
+        )
+          problem(
+            "VALIDATION_FAILED",
+            HttpStatus.BAD_GATEWAY,
+            "Adresa de plată nu este validă.",
+          );
+        const now = new Date();
+        await tx.subscriptionCheckout.updateMany({
+          where: { vendorOrganizationId: organizationId, status: "OPEN" },
+          data: { status: "SUPERSEDED" },
         });
-    const checkoutId = randomUUID();
-    const expiresAt = new Date(Date.now() + 30 * 60_000);
-    const providerCheckout = await this.subscriptionProvider.createCheckout({
-      checkoutId,
-      customerId: customer.providerCustomerId,
-      priceId: context.price.providerPriceId ?? context.price.id,
-      expiresAt,
-    });
-    return this.vendorContext(userId, organizationId, async (tx) => {
-      const now = new Date();
-      const trialEnd =
-        context.price.trialDays > 0 && !context.trialUsed
-          ? new Date(now.getTime() + context.price.trialDays * 86_400_000)
-          : null;
-      const periodEnd = new Date(now.getTime() + 30 * 86_400_000);
-      const subscription = await tx.vendorSubscription.update({
-        where: { id: context.subscription.id },
-        data: {
-          planId: context.plan.id,
-          priceId: context.price.id,
-          provider: this.environment.SUBSCRIPTION_PROVIDER,
-          providerCustomerId: customer.providerCustomerId,
-          providerSubscriptionId: `fake-subscription-${context.subscription.id}`,
-          status: trialEnd ? "TRIALING" : "ACTIVE",
-          trialStartAt: trialEnd ? now : null,
-          trialEndAt: trialEnd,
-          currentPeriodStart: now,
-          currentPeriodEnd: periodEnd,
-          version: { increment: 1 },
-        },
-      });
-      const checkout = await tx.subscriptionCheckout.create({
-        data: {
-          id: checkoutId,
+        const checkout = await tx.subscriptionCheckout.create({
+          data: {
+            id: checkoutId,
+            vendorOrganizationId: organizationId,
+            planId: context.plan.id,
+            priceId: context.price.id,
+            provider: this.environment.SUBSCRIPTION_PROVIDER,
+            providerCheckoutId: providerCheckout.providerCheckoutId,
+            hostedUrl: providerCheckout.url,
+            status: simulated ? "COMPLETED" : "OPEN",
+            expiresAt,
+            createdById: userId,
+            idempotencyKey: key,
+          },
+        });
+        await this.emit(tx, {
+          event: "subscription.checkout_created.v1",
+          aggregateType: "VendorSubscription",
+          aggregateId: context.subscription.id,
           vendorOrganizationId: organizationId,
-          planId: context.plan.id,
-          priceId: context.price.id,
-          provider: this.environment.SUBSCRIPTION_PROVIDER,
-          providerCheckoutId: providerCheckout.providerCheckoutId,
-          hostedUrl: providerCheckout.url,
-          status: "COMPLETED",
-          expiresAt,
-          createdById: userId,
-          idempotencyKey: key,
-        },
-      });
-      await this.replaceEntitlementSnapshot(tx, subscription);
-      await tx.vendorSubscriptionPeriod.upsert({
-        where: {
-          subscriptionId_startsAt_endsAt: {
-            subscriptionId: subscription.id,
+          actorUserId: userId,
+          version: context.subscription.version,
+          dedupeSuffix: checkoutId,
+          summary: "Checkout-ul abonamentului a fost creat.",
+          actionUrl: "/vendor/billing",
+        });
+
+        if (!simulated) {
+          const pending = await tx.vendorSubscription.update({
+            where: { id: context.subscription.id },
+            data: {
+              provider,
+              providerCustomerId: customer.providerCustomerId,
+              ...(context.subscription.provider !== provider
+                ? { providerSubscriptionId: null }
+                : {}),
+            },
+          });
+          return safe({ checkout, subscription: pending });
+        }
+        const trialEnd =
+          context.price.trialDays > 0 && !context.trialUsed
+            ? new Date(now.getTime() + context.price.trialDays * 86_400_000)
+            : null;
+        const periodEnd = new Date(now.getTime() + 30 * 86_400_000);
+        const activated = await tx.vendorSubscription.update({
+          where: { id: context.subscription.id },
+          data: {
+            planId: context.plan.id,
+            priceId: context.price.id,
+            provider: this.environment.SUBSCRIPTION_PROVIDER,
+            providerCustomerId: customer.providerCustomerId,
+            providerSubscriptionId: `fake-subscription-${context.subscription.id}`,
+            status: trialEnd ? "TRIALING" : "ACTIVE",
+            trialStartAt: trialEnd ? now : null,
+            trialEndAt: trialEnd,
+            currentPeriodStart: now,
+            currentPeriodEnd: periodEnd,
+            version: { increment: 1 },
+          },
+        });
+        await this.replaceEntitlementSnapshot(tx, activated);
+        await tx.vendorSubscriptionPeriod.upsert({
+          where: {
+            subscriptionId_startsAt_endsAt: {
+              subscriptionId: activated.id,
+              startsAt: now,
+              endsAt: periodEnd,
+            },
+          },
+          create: {
+            vendorOrganizationId: organizationId,
+            subscriptionId: activated.id,
             startsAt: now,
             endsAt: periodEnd,
+            statusSnapshot: activated.status,
           },
-        },
-        create: {
+          update: { statusSnapshot: activated.status },
+        });
+        await tx.vendorSubscriptionHistory.create({
+          data: {
+            vendorOrganizationId: organizationId,
+            subscriptionId: activated.id,
+            eventType: trialEnd ? "TRIAL_STARTED" : "ACTIVATED",
+            statusFrom: context.subscription.status,
+            statusTo: activated.status,
+            sourceType: "SUBSCRIPTION_CHECKOUT",
+            sourceId: checkout.id,
+          },
+        });
+        await this.emit(tx, {
+          event: trialEnd
+            ? "subscription.trial_started.v1"
+            : "subscription.activated.v1",
+          aggregateType: "VendorSubscription",
+          aggregateId: activated.id,
           vendorOrganizationId: organizationId,
-          subscriptionId: subscription.id,
-          startsAt: now,
-          endsAt: periodEnd,
-          statusSnapshot: subscription.status,
-        },
-        update: { statusSnapshot: subscription.status },
-      });
-      await tx.vendorSubscriptionHistory.create({
-        data: {
-          vendorOrganizationId: organizationId,
-          subscriptionId: subscription.id,
-          eventType: trialEnd ? "TRIAL_STARTED" : "ACTIVATED",
-          statusFrom: context.subscription.status,
-          statusTo: subscription.status,
-          sourceType: "SUBSCRIPTION_CHECKOUT",
-          sourceId: checkout.id,
-        },
-      });
-      await this.emit(tx, {
-        event: "subscription.checkout_created.v1",
-        aggregateType: "VendorSubscription",
-        aggregateId: subscription.id,
-        vendorOrganizationId: organizationId,
-        actorUserId: userId,
-        version: subscription.version,
-        dedupeSuffix: key,
-        summary: "Checkout-ul abonamentului a fost creat.",
-        actionUrl: "/vendor/billing",
-      });
-      await this.emit(tx, {
-        event: trialEnd
-          ? "subscription.trial_started.v1"
-          : "subscription.activated.v1",
-        aggregateType: "VendorSubscription",
-        aggregateId: subscription.id,
-        vendorOrganizationId: organizationId,
-        actorUserId: userId,
-        version: subscription.version,
-        dedupeSuffix: checkout.id,
-        summary: trialEnd
-          ? "Perioada de trial a început."
-          : "Abonamentul este activ.",
-        actionUrl: "/vendor/billing",
-      });
-      return safe({ checkout, subscription });
-    });
+          actorUserId: userId,
+          version: activated.version,
+          dedupeSuffix: checkout.id,
+          summary: trialEnd
+            ? "Perioada de trial a început."
+            : "Abonamentul este activ.",
+          actionUrl: "/vendor/billing",
+        });
+        return safe({ checkout, subscription: activated });
+      },
+      { timeout: 30000 },
+    );
   }
 
   async createPortalSession(
@@ -1344,6 +1425,7 @@ export class TrustMonetizationService {
         vendorOrganizationId: resolved.vendor_organization_id,
       },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"subscription:" + resolved.vendor_organization_id},0))`;
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`subscription-event:${provider}:${event.id}`}))`;
         const providerEvent = await tx.subscriptionProviderEvent.findUnique({
           where: {
@@ -1409,13 +1491,116 @@ export class TrustMonetizationService {
           });
           return;
         }
-        const mapped = mapSubscriptionEvent(event.type, current.status);
+        const externalId = optionalString(event.data.checkoutId);
+        const remoteId = optionalString(event.data.providerCheckoutId);
+        const checkout =
+          externalId || remoteId
+            ? await tx.subscriptionCheckout.findFirst({
+                where: {
+                  vendorOrganizationId: resolved.vendor_organization_id,
+                  provider,
+                  ...(externalId
+                    ? { id: uuidValue(externalId, "checkoutId") }
+                    : {}),
+                  ...(remoteId ? { providerCheckoutId: remoteId } : {}),
+                },
+              })
+            : null;
+        const invalid = (): never =>
+          problem(
+            "SUBSCRIPTION_EVENT_INVALID",
+            HttpStatus.CONFLICT,
+            "Confirmarea nu corespunde abonamentului sau sesiunii.",
+          );
+        if (
+          current.provider !== provider ||
+          (customerId && customerId !== current.providerCustomerId) ||
+          ((externalId || remoteId) && !checkout)
+        )
+          invalid();
+        if (checkout) {
+          if (!customerId || customerId !== current.providerCustomerId)
+            invalid();
+          const failed = [
+            "checkout.failed",
+            "checkout.cancelled",
+            "invoice.failed",
+            "checkout.expired",
+          ].includes(event.type);
+          const confirmed = [
+            "subscription.active",
+            "trial.started",
+            "invoice.paid",
+            "subscription.plan_changed",
+            "checkout.completed",
+          ].includes(event.type);
+          if (!confirmed && !failed) invalid();
+          const expired = event.occurredAt > checkout.expiresAt;
+          if (checkout.status !== "OPEN" || failed || expired) {
+            if (checkout.status === "OPEN")
+              await tx.subscriptionCheckout.update({
+                where: { id: checkout.id },
+                data: {
+                  status:
+                    expired || event.type === "checkout.expired"
+                      ? "EXPIRED"
+                      : event.type === "checkout.cancelled"
+                        ? "CANCELLED"
+                        : "FAILED",
+                },
+              });
+            await tx.subscriptionProviderEvent.update({
+              where: { id: providerEvent.id },
+              data: { status: "PROCESSED", processedAt: new Date() },
+            });
+            return;
+          }
+          if (!providerSubscriptionId) invalid();
+          const price = await tx.subscriptionPrice.findUniqueOrThrow({
+            where: { id: checkout.priceId },
+          });
+          if (
+            event.data.priceId &&
+            event.data.priceId !== (price.providerPriceId ?? price.id)
+          )
+            invalid();
+          await tx.subscriptionCheckout.update({
+            where: { id: checkout.id },
+            data: { status: "COMPLETED" },
+          });
+        } else if (
+          !providerSubscriptionId ||
+          current.providerSubscriptionId !== providerSubscriptionId ||
+          event.type.startsWith("checkout.") ||
+          event.type === "subscription.plan_changed"
+        )
+          invalid();
+        const mapped = mapSubscriptionEvent(
+          checkout &&
+            ["subscription.plan_changed", "checkout.completed"].includes(
+              event.type,
+            )
+            ? "subscription.active"
+            : event.type,
+          current.status,
+        );
         const now = new Date();
         const periodStart = dateValue(event.data.periodStart);
         const periodEnd = dateValue(event.data.periodEnd);
         const updated = await tx.vendorSubscription.update({
           where: { id: current.id },
           data: {
+            ...(checkout
+              ? {
+                  planId: checkout.planId,
+                  priceId: checkout.priceId,
+                  providerSubscriptionId,
+                  cancelAtPeriodEnd: false,
+                  trialStartAt:
+                    mapped.status === "TRIALING" ? (periodStart ?? now) : null,
+                  trialEndAt: mapped.status === "TRIALING" ? periodEnd : null,
+                }
+              : {}),
             status: mapped.status,
             gracePeriodEndAt:
               mapped.status === "PAST_DUE"
@@ -1430,7 +1615,11 @@ export class TrustMonetizationService {
             currentPeriodStart: periodStart ?? current.currentPeriodStart,
             currentPeriodEnd: periodEnd ?? current.currentPeriodEnd,
             cancelAtPeriodEnd:
-              mapped.status === "CANCELLED" ? true : current.cancelAtPeriodEnd,
+              mapped.status === "CANCELLED"
+                ? true
+                : checkout
+                  ? false
+                  : current.cancelAtPeriodEnd,
             version: { increment: 1 },
           },
         });
@@ -1512,7 +1701,7 @@ export class TrustMonetizationService {
             sourceId: event.id,
           },
         });
-        if (updated.status !== current.status)
+        if (checkout || updated.status !== current.status)
           await this.replaceEntitlementSnapshot(tx, updated);
         await this.emit(tx, {
           event: mapped.event,
@@ -3535,10 +3724,12 @@ export class TrustMonetizationService {
     userId: string,
     organizationId: string,
     operation: (tx: Tx) => Promise<T>,
+    options?: { timeout: number },
   ) {
     return this.database.withContext(
       { userId, vendorOrganizationId: organizationId },
       operation,
+      options,
     );
   }
 

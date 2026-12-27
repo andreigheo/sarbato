@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 import { guestAccommodationRecommendationSchema } from "./accommodation-discovery";
 
 const uuid = z.string().uuid();

@@ -1,3 +1,4 @@
+import { VendorOrganizationBoundary } from "@/lib/api/vendor-organization";
 import { Suspense } from "react";
 import { LoaderCircle } from "lucide-react";
 import { SarbatoMark } from "@/components/brand/sarbato-mark";
@@ -40,7 +41,7 @@ export default function VendorLayout({
           </main>
         }
       >
-        {children}
+        <VendorOrganizationBoundary>{children}</VendorOrganizationBoundary>
       </Suspense>
     </WorkspaceProvider>
   );

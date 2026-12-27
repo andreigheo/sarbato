@@ -1,5 +1,6 @@
 "use client";
 
+import { collectPages } from "@/lib/api/collect-pages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -235,22 +236,34 @@ export function QuickCreateModal() {
           );
         }
         if (quickCreate === "manual_check_in") {
-          if (!sessionId)
+          if (
+            !sessionId ||
+            session?.status !== "OPEN" ||
+            session?.allowManualLookup === false
+          )
             throw new Error(
               "Creează și deschide mai întâi o sesiune de check-in.",
             );
-          const result = await weddingOsApi.guests(currentWorkspace.id);
+          const guests = await collectPages((cursor) =>
+            weddingOsApi.guests(currentWorkspace.id, {
+              cursor,
+              limit: "100",
+              sort: "last_name",
+            }),
+          );
           setOperationParents(
-            result.items.map((guest) => ({
+            guests.map((guest) => ({
               id: guest.id,
-              name: `${guest.firstName} ${guest.lastName}`.trim(),
+              name: `${guest.firstName} ${guest.lastName} · ${guest.householdName ?? guest.id.slice(0, 6)}`.trim(),
             })),
           );
         }
         if (quickCreate === "gallery" && !eventId)
           throw new Error("Creează mai întâi evenimentul principal.");
       } catch (caught) {
-        setError(apiErrorMessage(caught));
+        setError(
+          caught instanceof Error ? caught.message : apiErrorMessage(caught),
+        );
       }
     })();
   }, [currentWorkspace, demoMode, quickCreate]);
@@ -462,22 +475,19 @@ export function QuickCreateModal() {
           throw new Error(
             "Publică invitația și pregătește destinatarii înainte de trimitere.",
           );
-        await weddingOsApi.createCampaign(
-          currentWorkspace.id,
-          {
-            name: values.title.trim(),
-            purpose: "INVITATION",
-            channel: "EMAIL",
-            invitationVersionId: site.published.id,
-            template: {
-              subject: values.subject?.trim() || values.title.trim(),
-              body:
-                values.description?.trim() ||
-                "Te invităm să confirmi participarea folosind invitația personală.",
-            },
-            audienceFilter: {},
+        await weddingOsApi.createCampaign(currentWorkspace.id, {
+          name: values.title.trim(),
+          purpose: "INVITATION",
+          channel: "EMAIL",
+          invitationVersionId: site.published.id,
+          template: {
+            subject: values.subject?.trim() || values.title.trim(),
+            body:
+              values.description?.trim() ||
+              "Te invităm să confirmi participarea folosind invitația personală.",
           },
-        );
+          audienceFilter: {},
+        });
       } else if (quickCreate === "seating_table") {
         if (!values.parentId) throw new Error("Selectează planul de mese.");
         await weddingOsApi.createSeatingTable(
@@ -636,12 +646,21 @@ export function QuickCreateModal() {
       } else if (quickCreate === "manual_check_in") {
         if (!values.sessionId || !values.parentId || !values.reason?.trim())
           throw new Error("Sesiunea, invitatul și motivul sunt obligatorii.");
-        await weddingOsApi.manualGuestCheckIn(
+        const result = await weddingOsApi.manualGuestCheckIn(
           currentWorkspace.id,
           values.sessionId,
           values.parentId,
           values.reason.trim(),
         );
+        const outcome = result.results[0]?.outcome;
+        if (outcome !== "ACCEPTED") {
+          setError(
+            outcome === "DUPLICATE"
+              ? "Invitatul este deja înregistrat."
+              : "Accesul nu a fost confirmat.",
+          );
+          return;
+        }
       } else if (quickCreate === "gallery") {
         if (!values.eventId) throw new Error("Evenimentul lipsește.");
         await weddingOsApi.createGallery(currentWorkspace.id, {
@@ -671,29 +690,29 @@ export function QuickCreateModal() {
                         ? "Plan B creat ca draft"
                         : quickCreate === "automation"
                           ? "Automatizare creată ca draft"
-                    : quickCreate === "seating_table"
-                      ? "Masă adăugată"
-                      : quickCreate === "transport_route"
-                        ? "Rută adăugată"
-                        : quickCreate === "accommodation_property"
-                          ? "Proprietate adăugată"
-                          : quickCreate === "expense"
-                            ? "Cheltuială înregistrată"
-                            : quickCreate === "payment"
-                              ? "Plată externă înregistrată"
-                              : quickCreate === "run_of_show"
-                                ? "Moment adăugat"
-                                : quickCreate === "checklist_item"
-                                  ? "Verificare adăugată"
-                                  : quickCreate === "incident"
-                                    ? "Incident raportat"
-                                    : quickCreate === "announcement"
-                                      ? "Anunț publicat"
-                                      : quickCreate === "manual_check_in"
-                                        ? "Check-in înregistrat"
-                                        : quickCreate === "gallery"
-                                          ? "Colecție creată"
-                                          : "Eveniment creat",
+                          : quickCreate === "seating_table"
+                            ? "Masă adăugată"
+                            : quickCreate === "transport_route"
+                              ? "Rută adăugată"
+                              : quickCreate === "accommodation_property"
+                                ? "Proprietate adăugată"
+                                : quickCreate === "expense"
+                                  ? "Cheltuială înregistrată"
+                                  : quickCreate === "payment"
+                                    ? "Plată externă înregistrată"
+                                    : quickCreate === "run_of_show"
+                                      ? "Moment adăugat"
+                                      : quickCreate === "checklist_item"
+                                        ? "Verificare adăugată"
+                                        : quickCreate === "incident"
+                                          ? "Incident raportat"
+                                          : quickCreate === "announcement"
+                                            ? "Anunț publicat"
+                                            : quickCreate === "manual_check_in"
+                                              ? "Check-in înregistrat"
+                                              : quickCreate === "gallery"
+                                                ? "Colecție creată"
+                                                : "Eveniment creat",
         description:
           quickCreate === "campaign"
             ? "Deschide Invitații, verifică numărul exact de destinatari și confirmă explicit trimiterea."
@@ -706,8 +725,11 @@ export function QuickCreateModal() {
             : "success",
       });
       close();
+      if (quickCreate === "gallery") router.push("/moments");
     } catch (caught) {
-      setError(apiErrorMessage(caught));
+      setError(
+        caught instanceof Error ? caught.message : apiErrorMessage(caught),
+      );
     } finally {
       setSaving(false);
     }
@@ -772,6 +794,19 @@ export function QuickCreateModal() {
           </p>
         ) : quickCreate === "manual_check_in" ? (
           <>
+            <Field label="Caută invitatul" className="sm:col-span-2">
+              <Input
+                type="search"
+                value={values.lookup ?? ""}
+                onChange={(e) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    lookup: e.target.value,
+                    parentId: "",
+                  }))
+                }
+              />
+            </Field>
             <Field
               label="Invitat"
               required
@@ -780,11 +815,19 @@ export function QuickCreateModal() {
             >
               <Select value={values.parentId ?? ""} onChange={set("parentId")}>
                 <option value="">Selectează</option>
-                {operationParents.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+                {operationParents
+                  .filter((g) =>
+                    g.name
+                      .toLocaleLowerCase("ro")
+                      .includes(
+                        (values.lookup ?? "").trim().toLocaleLowerCase("ro"),
+                      ),
+                  )
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
               </Select>
             </Field>
             <Field
@@ -981,8 +1024,12 @@ export function QuickCreateModal() {
                   >
                     <option value="MANUAL">Manual</option>
                     <option value="TASK_OVERDUE">Task întârziat</option>
-                    <option value="RISK_LEVEL_CHANGED">Nivel risc schimbat</option>
-                    <option value="MILESTONE_APPROACHING">Milestone apropiat</option>
+                    <option value="RISK_LEVEL_CHANGED">
+                      Nivel risc schimbat
+                    </option>
+                    <option value="MILESTONE_APPROACHING">
+                      Milestone apropiat
+                    </option>
                     <option value="SCHEDULED">Programat</option>
                   </Select>
                 </Field>

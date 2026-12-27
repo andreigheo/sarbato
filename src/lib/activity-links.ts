@@ -11,6 +11,7 @@ export function localActivityPath(value: unknown): string | null {
 export function activityHref(item: {
   category: string;
   entityType: string | null;
+  entityId?: string | null;
   metadata: Record<string, unknown> | null;
 }): string {
   const metadataPath = localActivityPath(
@@ -20,6 +21,21 @@ export function activityHref(item: {
 
   const entity = (item.entityType ?? "").toLowerCase();
   const category = item.category.toLowerCase();
+  const paths: Record<string, string> = {
+    task: "/plan?task=",
+    guest: "/guests?guest=",
+    household: "/guests?household=",
+    invitationcampaign: "/invitations?campaign=",
+    menu: "/menus?menu=",
+    calendarevent: "/calendar?event=",
+    timelinemilestone: "/timeline?milestone=",
+    accommodationproperty: "/accommodation?property=",
+    automationrule: "/automations?rule=",
+    budgetitem: "/budget?item=",
+    vendoroffer: "/offers?offer=",
+  };
+  if (item.entityId && Object.hasOwn(paths, entity))
+    return paths[entity] + encodeURIComponent(item.entityId);
   if (entity.includes("task") || category === "tasks") return "/plan";
   if (category === "team" || entity.includes("membership")) return "/team";
   if (

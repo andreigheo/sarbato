@@ -33,7 +33,7 @@ export class HealthController {
 
   @Get("ready")
   @ApiOperation({ summary: "Database-backed readiness" })
-  async ready() {
+  async ready(@Res({ passthrough: true }) response: Response) {
     if (!(await this.database.isReady())) {
       throw new ServiceUnavailableException("Database is not ready");
     }
@@ -48,14 +48,14 @@ export class HealthController {
     const identityHealthy =
       identity?.databasePurpose === this.environment.DATABASE_PURPOSE &&
       identity?.environment === this.environment.NODE_ENV;
+    const healthy =
+      asyncState.redis &&
+      asyncState.worker &&
+      referencesHealthy &&
+      identityHealthy;
+    if (!healthy) response.status(503);
     return {
-      status:
-        asyncState.redis &&
-        asyncState.worker &&
-        referencesHealthy &&
-        identityHealthy
-          ? "ready"
-          : "degraded",
+      status: healthy ? "ready" : "degraded",
       database: "connected",
       redis: asyncState.redis ? "connected" : "unavailable",
       worker: asyncState.worker ? "healthy" : "stale",

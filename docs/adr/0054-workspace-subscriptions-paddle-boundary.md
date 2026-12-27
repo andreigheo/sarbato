@@ -3,7 +3,9 @@
 Data: 2026-07-28  
 Stare: acceptat
 
-## Decizie
+## Decizie inițială
+
+Prețurile de mai jos sunt istorice. Catalogul curent folosește 27 € pentru Plus și 59 € pentru Pro pe lună. Pentru configurarea Paddle, vezi [planurile curente](../SARBATO_SUBSCRIPTION_PLANS.md).
 
 Sarbato oferă trei planuri lunare pentru workspace-ul organizatorului:
 

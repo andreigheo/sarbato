@@ -1,5 +1,7 @@
+import { singleFlightTask } from "./single-flight-task";
 import "dotenv/config";
 import "./telemetry";
+import Redis from "ioredis";
 import {
   createDecipheriv,
   createHash,
@@ -32,7 +34,11 @@ import {
   detectMediaType,
   parseCopilotActionPayload,
 } from "@weddingos/contracts";
-import { Prisma, PrismaClient } from "@weddingos/database";
+import {
+  Prisma,
+  PrismaClient,
+  reconcileGuestRequests,
+} from "@weddingos/database";
 import {
   asyncEventNameSchema,
   automationRecursionAllowed,
@@ -141,6 +147,16 @@ const storage = new S3Client({
     secretAccessKey: environment.OBJECT_STORAGE_SECRET_KEY,
   },
 });
+const livePublisher = new Redis(environment.REDIS_URL, {
+  lazyConnect: true,
+  maxRetriesPerRequest: 1,
+});
+livePublisher.on("error", (error) =>
+  logger.warn({
+    event: "live_publisher.failed",
+    message: classifyJobError(error).message,
+  }),
+);
 const connection = redisConnection(environment.REDIS_URL);
 const queue = new Queue<DomainEventJob>(DOMAIN_EVENT_QUEUE, {
   connection,
@@ -998,8 +1014,13 @@ async function recordAutomationPermanentFailure(
 ) {
   requireWorkspaceActorContext(snapshot, "AUTOMATION_FAILURE_CONTEXT_INVALID");
   await withPersistedContext(snapshot, async (transaction) => {
+    await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${snapshot.workspace_id}`},0))`;
     const execution = await transaction.automationExecution.findFirst({
-      where: { id: executionId, workspaceId: snapshot.workspace_id },
+      where: {
+        id: executionId,
+        workspaceId: snapshot.workspace_id,
+        backgroundJobId: snapshot.background_job_id,
+      },
     });
     if (!execution || ["COMPLETED", "CANCELLED"].includes(execution.status))
       return;
@@ -1056,6 +1077,7 @@ async function recordAutomationPermanentFailure(
 }
 
 type PreparedArtifact = {
+  menuCounts?: Record<string, number>;
   id: string;
   storageKey: string;
   fileName: string;
@@ -1087,10 +1109,7 @@ async function publishWeddingDayLive(
       "Wedding-day live event does not match persisted context",
       "WEDDING_DAY_CONTEXT_MISMATCH",
     );
-  const redis = (await queue.client) as unknown as {
-    publish(channel: string, message: string): Promise<number>;
-  };
-  await redis.publish(
+  await livePublisher.publish(
     `weddingos:wedding-day:workspace:${snapshot.workspace_id}`,
     JSON.stringify({ id: event.id, sequence: event.sequence.toString() }),
   );
@@ -2857,7 +2876,11 @@ async function prepareWeddingDayExport(
         }));
       } else {
         const guests = await transaction.guest.findMany({
-          where: { workspaceId: snapshot.workspace_id!, deletedAt: null },
+          where: {
+            workspaceId: snapshot.workspace_id!,
+            status: "ACTIVE",
+            deletedAt: null,
+          },
           orderBy: [{ householdId: "asc" }, { firstName: "asc" }],
           take: environment.ARTIFACT_MAX_ROWS + 1,
         });
@@ -2867,6 +2890,8 @@ async function prepareWeddingDayExport(
             select: { id: true, name: true },
           }),
           transaction.guestEventResponse.findMany({
+            orderBy: [{ respondedAt: "desc" }, { id: "desc" }],
+            distinct: ["guestId"],
             where: {
               workspaceId: snapshot.workspace_id!,
               weddingEventId: session.weddingEventId,
@@ -2876,7 +2901,7 @@ async function prepareWeddingDayExport(
           transaction.guestCheckIn.findMany({
             where: {
               workspaceId: snapshot.workspace_id!,
-              sessionId: session.id,
+              weddingEventId: session.weddingEventId,
             },
           }),
         ]);
@@ -3381,6 +3406,13 @@ async function processCampaignFanout(
       const campaign = await transaction.campaign.findFirst({
         where: { id: campaignId, workspaceId: snapshot.workspace_id! },
       });
+      if (campaign?.status === "CANCELLED")
+        return {
+          campaignId,
+          status: "cancelled",
+          queuedRecipients: 0,
+          deliveryIntentCommitted: false,
+        };
       if (
         !campaign ||
         !["QUEUED", "SCHEDULED", "SENDING"].includes(campaign.status)
@@ -3481,7 +3513,13 @@ async function processCampaignDelivery(
         },
       },
     );
-    if (!campaign || !invitationRecipient || campaign.status === "CANCELLED")
+    if (campaign?.status === "CANCELLED")
+      return {
+        skip: true as const,
+        campaignId: campaign.id,
+        status: "cancelled",
+      };
+    if (!campaign || !invitationRecipient)
       throw new PermanentJobError(
         "Campaign delivery target is no longer active",
         "CAMPAIGN_TARGET_INACTIVE",
@@ -4408,87 +4446,12 @@ async function projectGuestOperations(
         "RSVP submission does not match persisted workspace",
         "GUEST_OPERATIONS_SUBMISSION_INVALID",
       );
-    const responses = await transaction.guestEventResponse.findMany({
-      where: { submissionId, workspaceId: snapshot.workspace_id! },
-    });
-    const guests = await transaction.guest.findMany({
-      where: {
-        workspaceId: snapshot.workspace_id!,
-        id: { in: responses.map((response) => response.guestId) },
-      },
-    });
-    const guestById = new Map(guests.map((guest) => [guest.id, guest]));
-    let transportRequests = 0;
-    let accommodationRequests = 0;
-    let staleAssignments = 0;
-    for (const response of responses) {
-      const guest = guestById.get(response.guestId);
-      if (!guest) continue;
-      const attending = response.attendance === "CONFIRMED";
-      const transportRequested = attending && guest.needsTransport;
-      await transaction.transportRequest.upsert({
-        where: {
-          guestId_weddingEventId: {
-            guestId: guest.id,
-            weddingEventId: response.weddingEventId,
-          },
-        },
-        create: {
-          workspaceId: snapshot.workspace_id!,
-          guestId: guest.id,
-          householdId: guest.householdId,
-          weddingEventId: response.weddingEventId,
-          requested: transportRequested,
-          status: transportRequested ? "REQUESTED" : "DECLINED",
-          sourceSubmissionId: submission.id,
-        },
-        update: {
-          requested: transportRequested,
-          status: transportRequested ? "REQUESTED" : "DECLINED",
-          sourceSubmissionId: submission.id,
-          version: { increment: 1 },
-        },
-      });
-      if (transportRequested) transportRequests += 1;
-      const accommodationRequested = attending && guest.needsAccommodation;
-      await transaction.accommodationRequest.upsert({
-        where: { guestId: guest.id },
-        create: {
-          workspaceId: snapshot.workspace_id!,
-          guestId: guest.id,
-          householdId: guest.householdId,
-          requested: accommodationRequested,
-          status: accommodationRequested ? "REQUESTED" : "DECLINED",
-          sourceSubmissionId: submission.id,
-        },
-        update: {
-          requested: accommodationRequested,
-          status: accommodationRequested ? "REQUESTED" : "DECLINED",
-          sourceSubmissionId: submission.id,
-          version: { increment: 1 },
-        },
-      });
-      if (accommodationRequested) accommodationRequests += 1;
-      if (!attending) {
-        const updated = await transaction.guestSeatingAssignment.updateMany({
-          where: {
-            workspaceId: snapshot.workspace_id!,
-            guestId: guest.id,
-            weddingEventId: response.weddingEventId,
-            status: "ACTIVE",
-          },
-          data: { status: "CONFLICT", version: { increment: 1 } },
-        });
-        staleAssignments += updated.count;
-      }
-    }
-    return {
+    const counts = await reconcileGuestRequests(
+      transaction,
+      snapshot.workspace_id!,
       submissionId,
-      outcome: "projected",
-      transportRequests,
-      accommodationRequests,
-      staleAssignments,
-    };
+    );
+    return { submissionId, outcome: "projected", ...counts };
   });
 }
 
@@ -5020,7 +4983,10 @@ async function prepareMenuExport(
         .map((allergy) => `${allergy.label}:${allergy.severity.toLowerCase()}`)
         .join("|"),
     }));
-    return createManagedArtifact(
+    const menuCounts: Record<string, number> = {};
+    for (const selection of selections)
+      menuCounts[selection.menuId] = (menuCounts[selection.menuId] ?? 0) + 1;
+    const artifact = await createManagedArtifact(
       transaction,
       snapshot,
       request.requestedByUserId,
@@ -5029,6 +4995,7 @@ async function prepareMenuExport(
       request.format,
       rows,
     );
+    return { ...artifact, menuCounts };
   });
 }
 
@@ -5233,8 +5200,25 @@ async function prepareActivityExport(
         ...(typeof filters.category === "string"
           ? { category: filters.category }
           : {}),
+        ...(Array.isArray(filters.activityIds)
+          ? {
+              id: {
+                in: filters.activityIds.filter(
+                  (id): id is string => typeof id === "string",
+                ),
+              },
+            }
+          : {}),
+        occurredAt: {
+          ...(typeof filters.from === "string"
+            ? { gte: new Date(filters.from) }
+            : {}),
+          ...(typeof filters.to === "string"
+            ? { lte: new Date(filters.to) }
+            : {}),
+        },
       },
-      orderBy: { occurredAt: "desc" },
+      orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
       take: environment.ARTIFACT_MAX_ROWS + 1,
     });
     if (rows.length > environment.ARTIFACT_MAX_ROWS)
@@ -5242,6 +5226,11 @@ async function prepareActivityExport(
         `Activity export exceeds ${environment.ARTIFACT_MAX_ROWS} rows`,
         "EXPORT_ROW_LIMIT",
       );
+    const names = new Map(
+      Object.entries(filters.actorNames ?? {}).filter(
+        (pair): pair is [string, string] => typeof pair[1] === "string",
+      ),
+    );
     const csv = [
       "occurred_at,category,action,actor,summary",
       ...rows.map((row) =>
@@ -5249,7 +5238,9 @@ async function prepareActivityExport(
           row.occurredAt.toISOString(),
           row.category,
           row.action,
-          row.actorName ?? "",
+          names.get(row.actorUserId ?? "") ??
+            row.actorName ??
+            (row.actorUserId ? "Fost membru" : "Sarbato"),
           row.summary,
         ]
           .map(csvCell)
@@ -7019,7 +7010,11 @@ async function processRiskDetection(
     });
     const [tasks, milestones] = await Promise.all([
       transaction.task.findMany({
-        where: { workspaceId: snapshot.workspace_id!, deletedAt: null },
+        where: {
+          workspaceId: snapshot.workspace_id!,
+          deletedAt: null,
+          isPrivate: false,
+        },
       }),
       transaction.timelineMilestone.findMany({
         where: { workspaceId: snapshot.workspace_id!, deletedAt: null },
@@ -7030,6 +7025,42 @@ async function processRiskDetection(
       tasks,
       milestones,
     });
+    const sources = new Map([
+      ...tasks.map(
+        (t) =>
+          [
+            t.id,
+            {
+              deadline: t.dueAt?.toISOString() ?? null,
+              status: t.status,
+              priority: t.priority,
+              assignee: t.assigneeMembershipId,
+            },
+          ] as const,
+      ),
+      ...milestones.map(
+        (m) =>
+          [
+            m.id,
+            {
+              deadline: m.targetAt?.toISOString() ?? null,
+              status: m.status,
+              priority: null,
+              assignee: null,
+            },
+          ] as const,
+      ),
+    ] as Array<
+      readonly [
+        string,
+        {
+          deadline: string | null;
+          status: string;
+          priority: string | null;
+          assignee: string | null;
+        },
+      ]
+    >);
     let detectedCount = 0;
     const riskIds: string[] = [];
     for (const candidate of candidates) {
@@ -7050,6 +7081,15 @@ async function processRiskDetection(
           },
         },
       });
+      if (
+        existing?.deletedAt ||
+        (existing && ["RESOLVED", "ARCHIVED"].includes(existing.status))
+      )
+        continue;
+      const evidence = {
+        rulesVersion: RISK_RULES_VERSION,
+        ...sources.get(candidate.sourceId),
+      };
       const risk = existing
         ? await transaction.risk.update({
             where: { id: existing.id },
@@ -7065,7 +7105,7 @@ async function processRiskDetection(
         : await transaction.risk.create({
             data: {
               workspaceId: snapshot.workspace_id!,
-              title: candidate.title,
+              title: candidate.title.slice(0, 180),
               description: candidate.description,
               category: candidate.category,
               probability: candidate.probability,
@@ -7097,21 +7137,23 @@ async function processRiskDetection(
             signalType: candidate.dedupeKey.split(":").at(-1) ?? "detected",
             sourceType: candidate.sourceType,
             sourceId: candidate.sourceId,
-            evidence: { rulesVersion: RISK_RULES_VERSION },
+            evidence,
           },
-          update: { evidence: { rulesVersion: RISK_RULES_VERSION } },
+          update: { evidence, detectedAt: new Date() },
         }),
-        transaction.riskAssessment.create({
-          data: {
-            workspaceId: snapshot.workspace_id!,
-            riskId: risk.id,
-            probability: risk.probability,
-            impact: risk.impact,
-            score: risk.score,
-            level: risk.level,
-            rulesVersion: RISK_RULES_VERSION,
-          },
-        }),
+        existing && existing.score === score
+          ? null
+          : transaction.riskAssessment.create({
+              data: {
+                workspaceId: snapshot.workspace_id!,
+                riskId: risk.id,
+                probability: risk.probability,
+                impact: risk.impact,
+                score: risk.score,
+                level: risk.level,
+                rulesVersion: RISK_RULES_VERSION,
+              },
+            }),
       ]);
     }
     await transaction.riskDetectionRun.update({
@@ -7179,6 +7221,7 @@ async function processContingencySimulation(
     ]);
     const result = {
       simulationId,
+      planVersion: plan.version,
       planId: plan.id,
       outcome: actions.length > 0 ? "READY" : "INCOMPLETE",
       triggerCount: triggers.length,
@@ -7209,6 +7252,7 @@ async function processAutomationTrigger(
 ): Promise<Record<string, unknown>> {
   requireWorkspaceActorContext(snapshot, "AUTOMATION_TRIGGER_CONTEXT_INVALID");
   return withPersistedContext(snapshot, async (transaction) => {
+    await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${snapshot.workspace_id}`},0))`;
     const rules = await transaction.automationRule.findMany({
       where: { workspaceId: snapshot.workspace_id, status: "ACTIVE" },
       orderBy: { createdAt: "asc" },
@@ -7319,7 +7363,12 @@ async function automationTriggerContext(
 ) {
   if (eventName.startsWith("task.")) {
     const task = await transaction.task.findFirst({
-      where: { id: aggregateId, workspaceId, deletedAt: null },
+      where: {
+        id: aggregateId,
+        workspaceId,
+        deletedAt: null,
+        isPrivate: false,
+      },
     });
     return {
       resourceType: "Task",
@@ -7343,14 +7392,52 @@ async function automationTriggerContext(
     const risk = await transaction.risk.findFirst({
       where: { id: riskId, workspaceId, deletedAt: null },
     });
+    const band = (score: number) =>
+      score >= 20
+        ? "CRITICAL"
+        : score >= 12
+          ? "HIGH"
+          : score >= 6
+            ? "MEDIUM"
+            : "LOW";
     return {
+      levelChanged:
+        eventName === "risk.score_changed.v1" &&
+        !!risk &&
+        band(Number(subject.before)) !== band(Number(subject.after)),
       resourceType: "Risk",
       eventName,
       status: risk?.status,
       category: risk?.category,
-      riskLevel: risk?.level,
-      priority: risk?.level,
+      riskLevel: band(Number(subject.after)),
+      priority: band(Number(subject.after)),
       overdue: false,
+    };
+  }
+  if (eventName.startsWith("timeline.")) {
+    const milestone = await transaction.timelineMilestone.findFirst({
+      where: {
+        workspaceId,
+        id:
+          typeof subject.milestoneId === "string"
+            ? subject.milestoneId
+            : aggregateId,
+        deletedAt: null,
+      },
+    });
+    const daysUntilDue = milestone?.targetAt
+      ? Math.ceil((milestone.targetAt.getTime() - Date.now()) / 86400000)
+      : null;
+    return {
+      resourceType: "Milestone",
+      eventName,
+      status: milestone?.status,
+      daysUntilDue,
+      approaching:
+        daysUntilDue !== null &&
+        daysUntilDue >= 0 &&
+        daysUntilDue <= 7 &&
+        milestone?.status !== "COMPLETED",
     };
   }
   return {
@@ -7368,9 +7455,9 @@ function automationTriggerMatches(
   if (triggerType === "TASK_OVERDUE")
     return context.resourceType === "Task" && context.overdue === true;
   if (triggerType === "RISK_LEVEL_CHANGED")
-    return context.resourceType === "Risk";
+    return context.resourceType === "Risk" && context.levelChanged === true;
   if (triggerType === "MILESTONE_APPROACHING")
-    return context.resourceType === "Milestone";
+    return context.resourceType === "Milestone" && context.approaching === true;
   return false;
 }
 
@@ -7381,6 +7468,7 @@ function automationConditionMatches(
   context: Record<string, unknown>,
 ) {
   const actual = context[field];
+  if (actual === undefined || actual === null) return false;
   if (operator === "eq") return actual === expected;
   if (operator === "neq") return actual !== expected;
   if (operator === "gte") return Number(actual) >= Number(expected);
@@ -7627,6 +7715,7 @@ async function processAutomationExecution(
 ): Promise<Record<string, unknown>> {
   requireWorkspaceActorContext(snapshot, "AUTOMATION_CONTEXT_INVALID");
   return withPersistedContext(snapshot, async (transaction) => {
+    await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${snapshot.workspace_id}`},0))`;
     const execution = await transaction.automationExecution.findFirst({
       where: {
         id: executionId,
@@ -7641,6 +7730,7 @@ async function processAutomationExecution(
       );
     if (execution.status === "COMPLETED")
       return execution.result as Record<string, unknown>;
+    if (execution.status !== "QUEUED") return { status: execution.status };
     if (!automationRecursionAllowed(execution.recursionDepth))
       throw new PermanentJobError(
         "Automation recursion limit exceeded",
@@ -7668,7 +7758,18 @@ async function processAutomationExecution(
       configuration: action.configuration,
     }));
     if (execution.mode === "DRY_RUN") {
+      const conditions = await transaction.automationCondition.findMany({
+        where: { workspaceId: rule.workspaceId, ruleId: rule.id },
+        orderBy: { position: "asc" },
+      });
       const result = {
+        triggerType: rule.triggerType,
+        requiresApproval: rule.requiresApproval,
+        conditions: conditions.map((c) => ({
+          field: c.field,
+          operator: c.operator,
+          value: c.value,
+        })),
         executionId,
         mode: "DRY_RUN",
         wouldExecute: preview,
@@ -7689,6 +7790,20 @@ async function processAutomationExecution(
       throw new PermanentJobError(
         "Only active automation rules may execute",
         "AUTOMATION_RULE_NOT_ACTIVE",
+      );
+    if (
+      rule.requiresApproval &&
+      !(await transaction.automationExecutionApproval.findFirst({
+        where: {
+          executionId,
+          workspaceId: rule.workspaceId,
+          decision: "APPROVE",
+        },
+      }))
+    )
+      throw new PermanentJobError(
+        "Approval required",
+        "AUTOMATION_APPROVAL_REQUIRED",
       );
     const resources: Array<{ type: string; id: string }> = [];
     for (const action of actions) {
@@ -8062,6 +8177,7 @@ async function completeConsumer(
         fileName: artifact.fileName,
         mediaType: artifact.mediaType,
         rowCount: artifact.rowCount,
+        ...(artifact.menuCounts ? { menuCounts: artifact.menuCounts } : {}),
         sizeBytes: artifact.sizeBytes,
         sha256: artifact.sha256,
         expiresAt: artifact.expiresAt.toISOString(),
@@ -8961,8 +9077,14 @@ const heartbeatTimer = setInterval(
     ),
   10_000,
 );
+const runArtifactCleanup = singleFlightTask(cleanupExpiredArtifacts, (error) =>
+  logger.warn({
+    event: "artifact.cleanup_failed",
+    message: classifyJobError(error).message,
+  }),
+);
 const artifactCleanupTimer = setInterval(
-  () => void cleanupExpiredArtifacts(),
+  runArtifactCleanup,
   environment.NODE_ENV === "test" ? 1_000 : 60_000,
 );
 let scheduledAutomationScanRunning = false;
@@ -9268,6 +9390,7 @@ async function shutdown(signal: string): Promise<void> {
   logger.info({ event: "worker.shutdown", signal });
   await bullWorker.close(false);
   await queue.close();
+  livePublisher.disconnect();
   await database.$disconnect();
   await shutdownTelemetry();
   process.exitCode = 0;
@@ -9291,7 +9414,7 @@ async function start(): Promise<void> {
   }
   await heartbeat();
   await dispatch();
-  await cleanupExpiredArtifacts();
+  await runArtifactCleanup();
   await scheduleDueAutomations().catch((error) =>
     logger.warn({
       event: "automation.scheduler_startup_failed",

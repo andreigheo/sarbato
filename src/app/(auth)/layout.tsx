@@ -26,7 +26,7 @@ export default function AuthLayout({
               "radial-gradient(circle at 20% 20%, #d9b98a 0, transparent 42%), radial-gradient(circle at 85% 75%, #91a899 0, transparent 45%), radial-gradient(circle at 60% 40%, #ffffff 0, transparent 30%)",
           }}
         />
-        <SarbatoMark href="/sign-in" inverse className="relative" />
+        <SarbatoMark inverse className="relative" />
         <div className="relative">
           <p className="font-brand text-[34px] font-medium leading-[1.15] tracking-tight text-balance">
             Planul, invitațiile, furnizorii și ziua evenimentului folosesc
@@ -51,13 +51,12 @@ export default function AuthLayout({
       </aside>
 
       {/* Form side */}
-      <main className="relative flex min-h-dvh flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
+      <main className="relative flex min-h-dvh min-w-0 flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
         <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
           <ThemeSegmentedControl />
         </div>
         <div className="w-full max-w-[420px] pt-14 sm:pt-16">
           <SarbatoMark
-            href="/sign-in"
             compact
             className="mb-8 flex justify-center lg:hidden"
           />

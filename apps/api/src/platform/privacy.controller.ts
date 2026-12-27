@@ -17,7 +17,7 @@ import {
   recordConsentSchema,
   withdrawConsentSchema,
 } from "@weddingos/contracts";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { CurrentAuth } from "../auth/current-auth.decorator";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { apiResponse } from "../common/api-response";

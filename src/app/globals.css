@@ -305,23 +305,27 @@
     border-radius: 4px;
   }
 
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: var(--line-strong);
-    border-radius: 8px;
-    border: 2px solid transparent;
-    background-clip: content-box;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--faint);
-    border: 2px solid transparent;
-    background-clip: content-box;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
+  /* Keep the native viewport scrollbar on public pages. WebKit reserves
+     space for a styled scrollbar and shifts the responsive breakpoints. */
+  :where(:not(html:has(.marketing-light), body:has(.marketing-light))) {
+    &::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--line-strong);
+      border-radius: 8px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background: var(--faint);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -689,4 +693,11 @@
   .mkt-phone-swap {
     animation: none;
   }
+}
+
+/* The selected search result remains identifiable after scrolling. */
+[data-search-match="true"] {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  background-color: var(--brand-soft);
 }

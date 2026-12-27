@@ -5,7 +5,8 @@ import type {
 } from "@weddingos/contracts";
 import { createHash, randomUUID } from "node:crypto";
 import { DatabaseService } from "../common/database.service";
-import { problem } from "../common/problem";
+import type { Prisma } from "@weddingos/database";
+import { problem, ProblemException } from "../common/problem";
 import { PaddleService, type PaddleWebhook } from "./paddle.service";
 import { MessageCreditService } from "./message-credit.service";
 import {
@@ -17,6 +18,12 @@ import {
   WORKSPACE_SUBSCRIPTION_ROLE_POLICY,
   workspacePlan,
 } from "./workspace-billing.catalog";
+
+async function lockBilling(tx: Prisma.TransactionClient, workspaceId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(
+    hashtextextended(${`sarbato-workspace-billing:${workspaceId}`}, 0)
+  )`;
+}
 
 @Injectable()
 export class WorkspaceBillingService {
@@ -135,11 +142,12 @@ export class WorkspaceBillingService {
       checkoutAvailable: this.paddle.enabled,
       portalAvailable:
         this.paddle.enabled &&
+        result.subscription.status !== "CANCELED" &&
         Boolean(
           result.subscription.providerCustomerId &&
           result.subscription.providerSubscriptionId,
         ),
-      clientToken: this.paddle.clientToken,
+      clientToken: this.paddle.enabled ? this.paddle.clientToken : null,
       paddleEnvironment: this.paddle.paddleEnvironment,
       plans: [...WORKSPACE_SUBSCRIPTION_PLANS],
       subscription: subscriptionResource(result.subscription),
@@ -160,116 +168,7 @@ export class WorkspaceBillingService {
     plan: Exclude<WorkspaceSubscriptionPlanKey, "FREE">,
     idempotencyKey: string,
   ) {
-    const current = await this.database.withContext(
-      { userId, workspaceId },
-      (transaction) =>
-        transaction.workspaceSubscription.upsert({
-          where: { workspaceId },
-          create: {
-            workspaceId,
-            createdById: userId,
-            updatedById: userId,
-          },
-          update: {},
-        }),
-    );
-    if (current.providerCustomerId && current.providerSubscriptionId) {
-      return {
-        mode: "portal" as const,
-        url: await this.paddle.createPortalSession(
-          current.providerCustomerId,
-          current.providerSubscriptionId,
-        ),
-      };
-    }
-
-    const checkoutId = randomUUID();
-    const priceId = this.paddle.priceId(plan);
-    const existing = await this.database.withContext(
-      { userId, workspaceId },
-      (transaction) =>
-        transaction.workspaceBillingCheckout.findUnique({
-          where: {
-            workspaceId_createdById_idempotencyKey: {
-              workspaceId,
-              createdById: userId,
-              idempotencyKey,
-            },
-          },
-        }),
-    );
-    if (existing?.planKey !== undefined && existing.planKey !== plan)
-      problem(
-        "IDEMPOTENCY_KEY_REUSED",
-        HttpStatus.CONFLICT,
-        "Cheia de checkout a fost folosită pentru alt plan",
-      );
-    if (existing?.providerTransactionId)
-      return {
-        mode: "checkout" as const,
-        url: this.paddle.checkoutUrl(existing.providerTransactionId),
-        transactionId: existing.providerTransactionId,
-        reused: true,
-      };
-    if (existing)
-      problem(
-        "CHECKOUT_RECOVERY_PENDING",
-        HttpStatus.CONFLICT,
-        "Checkout-ul anterior este încă în curs de reconciliere",
-        "Așteaptă confirmarea Paddle înainte de a porni un checkout nou.",
-      );
-
-    const assignment = this.paddle.createAssignmentToken({
-      plan,
-      workspaceId,
-      userId,
-      checkoutId,
-    });
-
-    await this.database.withContext({ userId, workspaceId }, (transaction) =>
-      transaction.workspaceBillingCheckout.create({
-        data: {
-          id: checkoutId,
-          workspaceId,
-          createdById: userId,
-          planKey: plan,
-          provider: "paddle",
-          providerPriceId: priceId,
-          assignmentTokenHash: assignment.tokenHash,
-          idempotencyKey,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-        },
-      }),
-    );
-
-    try {
-      const created = await this.paddle.createTransaction({
-        plan,
-        workspaceId,
-        userId,
-        checkoutId,
-        assignmentToken: assignment.rawToken,
-      });
-      await this.database.withContext({ userId, workspaceId }, (transaction) =>
-        transaction.workspaceBillingCheckout.update({
-          where: { id: checkoutId },
-          data: { providerTransactionId: created.transactionId },
-        }),
-      );
-      return {
-        mode: "checkout" as const,
-        url: created.checkoutUrl,
-        transactionId: created.transactionId,
-      };
-    } catch (error) {
-      await this.database.withContext({ userId, workspaceId }, (transaction) =>
-        transaction.workspaceBillingCheckout.update({
-          where: { id: checkoutId },
-          data: { status: "FAILED" },
-        }),
-      );
-      throw error;
-    }
+    return this.beginCheckout(userId, workspaceId, idempotencyKey, { plan });
   }
 
   async startMessageCreditCheckout(
@@ -278,99 +177,209 @@ export class WorkspaceBillingService {
     packKey: MessageCreditPackKey,
     idempotencyKey: string,
   ) {
-    const pack = messageCreditPack(packKey);
-    const checkoutId = randomUUID();
-    const priceId = this.paddle.messageCreditPriceId(packKey);
-    const existing = await this.database.withContext(
-      { userId, workspaceId },
-      (transaction) =>
-        transaction.workspaceBillingCheckout.findUnique({
-          where: {
-            workspaceId_createdById_idempotencyKey: {
-              workspaceId,
-              createdById: userId,
-              idempotencyKey,
-            },
-          },
-        }),
-    );
-    if (
-      existing &&
-      (existing.kind !== "MESSAGE_CREDITS" ||
-        existing.creditPackKey !== packKey ||
-        existing.creditQuantity !== pack.credits)
-    )
+    if (!this.paddle.messageCreditsEnabled)
       problem(
-        "IDEMPOTENCY_KEY_REUSED",
-        HttpStatus.CONFLICT,
-        "Cheia de checkout a fost folosită pentru alt produs",
+        "BILLING_NOT_CONFIGURED",
+        HttpStatus.SERVICE_UNAVAILABLE,
+        "Pachetele de mesagerie nu sunt disponibile în acest mediu.",
       );
-    if (existing?.providerTransactionId)
-      return {
-        mode: "checkout" as const,
-        url: this.paddle.checkoutUrl(existing.providerTransactionId),
-        transactionId: existing.providerTransactionId,
-        reused: true,
-      };
-    if (existing)
-      problem(
-        "CHECKOUT_RECOVERY_PENDING",
-        HttpStatus.CONFLICT,
-        "Checkout-ul anterior este încă în curs de reconciliere",
-      );
+    return this.beginCheckout(userId, workspaceId, idempotencyKey, { packKey });
+  }
 
-    const assignment = this.paddle.createMessageCreditAssignmentToken({
-      pack: packKey,
-      workspaceId,
-      userId,
-      checkoutId,
-    });
-    await this.database.withContext({ userId, workspaceId }, (transaction) =>
-      transaction.workspaceBillingCheckout.create({
+  private async beginCheckout(
+    userId: string,
+    workspaceId: string,
+    idempotencyKey: string,
+    product: { plan: "PLUS" | "PRO" } | { packKey: MessageCreditPackKey },
+  ) {
+    if (!this.paddle.enabled)
+      problem(
+        "BILLING_NOT_CONFIGURED",
+        HttpStatus.SERVICE_UNAVAILABLE,
+        "Facturarea nu este configurată.",
+      );
+    const context = { userId, workspaceId };
+    const checkoutId = randomUUID();
+    const identity = { ...context, checkoutId };
+    const pack =
+      "packKey" in product ? messageCreditPack(product.packKey) : null;
+    const plan = "plan" in product ? product.plan : null;
+    const kind = pack ? "MESSAGE_CREDITS" : "SUBSCRIPTION";
+    const priceId = pack
+      ? this.paddle.messageCreditPriceId(pack.key)
+      : this.paddle.priceId(plan!);
+    const assignment = pack
+      ? this.paddle.createMessageCreditAssignmentToken({
+          ...identity,
+          pack: pack.key,
+        })
+      : this.paddle.createAssignmentToken({ ...identity, plan: plan! });
+
+    // Serialize the reservation only. Never hold a PostgreSQL lock during HTTP.
+    const action = await this.database.withContext(context, async (tx) => {
+      await lockBilling(tx, workspaceId);
+      const existing = await tx.workspaceBillingCheckout.findUnique({
+        where: {
+          workspaceId_createdById_idempotencyKey: {
+            workspaceId,
+            createdById: userId,
+            idempotencyKey,
+          },
+        },
+      });
+      if (
+        existing &&
+        (existing.kind !== kind ||
+          existing.planKey !== plan ||
+          existing.creditPackKey !== (pack?.key ?? null) ||
+          existing.creditQuantity !== (pack?.credits ?? null))
+      )
+        problem(
+          "IDEMPOTENCY_KEY_REUSED",
+          HttpStatus.CONFLICT,
+          "Cheia de checkout a fost folosită pentru alt produs.",
+        );
+      if (
+        existing &&
+        (existing.status !== "CREATED" || existing.expiresAt <= new Date())
+      ) {
+        if (existing.status === "CREATED")
+          await tx.workspaceBillingCheckout.update({
+            where: { id: existing.id },
+            data: { status: "EXPIRED" },
+          });
+        return { type: "closed", status: existing.status } as const;
+      }
+      if (!pack) {
+        const subscription = await tx.workspaceSubscription.findUnique({
+          where: { workspaceId },
+        });
+        if (
+          subscription?.providerCustomerId &&
+          subscription.providerSubscriptionId &&
+          subscription.status !== "CANCELED"
+        )
+          return {
+            type: "portal",
+            customer: subscription.providerCustomerId,
+            subscription: subscription.providerSubscriptionId,
+          } as const;
+      }
+      // A second click can arrive with a fresh key while Paddle is still responding.
+      const current =
+        existing ??
+        (await tx.workspaceBillingCheckout.findFirst({
+          where: {
+            workspaceId,
+            kind,
+            status: "CREATED",
+            expiresAt: { gt: new Date() },
+          },
+          orderBy: { createdAt: "desc" },
+        }));
+      if (current) {
+        if (!current.providerTransactionId)
+          problem(
+            "CHECKOUT_RECOVERY_PENDING",
+            HttpStatus.CONFLICT,
+            "Plata este în curs de reconciliere. Reîncearcă mai târziu.",
+          );
+        if (
+          current.createdById !== userId ||
+          current.providerPriceId !== priceId
+        )
+          problem(
+            "CHECKOUT_ALREADY_STARTED",
+            HttpStatus.CONFLICT,
+            "Există deja o plată în curs pentru acest workspace.",
+          );
+        return {
+          type: "reuse",
+          transactionId: current.providerTransactionId,
+        } as const;
+      }
+      await tx.workspaceBillingCheckout.create({
         data: {
           id: checkoutId,
           workspaceId,
           createdById: userId,
-          kind: "MESSAGE_CREDITS",
-          planKey: null,
-          creditPackKey: packKey,
-          creditQuantity: pack.credits,
+          kind,
+          planKey: plan,
+          creditPackKey: pack?.key ?? null,
+          creditQuantity: pack?.credits ?? null,
           provider: "paddle",
           providerPriceId: priceId,
           assignmentTokenHash: assignment.tokenHash,
           idempotencyKey,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          expiresAt: new Date(Date.now() + 3600000),
         },
-      }),
-    );
-    try {
-      const created = await this.paddle.createMessageCreditTransaction({
-        pack: packKey,
-        workspaceId,
-        userId,
-        checkoutId,
-        assignmentToken: assignment.rawToken,
       });
-      await this.database.withContext({ userId, workspaceId }, (transaction) =>
-        transaction.workspaceBillingCheckout.update({
-          where: { id: checkoutId },
-          data: { providerTransactionId: created.transactionId },
-        }),
+      return { type: "create" } as const;
+    });
+    if (action.type === "closed")
+      problem(
+        "CHECKOUT_ALREADY_STARTED",
+        HttpStatus.CONFLICT,
+        action.status === "COMPLETED"
+          ? "Plata a fost deja finalizată."
+          : action.status === "FAILED"
+            ? "Plata a eșuat. Inițiază o plată nouă."
+            : "Checkout-ul a expirat. Inițiază o plată nouă.",
       );
+    if (action.type === "portal")
+      return {
+        mode: "portal" as const,
+        url: await this.paddle.createPortalSession(
+          action.customer,
+          action.subscription,
+        ),
+      };
+    if (action.type === "reuse")
       return {
         mode: "checkout" as const,
-        url: created.checkoutUrl,
-        transactionId: created.transactionId,
+        url: this.paddle.checkoutUrl(action.transactionId),
+        transactionId: action.transactionId,
+        reused: true,
       };
+
+    const input = { ...identity, assignmentToken: assignment.rawToken };
+    let created;
+    try {
+      created = pack
+        ? await this.paddle.createMessageCreditTransaction({
+            ...input,
+            pack: pack.key,
+          })
+        : await this.paddle.createTransaction({ ...input, plan: plan! });
     } catch (error) {
-      await this.database.withContext({ userId, workspaceId }, (transaction) =>
-        transaction.workspaceBillingCheckout.update({
-          where: { id: checkoutId },
-          data: { status: "FAILED" },
-        }),
-      );
+      // Timeouts and 5xx responses may still result in a completed payment.
+      if (
+        error instanceof ProblemException &&
+        error.code !== "CHECKOUT_RECOVERY_PENDING"
+      )
+        await this.database.withContext(context, (tx) =>
+          tx.workspaceBillingCheckout.updateMany({
+            where: {
+              id: checkoutId,
+              status: "CREATED",
+              providerTransactionId: null,
+            },
+            data: { status: "FAILED" },
+          }),
+        );
       throw error;
     }
+    await this.database.withContext(context, (tx) =>
+      tx.workspaceBillingCheckout.update({
+        where: { id: checkoutId },
+        data: { providerTransactionId: created.transactionId },
+      }),
+    );
+    return {
+      mode: "checkout" as const,
+      url: created.checkoutUrl,
+      transactionId: created.transactionId,
+    };
   }
 
   async portal(userId: string, workspaceId: string) {
@@ -382,6 +391,7 @@ export class WorkspaceBillingService {
         }),
     );
     if (
+      subscription?.status === "CANCELED" ||
       !subscription?.providerCustomerId ||
       !subscription.providerSubscriptionId
     ) {
@@ -401,6 +411,11 @@ export class WorkspaceBillingService {
 
   async webhook(rawBody: Buffer, signature: string | undefined) {
     const event = this.paddle.verifyWebhook(rawBody, signature);
+    if (
+      !supportedEvent(event.event_type) &&
+      event.event_type !== "transaction.canceled"
+    )
+      return { accepted: true, ignored: true };
     const data = event.data;
     const custom = objectValue(data.custom_data);
     const assignmentToken = stringValue(custom?.assignment_token);
@@ -441,9 +456,7 @@ export class WorkspaceBillingService {
         workspaceId: binding.workspace_id,
       },
       async (transaction) => {
-        await transaction.$queryRaw`SELECT pg_advisory_xact_lock(
-          hashtextextended(${`sarbato-workspace-billing:${binding.workspace_id}`}, 0)
-        )`;
+        await lockBilling(transaction, binding.workspace_id);
         const duplicate =
           await transaction.workspaceBillingProviderEvent.findUnique({
             where: { providerEventId: event.event_id },
@@ -479,10 +492,42 @@ export class WorkspaceBillingService {
           checkout,
         });
         const occurredAt = validDate(event.occurred_at);
+        const sameSubscription = Boolean(
+          subscriptionId &&
+          subscriptionId === subscription.providerSubscriptionId,
+        );
+        // Paddle copies the original custom_data to renewals and plan changes.
+        // Match the exact transaction for a purchase, not the inherited checkout ID.
+        const firstPayment =
+          !!checkout &&
+          !!transactionId &&
+          (!checkout.providerTransactionId ||
+            checkout.providerTransactionId === transactionId);
+        if (checkout && checkoutId && checkout.id !== checkoutId)
+          invalidBillingEvent("Identificatorul checkout-ului nu corespunde.");
+        if (event.event_type.startsWith("subscription.") && !subscriptionId)
+          invalidBillingEvent("Lipsește identificatorul abonamentului Paddle.");
+        if (event.event_type === "transaction.canceled") {
+          if (firstPayment && checkout)
+            await transaction.workspaceBillingCheckout.updateMany({
+              where: { id: checkout.id, status: "CREATED" },
+              data: { status: "FAILED" },
+            });
+          return { accepted: true, ignored: !firstPayment };
+        }
+        if (event.event_type === "transaction.completed" && !transactionId)
+          invalidBillingEvent("Lipsește tranzacția Paddle.");
+        if (
+          checkout &&
+          event.event_type === "transaction.completed" &&
+          !firstPayment &&
+          !sameSubscription
+        )
+          invalidBillingEvent("Tranzacția nu corespunde checkout-ului.");
         if (checkout?.kind === "MESSAGE_CREDITS") {
           let status: "PROCESSED" | "IGNORED" = "IGNORED";
           if (event.event_type === "transaction.completed") {
-            if (!transactionId)
+            if (!transactionId || !firstPayment || subscriptionId)
               invalidBillingEvent(
                 "Identificatorul tranzacției Paddle lipsește.",
               );
@@ -505,8 +550,12 @@ export class WorkspaceBillingService {
               packKey: providerPack.packKey,
             });
             await transaction.workspaceBillingCheckout.updateMany({
-              where: { id: checkout.id, status: "CREATED" },
-              data: { status: "COMPLETED", completedAt: occurredAt },
+              where: { id: checkout.id, status: { not: "COMPLETED" } },
+              data: {
+                status: "COMPLETED",
+                completedAt: occurredAt,
+                providerTransactionId: transactionId,
+              },
             });
             status = "PROCESSED";
           }
@@ -530,9 +579,17 @@ export class WorkspaceBillingService {
         }
         if (checkout && !checkout.planKey)
           invalidBillingEvent("Planul asociat checkout-ului lipsește.");
+        // Old subscriptions can still send updates with their original checkout
+        // metadata after the workspace has started a different subscription.
+        if (
+          event.event_type.startsWith("subscription.") &&
+          checkout?.status === "COMPLETED" &&
+          subscription.providerSubscriptionId &&
+          !sameSubscription
+        )
+          return { accepted: true, ignored: true };
         const subscriptionCheckout =
           checkout as SubscriptionBillingCheckoutBinding | null;
-        const supported = supportedEvent(event.event_type);
         const stale =
           subscription.lastProviderEventAt !== null &&
           occurredAt <= subscription.lastProviderEventAt;
@@ -540,7 +597,8 @@ export class WorkspaceBillingService {
         const resolvedPlan = resolveEventPlan({
           eventType: event.event_type,
           providerPlan,
-          checkout: subscriptionCheckout,
+          checkout:
+            sameSubscription && !firstPayment ? null : subscriptionCheckout,
           currentPlan: subscription.planKey,
           currentProviderPriceId: subscription.providerPriceId,
         });
@@ -581,10 +639,34 @@ export class WorkspaceBillingService {
         }
 
         let status: "PROCESSED" | "IGNORED" = "IGNORED";
+        // A late receipt still belongs in the ledger, but must not undo
+        // a pause, cancellation or plan change delivered before it.
+        if (
+          event.event_type === "transaction.completed" &&
+          firstPayment &&
+          checkout
+        ) {
+          await transaction.workspaceBillingCheckout.updateMany({
+            where: { id: checkout.id, status: { not: "COMPLETED" } },
+            data: {
+              status: "COMPLETED",
+              completedAt: occurredAt,
+              providerTransactionId: transactionId,
+            },
+          });
+        }
+        const isReceipt = event.event_type === "transaction.completed";
+        const isNewSubscription =
+          !!checkout &&
+          checkout.status !== "COMPLETED" &&
+          !sameSubscription &&
+          !!subscriptionId;
         const provisionsSubscription =
-          supported &&
           !stale &&
-          (event.event_type !== "transaction.completed" || Boolean(checkout));
+          (!isReceipt || (firstPayment && isNewSubscription)) &&
+          (subscription.status === "CANCELED"
+            ? isNewSubscription
+            : !subscription.providerSubscriptionId || sameSubscription);
         if (provisionsSubscription) {
           const next = subscriptionUpdate(
             event,
@@ -603,18 +685,6 @@ export class WorkspaceBillingService {
               version: { increment: 1 },
             },
           });
-          if (
-            event.event_type === "transaction.completed" &&
-            binding.checkout_id
-          ) {
-            await transaction.workspaceBillingCheckout.updateMany({
-              where: { id: binding.checkout_id, status: "CREATED" },
-              data: {
-                status: "COMPLETED",
-                completedAt: occurredAt,
-              },
-            });
-          }
           status = "PROCESSED";
         }
         if (accounting) status = "PROCESSED";
@@ -790,7 +860,9 @@ export function subscriptionUpdate(
               providerStatus === "active"
             ? "ACTIVE"
             : "INCOMPLETE";
-  const period = objectValue(data.current_billing_period);
+  const period =
+    objectValue(data.current_billing_period) ??
+    objectValue(data.billing_period);
   const scheduled = objectValue(data.scheduled_change);
   return {
     planKey: status === "CANCELED" ? ("FREE" as const) : planKey,
@@ -798,8 +870,10 @@ export function subscriptionUpdate(
     providerCustomerId: customerId ?? undefined,
     providerSubscriptionId: subscriptionId ?? undefined,
     providerPriceId: providerPriceId ?? undefined,
-    currentPeriodStart: optionalDate(period?.starts_at),
-    currentPeriodEnd: optionalDate(period?.ends_at),
+    currentPeriodStart:
+      status === "CANCELED" ? null : optionalDate(period?.starts_at),
+    currentPeriodEnd:
+      status === "CANCELED" ? null : optionalDate(period?.ends_at),
     cancelAtPeriodEnd:
       stringValue(scheduled?.action) === "cancel" && status !== "CANCELED",
   };

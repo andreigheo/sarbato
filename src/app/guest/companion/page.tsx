@@ -97,6 +97,7 @@ export default function GuestCompanionPage() {
             </Link>
           </nav>
 
+          <p className="mb-4 text-sm text-muted">Programul, locurile și galeria apar după publicare, în funcție de accesul familiei tale. Recomandările de cazare nu sunt rezervări.</p>
           <GuestAccommodationRecommendations
             items={data.accommodationRecommendations ?? []}
             eventTitles={Object.fromEntries(

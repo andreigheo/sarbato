@@ -88,6 +88,15 @@ test("E2E 1 — owner account, verification, sign-in, workspace and protected sh
   ).toBe(true);
   expect(browserApiOrigins.length).toBeGreaterThan(0);
   expect([...new Set(browserApiOrigins)]).toEqual([origin]);
+  const billing = page.waitForResponse((response) =>
+    /\/api\/v1\/workspaces\/[^/]+\/billing$/.test(response.url()),
+  );
+  await page.goto("/settings?tab=billing");
+  expect((await billing).status()).toBe(200);
+  await expect(page.getByText("Plan curent: Gratuit")).toBeVisible();
+  await expect(
+    page.getByText("Credite de mesagerie", { exact: true }).first(),
+  ).toBeVisible();
   expect(browserApiOrigins).not.toContain(apiUrl);
 });
 
@@ -190,6 +199,52 @@ test("E2E 2 — owner invitation email and partner acceptance", async ({
   invitationPartnerMembershipId = team.members.find(
     (member) => member.email === invitationPartner.email,
   )!.id;
+  const tasksUrl = `/api/v1/workspaces/${invitationWorkspaceId}/tasks`;
+  for (const [actor, title] of [
+    [invitationOwner, "Activitate gazdă"],
+    [invitationPartner, "Activitate partener"],
+  ] as const) {
+    await apiData(
+      await actor.api.post(tasksUrl, {
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        data: {
+          title,
+          category: "planning",
+          priority: "medium",
+          position: 0,
+          isPrivate: false,
+        },
+      }),
+    );
+  }
+  await expect
+    .poll(
+      async () => {
+        const feed = await apiData<{ items: Array<{ summary: string }> }>(
+          await invitationOwner.api.get(
+            `/api/v1/workspaces/${invitationWorkspaceId}/activity`,
+          ),
+        );
+        return feed.items.filter((item) => item.summary.includes("Activitate "))
+          .length;
+      },
+      { timeout: 30000 },
+    )
+    .toBe(2);
+  await page.goto("/activity");
+  await page
+    .getByLabel("Filtrează după persoană")
+    .selectOption(invitationPartnerMembershipId);
+  await expect(page.getByText(/Task creat: Activitate partener/)).toBeVisible();
+  await expect(page.getByText(/Task creat: Activitate gazdă/)).toHaveCount(0);
+  const download = page.waitForEvent("download", { timeout: 20000 });
+  await page.getByRole("button", { name: "Exportă CSV" }).click();
+  const stream = await (await download).createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  const csv = Buffer.concat(chunks).toString("utf8");
+  expect(csv).toContain("Activitate partener");
+  expect(csv).not.toContain("Activitate gazdă");
 });
 
 test("E2E 3 — removed partner keeps account and loses workspace immediately", async ({

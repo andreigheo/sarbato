@@ -13,7 +13,7 @@ import {
   rsvpFormConfigSchema,
 } from "@weddingos/contracts";
 import type { ApiEnvironment } from "@weddingos/config";
-import type { Prisma } from "@weddingos/database";
+import { type Prisma, activeResponses } from "@weddingos/database";
 import { AsyncService } from "../async/async.service";
 import { DatabaseService } from "../common/database.service";
 import { API_ENVIRONMENT } from "../common/environment.module";
@@ -682,6 +682,7 @@ export class RsvpMenuService {
       const responses = submission
         ? await tx.guestEventResponse.findMany({
             where: { submissionId: submission.id },
+            orderBy: [{ guestId: "asc" }, { weddingEventId: "asc" }],
           })
         : [];
       const [selections, allergyRows] = await Promise.all([
@@ -695,6 +696,7 @@ export class RsvpMenuService {
             },
             active: true,
           },
+          orderBy: [{ guestId: "asc" }, { id: "asc" }],
         }),
         tx.guestAllergy.findMany({
           where: {
@@ -1146,21 +1148,29 @@ export class RsvpMenuService {
           });
       for (const memberInput of input.members) {
         const guest = members.find((item) => item.id === memberInput.guestId)!;
+        const attends = memberInput.events.some(
+          (event) => event.attendance === "CONFIRMED",
+        );
         await tx.guest.update({
           where: { id: guest.id },
           data: {
-            ...(config.transportQuestion === false
-              ? {}
-              : {
-                  needsTransport:
-                    memberInput.needsTransport ?? guest.needsTransport,
-                }),
-            ...(config.accommodationQuestion === false
-              ? {}
-              : {
-                  needsAccommodation:
-                    memberInput.needsAccommodation ?? guest.needsAccommodation,
-                }),
+            ...(!attends
+              ? { needsTransport: false }
+              : config.transportQuestion === false
+                ? {}
+                : {
+                    needsTransport:
+                      memberInput.needsTransport ?? guest.needsTransport,
+                  }),
+            ...(!attends
+              ? { needsAccommodation: false }
+              : config.accommodationQuestion === false
+                ? {}
+                : {
+                    needsAccommodation:
+                      memberInput.needsAccommodation ??
+                      guest.needsAccommodation,
+                  }),
             ...(config.accessibilityCollection === false ||
             memberInput.accessibilityNotes === undefined
               ? {}
@@ -1196,9 +1206,6 @@ export class RsvpMenuService {
             },
           });
         }
-        const attends = memberInput.events.some(
-          (event) => event.attendance === "CONFIRMED",
-        );
         await tx.guestMenuSelection.updateMany({
           where: { guestId: guest.id, active: true },
           data: { active: false, version: { increment: 1 } },
@@ -1328,17 +1335,45 @@ export class RsvpMenuService {
                   side: primary.side,
                 },
               });
-          if (config.menuSelection !== false && input.plusOne.menuId) {
+          const primaryAnswers = input.members.find(
+            (m) => m.guestId === primary.id,
+          );
+          for (const event of primaryAnswers?.events ?? []) {
+            const identity = {
+              submissionId: submission.id,
+              guestId: plusOne.id,
+              weddingEventId: event.eventId,
+            };
+            await tx.guestEventResponse.upsert({
+              where: { submissionId_guestId_weddingEventId: identity },
+              create: {
+                ...identity,
+                workspaceId: context.workspaceId,
+                attendance: event.attendance,
+              },
+              update: {
+                attendance: event.attendance,
+                respondedAt: new Date(),
+                version: { increment: 1 },
+              },
+            });
+          }
+          if (config.menuSelection !== false)
+            await tx.guestMenuSelection.updateMany({
+              where: { guestId: plusOne.id, active: true },
+              data: { active: false, version: { increment: 1 } },
+            });
+          if (
+            config.menuSelection !== false &&
+            input.plusOne.menuId &&
+            primaryAnswers?.events.some((e) => e.attendance === "CONFIRMED")
+          ) {
             await this.assertMenu(
               tx,
               context.workspaceId,
               input.plusOne.menuId,
               false,
             );
-            await tx.guestMenuSelection.updateMany({
-              where: { guestId: plusOne.id, active: true },
-              data: { active: false, version: { increment: 1 } },
-            });
             await tx.guestMenuSelection.create({
               data: {
                 workspaceId: context.workspaceId,
@@ -1349,6 +1384,14 @@ export class RsvpMenuService {
             });
           }
         } else if (plusOne) {
+          await tx.guestEventResponse.updateMany({
+            where: { submissionId: submission.id, guestId: plusOne.id },
+            data: {
+              attendance: "DECLINED",
+              respondedAt: new Date(),
+              version: { increment: 1 },
+            },
+          });
           await tx.guest.update({
             where: { id: plusOne.id },
             data: {
@@ -1546,6 +1589,28 @@ export class RsvpMenuService {
             validation(
               "The correction must answer every active RSVP event for every member",
             );
+          if (
+            !memberInput.events.some(
+              (event) => event.attendance === "CONFIRMED",
+            )
+          ) {
+            await tx.guestMenuSelection.updateMany({
+              where: {
+                workspaceId,
+                guestId: memberInput.guestId,
+                active: true,
+              },
+              data: { active: false, version: { increment: 1 } },
+            });
+            await tx.guest.update({
+              where: { id: memberInput.guestId },
+              data: {
+                needsTransport: false,
+                needsAccommodation: false,
+                version: { increment: 1 },
+              },
+            });
+          }
           for (const event of memberInput.events) {
             await tx.guestEventResponse.upsert({
               where: {
@@ -1598,6 +1663,28 @@ export class RsvpMenuService {
             data: { status: "RESPONDED", rsvpCompletedAt: new Date() },
           });
         }
+        await this.asyncEvents.record(tx, {
+          eventName: "rsvp.updated.v1",
+          aggregateType: "RsvpSubmission",
+          aggregateId: submissionId,
+          aggregateVersion: updated.version,
+          workspaceId,
+          correlationId,
+          idempotencyKey,
+          deduplicationKey: `rsvp.updated.v1:${submissionId}:v${updated.version}`,
+          payload: {
+            subject: { submissionId },
+            rsvpProjection: { submissionId },
+            guestOperationsProjection: { submissionId },
+            activity: {
+              category: "rsvp",
+              action: "rsvp_updated",
+              summary: "Organizatorul a corectat un răspuns RSVP.",
+              entityType: "RsvpSubmission",
+              entityId: submissionId,
+            },
+          },
+        });
         const response = await this.submissionResponse(tx, updated);
         await saveReplay(
           tx,
@@ -1825,7 +1912,28 @@ export class RsvpMenuService {
           })
         ).map((menu) => [menu.id, menu]),
       );
+      const confirmed = cursor
+        ? []
+        : (await activeResponses(tx, workspaceId))
+            .filter((r) => r.attendance === "CONFIRMED")
+            .map((r) => r.guestId);
+      const selected = cursor
+        ? []
+        : await tx.guestMenuSelection.findMany({
+            where: { workspaceId, active: true },
+            select: { guestId: true },
+          });
       return {
+        missingMenus: cursor
+          ? undefined
+          : await tx.guest.count({
+              where: {
+                workspaceId,
+                status: "ACTIVE",
+                deletedAt: null,
+                id: { in: confirmed, notIn: selected.map((r) => r.guestId) },
+              },
+            }),
         items: rows.slice(0, 100).map((row) => ({
           id: row.id,
           guestId: row.guestId,
@@ -2238,9 +2346,11 @@ export class RsvpMenuService {
     const [responses, selections] = await Promise.all([
       tx.guestEventResponse.findMany({
         where: { submissionId: submission.id },
+        orderBy: [{ guestId: "asc" }, { weddingEventId: "asc" }],
       }),
       tx.guestMenuSelection.findMany({
         where: { submissionId: submission.id, active: true },
+        orderBy: [{ guestId: "asc" }, { id: "asc" }],
       }),
     ]);
     return {

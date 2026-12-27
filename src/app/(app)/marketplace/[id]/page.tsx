@@ -20,7 +20,12 @@ import {
   Star,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { formatRON } from "@/lib/utils";
+function priceLabel(amount: number, currency: unknown) {
+  return amount.toLocaleString("ro-RO", {
+    style: "currency",
+    currency: String(currency ?? "RON"),
+  });
+}
 import { vendors as demoVendors } from "@/lib/data/vendors";
 import {
   apiErrorMessage,
@@ -391,7 +396,10 @@ export default function VendorProfilePage() {
                 />
               </TabsContent>
               <TabsContent value="services" className="mt-0">
-                <ServicesTab services={vendor.services} />
+                <ServicesTab
+                  services={vendor.services}
+                  vendorId={demoMode ? "" : String(vendor.vendorOrganizationId)}
+                />
               </TabsContent>
               <TabsContent value="packages" className="mt-0">
                 <PackagesTab packages={vendor.packages} />
@@ -552,7 +560,7 @@ function OverviewTab({
             <p className="text-xs font-medium text-muted">Preț public</p>
             <p className="mt-1 text-2xl font-semibold text-ink">
               {startingPrice
-                ? `de la ${formatRON(startingPrice)}`
+                ? `de la ${priceLabel(startingPrice, vendor.currency)}`
                 : "Preț la cerere"}
             </p>
             <p className="mt-2 text-xs leading-relaxed text-faint">
@@ -584,7 +592,7 @@ function OverviewTab({
                     </div>
                     <span className="shrink-0 text-sm font-semibold text-ink">
                       {service.startingPriceMinor
-                        ? `de la ${formatRON(Number(service.startingPriceMinor) / 100)}`
+                        ? `de la ${priceLabel(Number(service.startingPriceMinor) / 100, service.currency)}`
                         : "La cerere"}
                     </span>
                   </div>
@@ -625,7 +633,14 @@ function OverviewTab({
   );
 }
 
-function ServicesTab({ services }: { services: OperationResource[] }) {
+function ServicesTab({
+  services,
+  vendorId,
+}: {
+  services: OperationResource[];
+  vendorId: string;
+}) {
+  const router = useRouter();
   if (!services.length) {
     return (
       <EmptyState
@@ -653,9 +668,27 @@ function ServicesTab({ services }: { services: OperationResource[] }) {
             </div>
             <p className="mt-4 text-sm font-semibold text-ink">
               {service.startingPriceMinor
-                ? `de la ${formatRON(Number(service.startingPriceMinor) / 100)}`
+                ? `de la ${priceLabel(Number(service.startingPriceMinor) / 100, service.currency)}`
                 : "Preț la cerere"}
             </p>
+            {vendorId ? (
+              <Button
+                className="mt-3"
+                size="sm"
+                onClick={() =>
+                  router.push(
+                    "/requests?" +
+                      new URLSearchParams({
+                        vendor: vendorId,
+                        service: service.id,
+                        category: String(service.category ?? "OTHER"),
+                      }),
+                  )
+                }
+              >
+                Cere ofertă pentru serviciu
+              </Button>
+            ) : null}
           </CardContent>
         </Card>
       ))}
@@ -701,7 +734,7 @@ function PackagesTab({ packages }: { packages: OperationResource[] }) {
               ) : null}
               <p className="mt-5 text-xl font-semibold text-ink">
                 {item.basePriceMinor
-                  ? formatRON(Number(item.basePriceMinor) / 100)
+                  ? priceLabel(Number(item.basePriceMinor) / 100, item.currency)
                   : "La cerere"}
               </p>
             </CardContent>

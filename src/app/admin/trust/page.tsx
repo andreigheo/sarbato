@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirmation } from "@/components/admin/actions";
 import * as React from "react";
 import { BadgeCheck, CreditCard } from "lucide-react";
 import { PortalShell } from "@/components/portals/portal-shell";
@@ -56,13 +57,21 @@ export default function PlatformTrustPage() {
     }
   }, [toast]);
   useDeferredLoad(load);
+  const { ask, dialog } = useConfirmation();
+  const [proof, setProof] = React.useState<Record<string, OperationResource>>(
+    {},
+  );
   const decide = async (row: OperationResource, decision: string) => {
     try {
+      const reason = await ask(
+        "Motivează decizia " + decision + " pentru cazul " + row.id,
+      );
+      if (!reason) return;
       await weddingOsApi.platformModerationDecision(
         row.id,
         row.version,
         decision,
-        "Decizie manuală documentată în Platform Ops",
+        reason,
       );
       await load();
       toast({ title: "Decizie de moderare salvată", variant: "success" });
@@ -95,6 +104,7 @@ export default function PlatformTrustPage() {
         />
       ) : (
         <>
+          {dialog}
           <Tabs defaultValue="reviews">
             <TabsList>
               <TabsTrigger value="reviews">Moderare</TabsTrigger>
@@ -122,22 +132,48 @@ export default function PlatformTrustPage() {
                         >
                           {String(row.status)}
                         </Badge>
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void decide(row, "NO_ACTION")}
-                          >
-                            Fără acțiune
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive-outline"
-                            onClick={() => void decide(row, "HIDE_CONTENT")}
-                          >
-                            Ascunde
-                          </Button>
-                        </div>
+                        <details
+                          onToggle={(e) => {
+                            if (e.currentTarget.open)
+                              void weddingOsApi
+                                .platformModerationCase(row.id)
+                                .then((result) =>
+                                  setProof((prev) => ({
+                                    ...prev,
+                                    [row.id]: result,
+                                  })),
+                                )
+                                .catch((error) =>
+                                  toast({
+                                    title: apiErrorMessage(error),
+                                    variant: "error",
+                                  }),
+                                );
+                          }}
+                        >
+                          <summary>Probe și decizii</summary>
+                          {proof[row.id] && <Evidence item={proof[row.id]} />}
+                        </details>
+                        {!["CLOSED", "RESOLVED"].includes(
+                          String(row.status),
+                        ) && (
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void decide(row, "NO_ACTION")}
+                            >
+                              Fără acțiune
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive-outline"
+                              onClick={() => void decide(row, "HIDE_CONTENT")}
+                            >
+                              Ascunde
+                            </Button>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -205,5 +241,34 @@ export default function PlatformTrustPage() {
         </>
       )}
     </PortalShell>
+  );
+}
+
+function Evidence({ item }: { item: OperationResource }) {
+  const review = item.review as OperationResource;
+  const dispute = review?.dispute as OperationResource | undefined;
+  return (
+    <div className="max-w-md break-words text-sm">
+      <p>
+        {String(review?.title ?? "")} · {String(review?.status)}
+      </p>
+      {Array.isArray(review?.versions) &&
+        review.versions.map((v) => (
+          <p key={v.id}>
+            {v.title} · {v.body}
+          </p>
+        ))}
+      {dispute && (
+        <p>
+          {String(dispute.reason)} · {String(dispute.statementPrivate)}
+        </p>
+      )}
+      {Array.isArray(item.decisions) &&
+        item.decisions.map((d) => (
+          <p key={d.id}>
+            {d.decision} · {d.reason} · {d.createdAt}
+          </p>
+        ))}
+    </div>
   );
 }

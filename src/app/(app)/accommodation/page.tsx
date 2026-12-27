@@ -1,4 +1,6 @@
 "use client";
+import {DemoSummary} from "@/components/guest/demo-summary";
+import { useSearchParams } from "next/navigation";
 
 import { BedDouble, Building2, Compass, Star } from "lucide-react";
 import { AccommodationDiscoveryTab } from "@/components/accommodation/discovery-tab";
@@ -15,6 +17,8 @@ import {
 import { useWorkspace } from "@/lib/api/workspace-context";
 
 export default function AccommodationPage() {
+  const params = useSearchParams();
+  const target = params.get("room") ?? params.get("property") ?? params.get("guest");
   const { bootstrap, demoMode } = useWorkspace();
   const capabilities = bootstrap?.membership.capabilities ?? [];
   const canWrite = capabilities.includes("accommodation.write");
@@ -22,11 +26,11 @@ export default function AccommodationPage() {
 
   if (demoMode) {
     return (
-      <EmptyState
+      <><DemoSummary/><EmptyState
         icon={Building2}
         title="Cazarea este izolată în demo"
         description="Nu afișăm rezultate sau recomandări demonstrative. Ieși din demo pentru a căuta informațiile publice reale."
-      />
+      /></>
     );
   }
 
@@ -37,7 +41,7 @@ export default function AccommodationPage() {
         description="Descoperă variante din jurul evenimentului, pregătește recomandările pentru invitați și administrează separat camerele confirmate."
       />
 
-      <Tabs defaultValue="discover">
+      <Tabs key={target} defaultValue={target ? "operations" : "discover"}>
         <TabsList className="w-full justify-start" aria-label="Zonele modulului de cazare">
           <TabsTrigger value="discover">
             <Compass className="size-4" aria-hidden />

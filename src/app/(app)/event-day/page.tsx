@@ -1,4 +1,13 @@
 "use client";
+import { downloadBlob } from "@/lib/download-blob";
+import type { CapabilityKey } from "@weddingos/contracts";
+import {
+  DaySession,
+  DayListForm,
+  DayItemButton,
+} from "@/components/event-day/operations";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import * as React from "react";
 import {
@@ -117,7 +126,13 @@ type CommandCenter = {
     published: number;
     rejected: number;
   };
-  checkInSession?: { id: string; status: string; version: number } | null;
+  checkInSession?: {
+    name: string;
+    allowManualLookup: boolean;
+    id: string;
+    status: string;
+    version: number;
+  } | null;
 };
 
 const tabs = [
@@ -146,6 +161,7 @@ const eventNames = [
 export default function EventDayPage() {
   const {
     currentWorkspace,
+    bootstrap,
     demoMode,
     loading: workspaceLoading,
   } = useWorkspace();
@@ -154,7 +170,18 @@ export default function EventDayPage() {
   const [timeline, setTimeline] = React.useState<RunItem[]>([]);
   const [incidents, setIncidents] = React.useState<Incident[]>([]);
   const [checklists, setChecklists] = React.useState<OperationResource[]>([]);
-  const [tab, setTab] = React.useState("now");
+  const params = useSearchParams();
+  const [tab, setTab] = React.useState(() =>
+    params.has("incident")
+      ? "incidents"
+      : params.has("item")
+        ? "timeline"
+        : params.has("checklistItem")
+          ? "checklists"
+          : params.has("checkInSession")
+            ? "attendance"
+            : "now",
+  );
   const [loading, setLoading] = React.useState(true);
   const [working, setWorking] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -187,14 +214,8 @@ export default function EventDayPage() {
         setData(center);
         if (center.plan) {
           const [run, incidentList, checklistList] = await Promise.all([
-            weddingOsApi.eventDayRunOfShow(
-              currentWorkspace.id,
-              center.plan.id,
-            ),
-            weddingOsApi.eventDayIncidents(
-              currentWorkspace.id,
-              center.plan.id,
-            ),
+            weddingOsApi.eventDayRunOfShow(currentWorkspace.id, center.plan.id),
+            weddingOsApi.eventDayIncidents(currentWorkspace.id, center.plan.id),
             weddingOsApi.eventDayChecklists(
               currentWorkspace.id,
               center.plan.id,
@@ -220,7 +241,12 @@ export default function EventDayPage() {
 
   React.useEffect(() => {
     const initialLoad = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(initialLoad);
+    const refresh = () => void load(true);
+    window.addEventListener("weddingos:planning-changed", refresh);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.removeEventListener("weddingos:planning-changed", refresh);
+    };
   }, [load]);
 
   React.useEffect(() => {
@@ -366,15 +392,12 @@ export default function EventDayPage() {
       );
       if (needsSession && !data.checkInSession)
         throw new Error("Creează mai întâi o sesiune de check-in.");
-      const requested = await weddingOsApi.eventDayExport(
-        currentWorkspace.id,
-        {
-          type: exportType,
-          format: exportFormat,
-          planId: needsSession ? null : data.plan.id,
-          sessionId: needsSession ? data.checkInSession?.id : null,
-        },
-      );
+      const requested = await weddingOsApi.eventDayExport(currentWorkspace.id, {
+        type: exportType,
+        format: exportFormat,
+        planId: needsSession ? null : data.plan.id,
+        sessionId: needsSession ? data.checkInSession?.id : null,
+      });
       let job = requested.job;
       for (
         let attempt = 0;
@@ -388,12 +411,7 @@ export default function EventDayPage() {
       if (job.status !== "completed")
         throw new Error(job.error?.message ?? "Exportul nu a fost finalizat.");
       const blob = await weddingOsApi.downloadJobArtifact(job.id);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `weddingos-${exportType.toLowerCase().replaceAll("_", "-")}.${exportFormat}`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, `weddingos-${exportType.toLowerCase().replaceAll("_", "-")}.${exportFormat}`);
       setExportOpen(false);
       toast({ title: "Export operațional pregătit", variant: "success" });
     } catch (caught) {
@@ -460,12 +478,19 @@ export default function EventDayPage() {
           icon={CalendarClock}
           title="Planul operațional nu este configurat"
           description="Creează programul zilei, apoi adaugă momente, liste de verificare, stații de check-in și responsabili."
-          action={{
-            label: "Creează planul operațional",
-            onClick: () => setCreatePlanOpen(true),
-            icon: <Plus className="size-4" />,
-          }}
+          action={
+            bootstrap?.membership.capabilities.includes("wedding_day.write")
+              ? {
+                  label: "Creează planul operațional",
+                  onClick: () => setCreatePlanOpen(true),
+                  icon: <Plus className="size-4" />,
+                }
+              : undefined
+          }
         />
+        <Link className="text-sm text-brand underline" href="/archive">
+          Vezi planurile închise în arhivă
+        </Link>
         <CreatePlanModal
           open={createPlanOpen}
           onClose={() => setCreatePlanOpen(false)}
@@ -478,25 +503,21 @@ export default function EventDayPage() {
             if (!event) return;
             setWorking(true);
             try {
-              const created = await weddingOsApi.createEventDayPlan(
-                currentWorkspace.id,
-                {
-                  weddingEventId: event.id,
-                  name: `Plan operațional · ${event.title}`,
-                  title: event.title,
-                  timezone: "Europe/Bucharest",
-                  operationalDate: (
-                    event.startAt ?? new Date().toISOString()
-                  ).slice(0, 10),
-                  settings: {},
-                },
-              );
-              await weddingOsApi.updateEventDayPlan(
-                currentWorkspace.id,
-                created.id,
-                created.version,
-                { title: event.title },
-              );
+              const timezone =
+                bootstrap?.workspace.timezone ?? "Europe/Bucharest";
+              await weddingOsApi.createEventDayPlan(currentWorkspace.id, {
+                weddingEventId: event.id,
+                name: `Plan operațional · ${event.title}`,
+                title: event.title,
+                timezone,
+                operationalDate: new Intl.DateTimeFormat("sv-SE", {
+                  timeZone: timezone,
+                  year: "numeric",
+                  month: "2-digit",
+                  day: "2-digit",
+                }).format(new Date(event.startAt ?? Date.now())),
+                settings: {},
+              });
               setCreatePlanOpen(false);
               await load(true);
               toast({ title: "Plan operațional creat", variant: "success" });
@@ -515,23 +536,37 @@ export default function EventDayPage() {
     );
   }
 
+  const props = {
+    workspaceId: currentWorkspace.id,
+    plan: data.plan,
+    reload: () => load(true),
+  };
+  const day = data.availableEvents.find((e) => e.id === props.plan.eventId);
+  const can = (name: CapabilityKey) =>
+    bootstrap?.membership.capabilities.includes(name);
   const current = data.now.currentItems[0];
   const next = data.now.nextItems[0];
-  const statusAction =
-    data.plan.status === "READY"
-      ? { label: "Publică planul", action: "publish" as const }
-      : data.plan.status === "PUBLISHED"
-        ? { label: "Pornește live", action: "go-live" as const }
-        : data.plan.status === "LIVE"
-          ? { label: "Pune pe pauză", action: "pause" as const }
-          : data.plan.status === "PAUSED"
-            ? { label: "Reia live", action: "go-live" as const }
-            : null;
+  const statusAction = ["READY", "DRAFT"].includes(data.plan.status)
+    ? { label: "Publică planul", action: "publish" as const }
+    : data.plan.status === "PUBLISHED"
+      ? { label: "Pornește live", action: "go-live" as const }
+      : data.plan.status === "LIVE"
+        ? { label: "Pune pe pauză", action: "pause" as const }
+        : data.plan.status === "PAUSED"
+          ? { label: "Reia live", action: "go-live" as const }
+          : null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 pb-28">
       <OfflineBanner className="rounded-xl" />
-
+      {["LIVE", "PAUSED"].includes(data.plan.status) && (
+        <Link
+          className="inline-flex text-sm font-semibold text-brand underline"
+          href="/post-event"
+        >
+          Verifică restanțele și închide evenimentul
+        </Link>
+      )}
       <div className="rounded-2xl bg-brand p-5 text-on-brand">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -566,22 +601,27 @@ export default function EventDayPage() {
             >
               {clock || "N/A"}
             </p>
-            {statusAction && (
-              <Button
-                className="mt-2"
-                variant="secondary"
-                size="sm"
-                disabled={working}
-                onClick={() => void transitionPlan(statusAction.action)}
-              >
-                {statusAction.action === "pause" ? (
-                  <Pause className="size-4" />
-                ) : (
-                  <Play className="size-4" />
-                )}
-                {statusAction.label}
-              </Button>
-            )}
+            {statusAction &&
+              can(
+                statusAction.action === "publish"
+                  ? "wedding_day.publish"
+                  : "wedding_day.go_live",
+              ) && (
+                <Button
+                  className="mt-2"
+                  variant="secondary"
+                  size="sm"
+                  disabled={working}
+                  onClick={() => void transitionPlan(statusAction.action)}
+                >
+                  {statusAction.action === "pause" ? (
+                    <Pause className="size-4" />
+                  ) : (
+                    <Play className="size-4" />
+                  )}
+                  {statusAction.label}
+                </Button>
+              )}
             <Button
               className="mt-2 ml-2"
               variant="secondary"
@@ -682,6 +722,7 @@ export default function EventDayPage() {
             {timeline.map((item) => (
               <li
                 key={item.id}
+                data-result-id={item.id}
                 className={cn(
                   "flex items-center gap-3 rounded-xl border bg-surface p-3.5",
                   item.status === "IN_PROGRESS"
@@ -745,6 +786,16 @@ export default function EventDayPage() {
         ))}
 
       {tab === "attendance" && (
+        <DaySession
+          key={data.plan.id}
+          {...props}
+          session={data.checkInSession}
+          start={day?.startAt}
+          end={day?.endAt}
+        />
+      )}
+      {tab === "checklists" && <DayListForm {...props} />}
+      {tab === "attendance" && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <MetricCard
             icon={Users}
@@ -798,16 +849,22 @@ export default function EventDayPage() {
                       </p>
                       <Badge variant="neutral">
                         {
-                          items.filter((item) => item.status !== "COMPLETED")
-                            .length
+                          items.filter(
+                            (item) =>
+                              !["COMPLETED", "SKIPPED"].includes(
+                                String(item.status),
+                              ),
+                          ).length
                         }{" "}
                         deschise
                       </Badge>
                     </div>
+                    <DayListForm {...props} list={list} />
                     <div className="mt-3 space-y-2">
-                      {items.slice(0, 6).map((item) => (
+                      {items.map((item) => (
                         <div
                           key={item.id}
+                          data-result-id={item.id}
                           className="flex items-center gap-2 text-sm text-muted"
                         >
                           <span
@@ -827,6 +884,11 @@ export default function EventDayPage() {
                           >
                             {String(item.title)}
                           </span>
+                          <DayItemButton
+                            workspaceId={props.workspaceId}
+                            reload={props.reload}
+                            item={item}
+                          />
                         </div>
                       ))}
                     </div>
@@ -853,7 +915,7 @@ export default function EventDayPage() {
           </div>
           {incidents.length ? (
             incidents.map((incident) => (
-              <Card key={incident.id}>
+              <Card key={incident.id} data-result-id={incident.id}>
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>

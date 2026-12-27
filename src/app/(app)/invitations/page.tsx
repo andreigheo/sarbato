@@ -1,4 +1,7 @@
 "use client";
+import { downloadBlob } from "@/lib/download-blob";
+import {DemoSummary} from "@/components/guest/demo-summary";
+import { useSearchParams } from "next/navigation";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -69,6 +72,7 @@ export default function InvitationsPage() {
   const { currentWorkspace, bootstrap, demoMode } = useWorkspace();
   const [site, setSite] = React.useState<InvitationSiteResource | null>(null);
   const [campaigns, setCampaigns] = React.useState<CampaignResource[]>([]);
+  const targetCampaign = useSearchParams().get("campaign");
   const [campaignsTruncated, setCampaignsTruncated] = React.useState(false);
   const [recipients, setRecipients] = React.useState<
     InvitationRecipientResource[]
@@ -152,6 +156,10 @@ export default function InvitationsPage() {
         ? await weddingOsApi.invitationVariants(currentWorkspace.id)
         : { items: [] };
       setSite(siteData);
+      if (targetCampaign && campaignData.truncated && !campaignData.items.some((item) => item.id === targetCampaign)) {
+        const match = await weddingOsApi.campaign(currentWorkspace.id, targetCampaign).catch(() => null);
+        if (match) campaignData.items.unshift(match);
+      }
       setCampaigns(campaignData.items);
       setCampaignsTruncated(campaignData.truncated);
       setRecipients(recipientData.items);
@@ -162,7 +170,7 @@ export default function InvitationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canManageRecipients, canReadCampaigns, currentWorkspace, demoMode]);
+  }, [canManageRecipients, canReadCampaigns, currentWorkspace, demoMode, targetCampaign]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -673,6 +681,7 @@ export default function InvitationsPage() {
           </>
         }
       />
+      {demoMode ? <DemoSummary/> : <>
 
       <nav
         aria-label="Etapele distribuirii invitației"
@@ -727,7 +736,7 @@ export default function InvitationsPage() {
         </Card>
       ) : (
         <>
-          <div className="grid gap-5 lg:grid-cols-[minmax(18rem,.9fr)_minmax(0,2.1fr)]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(18rem,.9fr)_minmax(0,2.1fr)]">
             <Card>
               <CardHeader>
                 <CardTitle>Invitația activă</CardTitle>
@@ -748,7 +757,7 @@ export default function InvitationsPage() {
                     <p className="text-xs font-semibold uppercase tracking-[.25em] text-faint">
                       Sarbato
                     </p>
-                    <p className="mt-2 font-display text-2xl font-semibold text-brand-strong dark:text-brand">
+                    <p className="mt-2 [overflow-wrap:anywhere] font-display text-2xl font-semibold text-brand-strong dark:text-brand">
                       {site.slug}
                     </p>
                     <p className="mt-2 text-xs text-muted">
@@ -889,7 +898,7 @@ export default function InvitationsPage() {
             </CardHeader>
             {campaignsTruncated ? (
               <div className="mx-4 mb-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning sm:mx-5">
-                Sunt afișate cele mai recente 500 de campanii. Arhivează
+                Lista include cele mai recente 500 de campanii și rezultatul căutat, dacă este disponibil. Arhivează
                 campaniile vechi sau restrânge perioada urmărită.
               </div>
             ) : null}
@@ -1290,6 +1299,7 @@ export default function InvitationsPage() {
           />
         )}
       </Modal>
+      </>}
     </div>
   );
 }
@@ -1348,6 +1358,8 @@ function DeliverySummary({
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <StatCard label="Total" value={deliveries.length} />
+      <StatCard label="În coadă" value={deliveries.filter(d=>d.status==="queued").length}/>
+      <StatCard label="Acceptate, livrare neconfirmată" value={deliveries.filter(d=>d.status==="sent").length}/>
       <StatCard label="Livrate" value={delivered} />
       <StatCard label="Deschise" value={opened} />
       <StatCard label="Eșuate" value={failed} />
@@ -1402,16 +1414,6 @@ function deliveryFailureLabel(code: string) {
   return `Eroare: ${code.toLocaleLowerCase("ro-RO").replaceAll("_", " ")}`;
 }
 
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-}
 
 function fileSlug(value: string) {
   return (

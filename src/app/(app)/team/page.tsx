@@ -215,6 +215,14 @@ export default function TeamPage() {
     }
   };
 
+  const [proposal, propose] = React.useState<{
+    member: TeamRow;
+    role: TeamRole;
+  } | null>(null);
+  const reviewRole = (id: string, role: TeamRole) => {
+    const member = members.find((x) => x.id === id);
+    if (member && member.role !== role) propose({ member, role });
+  };
   const changeRole = async (id: string, nextRole: TeamRole) => {
     if (demoMode) return;
     const member = members.find((item) => item.id === id);
@@ -322,6 +330,12 @@ export default function TeamPage() {
         </Card>
       </div>
 
+      <p className="text-sm text-muted">
+        Rolul stabilește ce poate face fiecare membru. Planul evenimentului
+        stabilește funcțiile și limitele comune. Schimbarea rolului nu modifică
+        abonamentul.
+        {!canUpdateRole && " Rolul tău nu permite schimbarea accesului."}
+      </p>
       <div className="hidden md:block">
         <Table minWidth="720px">
           <THead>
@@ -335,7 +349,7 @@ export default function TeamPage() {
           </THead>
           <TBody>
             {members.map((member) => (
-              <TR key={member.id}>
+              <TR key={member.id} data-result-id={member.id}>
                 <TD>
                   <div className="flex items-center gap-3">
                     <Avatar name={member.name} />
@@ -372,10 +386,7 @@ export default function TeamPage() {
                           !canUpdateRole
                         }
                         onChange={(event) =>
-                          void changeRole(
-                            member.id,
-                            event.target.value as TeamRole,
-                          )
+                          reviewRole(member.id, event.target.value as TeamRole)
                         }
                         className="max-w-[210px]"
                       >
@@ -434,7 +445,7 @@ export default function TeamPage() {
 
       <div className="space-y-3 md:hidden">
         {members.map((member) => (
-          <Card key={member.id}>
+          <Card key={member.id} data-result-id={member.id}>
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 <Avatar name={member.name} size="lg" />
@@ -481,7 +492,7 @@ export default function TeamPage() {
                     value={member.role}
                     disabled={member.status === "invited" || demoMode}
                     onChange={(event) =>
-                      void changeRole(member.id, event.target.value as TeamRole)
+                      reviewRole(member.id, event.target.value as TeamRole)
                     }
                   >
                     {(
@@ -573,6 +584,44 @@ export default function TeamPage() {
         </form>
       </Modal>
 
+      <Modal
+        open={!!proposal}
+        onClose={() => propose(null)}
+        title="Verifică schimbarea accesului"
+      >
+        {proposal && (
+          <div className="space-y-3 break-words text-sm">
+            <p>
+              {proposal.member.name} · {roleLabels[proposal.member.role]} →{" "}
+              {roleLabels[proposal.role]}
+            </p>
+            <p>{roleDescriptions[proposal.role]}</p>
+            <p>
+              Primește ·{" "}
+              {defaultCapabilities(proposal.role)
+                .filter((x) => !proposal.member.capabilities.includes(x))
+                .join(", ") || "Nimic nou"}
+            </p>
+            <p>
+              Pierde ·{" "}
+              {proposal.member.capabilities
+                .filter((x) => !defaultCapabilities(proposal.role).includes(x))
+                .join(", ") || "Nicio permisiune"}
+            </p>
+            <Button variant="ghost" onClick={() => propose(null)}>
+              Renunță
+            </Button>
+            <Button
+              onClick={() => {
+                void changeRole(proposal.member.id, proposal.role);
+                propose(null);
+              }}
+            >
+              Confirmă rolul
+            </Button>
+          </div>
+        )}
+      </Modal>
       <ConfirmDialog
         open={Boolean(removeId)}
         onClose={() => setRemoveId(null)}

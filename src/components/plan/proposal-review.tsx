@@ -27,6 +27,7 @@ import {
 } from "@/components/ui";
 
 type Props = {
+  currentTasks: { id: string; title: string }[];
   proposal: PlanProposalResource | null;
   open: boolean;
   busy: boolean;
@@ -49,7 +50,7 @@ const priorityLabels = {
   urgent: "Urgentă",
 } as const;
 
-function countItems(items: PlanProposalItemResource[]) {
+export function countItems(items: PlanProposalItemResource[]) {
   const counts = { phases: 0, milestones: 0, tasks: 0 };
   const visit = (item: PlanProposalItemResource) => {
     if (item.included) {
@@ -244,6 +245,7 @@ function ProposalItem({
 }
 
 export function ProposalReview({
+  currentTasks,
   proposal,
   open,
   busy,
@@ -258,6 +260,23 @@ export function ProposalReview({
   if (!proposal) return null;
   const counts = countItems(proposal.items);
   const canApply = proposal.status === "ready_for_review";
+  const normalize = (text: string) =>
+    text.toLocaleLowerCase("ro").trim().replace(/\s+/g, " ");
+  const titles = new Set(currentTasks.map((task) => normalize(task.title)));
+  const repeated = new Set<string>();
+  const excluded: string[] = [];
+  function visit(item: PlanProposalItemResource) {
+    if (item.type === "task") {
+      if (!item.included) excluded.push(item.title);
+      else {
+        const key = normalize(item.title);
+        if (titles.has(key)) repeated.add(item.title);
+        titles.add(key);
+      }
+    }
+    item.items.forEach(visit);
+  }
+  proposal.items.forEach(visit);
 
   return (
     <Modal
@@ -306,15 +325,15 @@ export function ProposalReview({
               <Badge variant="brand">
                 <Sparkles className="size-3" />
                 {proposal.generatorType === "fallback"
-                  ? "Fallback determinist"
+                  ? "Fallback determinist · reguli locale"
                   : proposal.generatorType === "ai_enriched"
-                    ? "AI îmbogățit"
-                    : "Determinist"}
+                    ? "Plan completat cu AI"
+                    : "Determinist · reguli locale"}
               </Badge>
               <Badge variant="outline">Reguli {proposal.rulesVersion}</Badge>
               {proposal.fallbackUsed && (
                 <Badge variant="warning">
-                  Provider indisponibil · fallback folosit
+                  Serviciul AI nu a fost disponibil
                 </Badge>
               )}
             </div>
@@ -344,6 +363,55 @@ export function ProposalReview({
           </div>
         </div>
 
+        <section className="space-y-2 rounded-xl border border-line p-4 text-sm">
+          <h3 className="font-semibold">Sursa propunerii</h3>
+          <p>
+            {proposal.generatorType === "ai_enriched" && !proposal.fallbackUsed
+              ? "Generare asistată de AI"
+              : "Reguli locale"}{" "}
+            · {proposal.provider}
+            {proposal.model ? " · " + proposal.model : ""} · datele
+            evenimentului, versiunea {proposal.onboardingVersion}
+          </p>
+          {canApply && (
+            <>
+              <h3 className="font-semibold">Ce se schimbă la aplicare</h3>
+              <p>
+                Se adaugă {counts.phases} faze, {counts.milestones} repere și{" "}
+                {counts.tasks} sarcini. Nu se modifică și nu se șterg sarcinile
+                existente.
+              </p>
+              <details>
+                <summary className="cursor-pointer text-brand">
+                  Sarcini păstrate · {currentTasks.length}
+                </summary>
+                <ul className="max-h-44 list-inside list-disc overflow-auto">
+                  {currentTasks.map((t) => (
+                    <li key={t.id}>{t.title}</li>
+                  ))}
+                </ul>
+              </details>
+              {excluded.length > 0 && (
+                <details>
+                  <summary className="cursor-pointer text-muted">
+                    Sarcini excluse · {excluded.length}
+                  </summary>
+                  <p>{excluded.join(" · ")}</p>
+                </details>
+              )}
+              {repeated.size > 0 && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-warning-soft p-3 text-warning"
+                >
+                  Titlurile următoare se repetă și vor crea sarcini separate.
+                  Poți elimina dublurile înainte de aplicare.{" "}
+                  {Array.from(repeated).join(" · ")}
+                </p>
+              )}
+            </>
+          )}
+        </section>
         {(proposal.assumptions.length > 0 || proposal.warnings.length > 0) && (
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-xl border border-line p-4">

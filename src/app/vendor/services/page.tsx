@@ -65,48 +65,129 @@ export default function VendorServicesPage() {
     }
   }, [organizationId, organization, loading, can, toast]);
   useDeferredLoad(load);
+  const [editing, setEditing] = React.useState<OperationResource | null>(null);
+  const [removing, setRemoving] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const local = (value: unknown) => {
+    if (!value) return "";
+    const date = new Date(String(value));
+    return new Date(+date - date.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  };
+  const open = (
+    kind: NonNullable<typeof mode>,
+    row?: OperationResource,
+    remove = false,
+  ) => {
+    setEditing(row ?? null);
+    setRemoving(remove);
+    setMode(kind);
+    const price = row?.startingPriceMinor ?? row?.basePriceMinor;
+    setForm({
+      active: row?.active === false ? "no" : "yes",
+      name: String(row?.name ?? ""),
+      description: String(row?.description ?? ""),
+      category: String(row?.category ?? "OTHER"),
+      pricingModel: String(row?.pricingModel ?? "FIXED"),
+      currency: String(row?.currency ?? "RON"),
+      included: Array.isArray(row?.includedItems)
+        ? row.includedItems.join("\n")
+        : "",
+      price: price == null ? "" : String(Number(price) / 100),
+      status: row?.status ?? "AVAILABLE",
+      start: local(row?.startAt),
+      end: local(row?.endAt),
+      note: String(row?.notePrivate ?? ""),
+    });
+  };
+  const controls = (kind: NonNullable<typeof mode>, row: OperationResource) =>
+    !can(
+      kind === "availability"
+        ? "vendor.availability.write"
+        : "vendor.services.write",
+    ) ? null : kind === "availability" &&
+      (row.bookingId || row.source === "BOOKING" || row.status === "BOOKED") ? (
+      <a href={"/vendor/bookings?organization=" + organizationId}>
+        Gestionat prin rezervare
+      </a>
+    ) : (
+      <span className="inline-flex flex-wrap gap-1">
+        <Button size="sm" variant="ghost" onClick={() => open(kind, row)}>
+          Editează
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => open(kind, row, true)}>
+          Șterge
+        </Button>
+      </span>
+    );
   const save = async () => {
     if (!context.organizationId || !mode) return;
+    if (busy) return;
+    setBusy(true);
     try {
-      if (mode === "service")
-        await weddingOsApi.createVendorService(context.organizationId, {
-          category: form.category,
+      if (removing && editing)
+        await weddingOsApi.changeCatalog(context.organizationId, mode, editing);
+      else {
+        const price = form.price?.trim()
+          ? Math.round(Number(form.price.trim().replace(",", ".")) * 100)
+          : null;
+        if (price !== null && (!Number.isSafeInteger(price) || price < 0))
+          throw new Error("Prețul trebuie să fie pozitiv.");
+        if (
+          mode === "availability" &&
+          !(Date.parse(form.end) > Date.parse(form.start))
+        )
+          throw new Error("Alege o perioadă validă.");
+        const common = {
           name: form.name,
           description: form.description,
-          pricingModel: form.pricingModel,
-          startingPriceMinor: form.price
-            ? Math.round(Number(form.price) * 100)
-            : null,
           currency: form.currency,
-          active: true,
-        });
-      if (mode === "package")
-        await weddingOsApi.createVendorPackage(
-          context.organizationId,
-          serviceId,
-          {
-            name: form.name,
-            description: form.description,
-            basePriceMinor: form.price
-              ? Math.round(Number(form.price) * 100)
-              : null,
-            currency: form.currency,
-            includedItems: form.included
-              ? form.included.split("\n").filter(Boolean)
-              : [],
-            excludedItems: [],
-            active: true,
-            position: 0,
-          },
-        );
-      if (mode === "availability")
-        await weddingOsApi.createVendorAvailability(context.organizationId, {
-          startAt: new Date(form.start).toISOString(),
-          endAt: new Date(form.end).toISOString(),
-          status: form.status,
-          source: "MANUAL",
-          notePrivate: form.note || null,
-        });
+          active: form.active !== "no",
+        };
+        const body =
+          mode === "service"
+            ? {
+                ...common,
+                category: form.category,
+                pricingModel: form.pricingModel,
+                startingPriceMinor: price,
+              }
+            : mode === "package"
+              ? {
+                  ...common,
+                  basePriceMinor: price,
+                  includedItems: form.included.split("\n").filter(Boolean),
+                  ...(!editing ? { excludedItems: [], position: 0 } : {}),
+                }
+              : {
+                  startAt: new Date(form.start).toISOString(),
+                  endAt: new Date(form.end).toISOString(),
+                  status: form.status,
+                  source: "MANUAL",
+                  notePrivate: form.note || null,
+                };
+        if (editing)
+          await weddingOsApi.changeCatalog(
+            context.organizationId,
+            mode,
+            editing,
+            body,
+          );
+        else if (mode === "service")
+          await weddingOsApi.createVendorService(context.organizationId, body);
+        else if (mode === "package")
+          await weddingOsApi.createVendorPackage(
+            context.organizationId,
+            serviceId,
+            body,
+          );
+        else
+          await weddingOsApi.createVendorAvailability(
+            context.organizationId,
+            body,
+          );
+      }
       setMode(null);
       setForm({
         category: "OTHER",
@@ -122,6 +203,8 @@ export default function VendorServicesPage() {
         description: apiErrorMessage(error),
         variant: "error",
       });
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -137,13 +220,13 @@ export default function VendorServicesPage() {
         context.can("vendor.availability.write") ? (
           <div className="flex flex-wrap gap-2">
             {context.can("vendor.services.write") ? (
-              <Button onClick={() => setMode("service")}>
+              <Button onClick={() => open("service")}>
                 <Plus className="size-4" />
                 Serviciu
               </Button>
             ) : null}
             {context.can("vendor.availability.write") ? (
-              <Button variant="outline" onClick={() => setMode("availability")}>
+              <Button variant="outline" onClick={() => open("availability")}>
                 <CalendarClock className="size-4" />
                 Disponibilitate
               </Button>
@@ -189,12 +272,13 @@ export default function VendorServicesPage() {
                       variant="outline"
                       onClick={() => {
                         setServiceId(service.id);
-                        setMode("package");
+                        open("package");
                       }}
                     >
                       Adaugă pachet
                     </Button>
                   ) : null}
+                  {controls("service", service)}
                   <div className="mt-3 space-y-1">
                     {(Array.isArray(service.packages)
                       ? (service.packages as OperationResource[])
@@ -208,6 +292,7 @@ export default function VendorServicesPage() {
                         {item.basePriceMinor
                           ? formatRON(Number(item.basePriceMinor) / 100)
                           : "la cerere"}
+                        {controls("package", item)}
                       </p>
                     ))}
                   </div>
@@ -224,7 +309,10 @@ export default function VendorServicesPage() {
               </p>
               <div className="mt-3 space-y-2">
                 {availability.map((block) => (
-                  <div key={block.id} className="flex justify-between text-sm">
+                  <div
+                    key={block.id}
+                    className="flex flex-wrap gap-2 justify-between text-sm"
+                  >
                     <span>
                       {new Date(String(block.startAt)).toLocaleString("ro-RO")}{" "}
                       – {new Date(String(block.endAt)).toLocaleString("ro-RO")}
@@ -240,6 +328,7 @@ export default function VendorServicesPage() {
                     >
                       {String(block.status).toLowerCase()}
                     </Badge>
+                    {controls("availability", block)}
                   </div>
                 ))}
               </div>
@@ -250,22 +339,33 @@ export default function VendorServicesPage() {
           open={Boolean(mode)}
           onClose={() => setMode(null)}
           title={
-            mode === "service"
-              ? "Serviciu nou"
-              : mode === "package"
-                ? "Pachet nou"
-                : "Interval disponibilitate"
+            removing
+              ? "Confirmă ștergerea"
+              : editing
+                ? "Editează"
+                : mode === "service"
+                  ? "Serviciu nou"
+                  : mode === "package"
+                    ? "Pachet nou"
+                    : "Interval disponibilitate"
           }
           footer={
             <>
               <Button variant="ghost" onClick={() => setMode(null)}>
                 Renunță
               </Button>
-              <Button onClick={() => void save()}>Salvează</Button>
+              <Button disabled={busy} onClick={() => void save()}>
+                {removing ? "Confirmă ștergerea" : "Salvează"}
+              </Button>
             </>
           }
         >
-          {mode === "availability" ? (
+          {removing ? (
+            <p>
+              Ștergi {String(editing?.name ?? form.start)}? Rezervările
+              existente își păstrează condițiile.
+            </p>
+          ) : mode === "availability" ? (
             <div className="space-y-3">
               <Field label="Început">
                 <Input
@@ -283,6 +383,12 @@ export default function VendorServicesPage() {
                   onChange={(event) =>
                     setForm({ ...form, end: event.target.value })
                   }
+                />
+              </Field>
+              <Field label="Notă privată">
+                <Input
+                  value={form.note ?? ""}
+                  onChange={(e) => setForm({ ...form, note: e.target.value })}
                 />
               </Field>
               <Field label="Stare">
@@ -343,6 +449,17 @@ export default function VendorServicesPage() {
                   </Field>
                 </>
               ) : null}
+              <Field label="Vizibilitate în catalog">
+                <Select
+                  value={form.active}
+                  onChange={(event) =>
+                    setForm({ ...form, active: event.target.value })
+                  }
+                >
+                  <option value="yes">Activ</option>
+                  <option value="no">Inactiv</option>
+                </Select>
+              </Field>
               <Field label="Nume">
                 <Input
                   value={form.name ?? ""}
@@ -359,7 +476,7 @@ export default function VendorServicesPage() {
                   }
                 />
               </Field>
-              <Field label="Preț (RON)">
+              <Field label={"Preț (" + form.currency + ")"}>
                 <Input
                   inputMode="decimal"
                   value={form.price ?? ""}

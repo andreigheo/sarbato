@@ -43,6 +43,7 @@ export function MobileBottomNav() {
           return (
             <Link
               key={item.href}
+              prefetch={false}
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
@@ -113,6 +114,7 @@ export function MobileNavSheet() {
                 return (
                   <li key={item.href}>
                     <Link
+                      prefetch={false}
                       href={item.href}
                       className={cn(
                         "flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-[13.5px] font-medium transition-colors",

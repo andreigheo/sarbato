@@ -574,7 +574,7 @@ export function AccommodationDiscoveryTab({ canWrite }: { canWrite: boolean }) {
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle/55 px-4 py-3 text-xs text-faint sm:px-5">
                 <p>
-                  Informații preluate {formatFreshness(response.metadata.fetchedAt).toLowerCase()} · disponibilitatea se verifică direct.
+                  Informații preluate {formatFreshness(response.metadata.fetchedAt).toLowerCase()} · {new Date(response.metadata.fetchedAt).toLocaleString("ro-RO")} · disponibilitatea se verifică direct.
                 </p>
                 <AttributionLink
                   href={response.metadata.attribution.url}

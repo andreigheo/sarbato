@@ -57,3 +57,11 @@ describe("activityHref", () => {
     ).toBe("/overview");
   });
 });
+
+it("links activity to the exact persisted task and keeps explicit routes", () => {
+  const task = { category: "planning", entityType: "Task", entityId: "task-1" };
+  expect(activityHref({ ...task, metadata: null })).toBe("/plan?task=task-1");
+  expect(activityHref({ ...task, metadata: { href: "/calendar" } })).toBe(
+    "/calendar",
+  );
+});

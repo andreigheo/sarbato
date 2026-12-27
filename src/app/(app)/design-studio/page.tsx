@@ -1,5 +1,6 @@
 "use client";
 
+import {mergeCreative,useCreativeGuard} from "@/lib/studio";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -98,6 +99,7 @@ export default function DesignStudioPage() {
   if (!demoMode) {
     return currentWorkspace ? (
       <ConnectedDesignStudio
+        key={currentWorkspace.id}
         workspaceId={currentWorkspace.id}
         canWrite={
           bootstrap?.membership.capabilities.includes("invitation.write") ??
@@ -134,7 +136,7 @@ export default function DesignStudioPage() {
               }
             >
               <ImagePlus className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">Inspirație</span>
+              <span className="sr-only sm:not-sr-only">Inspirație</span>
             </Button>
             <Button
               variant="outline"
@@ -142,7 +144,7 @@ export default function DesignStudioPage() {
               onClick={() => setCompareOpen(true)}
             >
               <GitCompareArrows className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">Compară stiluri</span>
+              <span className="sr-only sm:not-sr-only">Compară stiluri</span>
             </Button>
             <Button
               variant="secondary"
@@ -587,20 +589,17 @@ function ConnectedDesignStudio({
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  const dirty = JSON.stringify(state)!==JSON.stringify(draft);
+  useCreativeGuard(dirty);
   const save = async () => {
     if (!canWrite || !draft || !state) return;
     setSaving(true);
     try {
-      const value = await weddingOsApi.updateCreativeState(
-        workspaceId,
-        state.version,
-        {
-          conceptTitle: draft.conceptTitle,
-          conceptDescription: draft.conceptDescription,
-          palette: draft.palette,
-          boards: draft.boards,
-        },
-      );
+      const latest=await weddingOsApi.creativeState(workspaceId);
+      const merged=mergeCreative(state,draft,latest,label=>window.confirm(
+        `Conflict la „${label}”. OK păstrează modificarea ta, Anulare păstrează schimbarea colegului. Restul modificărilor se combină.`
+      ));
+      const value=await weddingOsApi.updateCreativeState(workspaceId,latest.version,merged);
       setState(value);
       setDraft(value);
       toast({
@@ -609,6 +608,7 @@ function ConnectedDesignStudio({
           "Paleta și direcția creativă sunt persistente în spațiul vostru.",
         variant: "success",
       });
+      return value;
     } catch (caught) {
       toast({
         title: "Conceptul nu a fost salvat",
@@ -637,7 +637,7 @@ function ConnectedDesignStudio({
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div inert={saving} className="mx-auto max-w-7xl space-y-5">
       <PageHeader
         title="Studio de design"
         description="Direcția creativă reală a evenimentului, folosită împreună cu moodboardurile și invitația."
@@ -655,17 +655,21 @@ function ConnectedDesignStudio({
           <>
             <Button
               variant="outline"
-              onClick={() => router.push("/moodboards")}
+              onClick={async () => {if(!dirty||await save())router.push("/moodboards")}}
             >
               <Palette className="size-4" aria-hidden />
               Moodboarduri
             </Button>
             <Button
               variant="outline"
-              onClick={() => router.push("/invitations/editor")}
+              disabled={!canWrite||saving||!draft.palette.length}
+              onClick={async () => {
+                const value=dirty?await save():state;
+                if(value)router.push(`/invitations/editor?studio=${value.version}&source=${workspaceId}`);
+              }}
             >
               <Wand2 className="size-4" aria-hidden />
-              Aplică în invitație
+              {dirty?"Salvează și previzualizează":"Previzualizează în invitație"}
             </Button>
             <Button
               disabled={!canWrite || saving}
@@ -736,16 +740,20 @@ function ConnectedDesignStudio({
             <Button
               className="w-full"
               variant="outline"
-              onClick={() => router.push("/moodboards")}
+              onClick={async () => {if(!dirty||await save())router.push("/moodboards")}}
             >
               Deschide moodboardurile
             </Button>
             <Button
               className="w-full"
               variant="outline"
-              onClick={() => router.push("/invitations/editor")}
+              disabled={!canWrite||saving||!draft.palette.length}
+              onClick={async () => {
+                const value=dirty?await save():state;
+                if(value)router.push(`/invitations/editor?studio=${value.version}&source=${workspaceId}`);
+              }}
             >
-              Deschide editorul invitației
+              Previzualizează paleta
             </Button>
           </CardContent>
         </Card>
@@ -756,7 +764,7 @@ function ConnectedDesignStudio({
           <div>
             <CardTitle>Paleta de culori</CardTitle>
             <p className="mt-1 text-sm text-muted">
-              Culorile sunt valori reale și pot fi copiate direct în editorul
+              Poți importa până la 12 culori în editorul
               invitației.
             </p>
           </div>

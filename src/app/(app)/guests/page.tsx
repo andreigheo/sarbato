@@ -1,4 +1,8 @@
 "use client";
+import { downloadBlob } from "@/lib/download-blob";
+import {DemoSummary} from "@/components/guest/demo-summary";
+import { clearSearchTarget } from "@/lib/search-target";
+import { useSearchParams } from "next/navigation";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -89,7 +93,11 @@ const importFieldLabels: Record<string, string> = {
   household: "Gospodărie",
 };
 
-export default function GuestsPage() {
+export default function GuestsPage(){
+ const {currentWorkspace,demoMode}=useWorkspace();
+ return <GuestList key={demoMode?"demo":currentWorkspace?.id}/>;
+}
+function GuestList() {
   const router = useRouter();
   const { currentWorkspace, bootstrap, demoMode } = useWorkspace();
   const { toast } = useToast();
@@ -186,6 +194,30 @@ export default function GuestsPage() {
     const timer = window.setTimeout(() => void load(query), 250);
     return () => window.clearTimeout(timer);
   }, [load, query]);
+
+  const target = useSearchParams();
+  const guestId = target.get("guest");
+  const householdId = target.get("household");
+  React.useEffect(() => {
+    if (!currentWorkspace || demoMode || !guestId) return;
+    let cancelled = false;
+    void weddingOsApi.guest(currentWorkspace.id, guestId).then((guest) => {
+      if (!cancelled) { setSelectedHousehold(null); setSelected(guest); }
+    }).catch(() => {
+      if (!cancelled) { setSelected(null); toast({ title: "Invitatul nu este disponibil.", variant: "warning" }); }
+    });
+    return () => { cancelled = true; };
+  }, [currentWorkspace, demoMode, guestId, toast]);
+  React.useEffect(() => {
+    if (!currentWorkspace || demoMode || guestId || !householdId) return;
+    let cancelled = false;
+    void weddingOsApi.household(currentWorkspace.id, householdId).then((household) => {
+      if (!cancelled) { setSelected(null); setSelectedHousehold(household); }
+    }).catch(() => {
+      if (!cancelled) { setSelectedHousehold(null); toast({ title: "Gospodăria nu este disponibilă.", variant: "warning" }); }
+    });
+    return () => { cancelled = true; };
+  }, [householdId, guestId, currentWorkspace, demoMode, toast]);
 
   const createHousehold = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!currentWorkspace || demoMode) return;
@@ -504,6 +536,7 @@ export default function GuestsPage() {
       <Button variant="secondary" size="sm" disabled={!canWrite || demoMode} onClick={() => setHouseholdOpen(true)}><UsersRound className="size-3.5" />Gospodărie</Button>
       <Button size="sm" disabled={!canWrite || demoMode || households.length === 0} onClick={() => setGuestOpen(true)}><UserPlus className="size-4" />Invitat</Button>
     </>} />
+      {demoMode ? <DemoSummary/> : <>
 
     <Card>
       <CardContent className="p-4 sm:p-5">
@@ -556,7 +589,7 @@ export default function GuestsPage() {
     {error ? <Card><CardContent className="p-6"><p className="text-sm text-danger">{error}</p><Button className="mt-3" size="sm" onClick={() => void load(query)}>Reîncearcă</Button></CardContent></Card> :
       loading ? <Card><CardContent className="p-8 text-sm text-muted">Se încarcă lista reală de invitați…</CardContent></Card> :
       guests.length === 0 ? <EmptyState icon={Users} title="Lista de invitați este goală" description="Adaugă prima gospodărie și primul invitat sau importă lista din CSV/XLSX." action={canWrite && !demoMode ? { label: "Adaugă gospodărie", onClick: () => setHouseholdOpen(true) } : undefined} /> :
-      <><div className="hidden md:block"><Table minWidth="1040px"><THead><TR>{canSelectGuests && <TH><Checkbox aria-label="Selectează pagina" checked={guests.length > 0 && guests.every((guest) => selectedIds.has(guest.id))} onCheckedChange={(checked) => setSelectedIds(checked ? new Set(guests.map((guest) => guest.id)) : new Set())} /></TH>}<TH>Invitat</TH><TH>Gospodărie</TH><TH>Contact</TH><TH>Partea</TH><TH>Invitație</TH><TH>RSVP / Meniu</TH><TH>Logistică</TH></TR></THead><TBody>
+      <><div className="hidden md:block"><Table minWidth="1040px"><THead><TR>{canSelectGuests && <TH><Checkbox aria-label="Selectează pagina" checked={guests.length > 0 && guests.every((guest) => selectedIds.has(guest.id))} onCheckedChange={(checked) => setSelectedIds(current=>{const next=new Set(current);for(const guest of guests){if(checked)next.add(guest.id);else next.delete(guest.id)}return next})} /></TH>}<TH>Invitat</TH><TH>Gospodărie</TH><TH>Contact</TH><TH>Partea</TH><TH>Invitație</TH><TH>RSVP / Meniu</TH><TH>Logistică</TH></TR></THead><TBody>
         {guests.map((guest) => <TR key={guest.id} onClick={() => void openGuest(guest)}>
           {canSelectGuests && <TD><span onClick={(event) => event.stopPropagation()}><Checkbox aria-label={`Selectează ${guest.firstName} ${guest.lastName}`} checked={selectedIds.has(guest.id)} onCheckedChange={(checked) => setSelectedIds((current) => { const next = new Set(current); if (checked) next.add(guest.id); else next.delete(guest.id); return next; })} /></span></TD>}
           <TD><span className="flex items-center gap-2"><Avatar name={`${guest.firstName} ${guest.lastName}`} size="xs" /><span><span className="font-medium">{guest.firstName} {guest.lastName}</span><span className="mt-1 flex gap-1">{guest.tags.map((tag) => <Badge key={tag.id} variant="neutral">{tag.name}</Badge>)}</span></span>{guest.isChild && <Badge variant="info">Copil</Badge>}{guest.isPlusOne && <Badge variant="neutral">+1</Badge>}</span></TD>
@@ -612,7 +645,7 @@ export default function GuestsPage() {
           </div>
         </div>
         <p className="text-sm leading-relaxed text-muted">
-          Au fost selectate {reminderAudience?.total ?? 0} accesuri. Serverul
+          Din {selectedIds.size} persoane selectate rezultă {reminderAudience?.total ?? 0} accesuri. Se vor trimite {reminderAudience?.valid ?? 0} mesaje. Membrii aceleiași familii pot avea un acces comun. Accesurile fără adresă validă sunt excluse. Serverul
           compară din nou audiența la confirmare și oprește trimiterea dacă s-a
           schimbat între timp.
         </p>
@@ -624,7 +657,10 @@ export default function GuestsPage() {
     </Modal>
     <Modal open={tagOpen} onClose={() => { setTagOpen(false); setEditingTag(null); }} title={editingTag ? "Editează eticheta" : "Gestionează etichetele"} description="Creează, redenumește sau elimină etichetele folosite pentru filtrare și acțiuni de grup."><div className="space-y-5">{!editingTag && tags.length ? <div className="space-y-2">{tags.map((tag) => <div key={tag.id} className="flex items-center justify-between gap-3 rounded-lg border border-line p-3"><span className="flex min-w-0 items-center gap-2"><span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: tag.color ?? "#6d5dfc" }} /><span className="truncate text-sm font-medium text-ink">{tag.name}</span><span className="text-xs text-muted">{tag.assignedGuests ?? 0} invitați</span></span><span className="flex gap-1"><Button type="button" size="icon-sm" variant="ghost" aria-label={`Editează eticheta ${tag.name}`} onClick={() => setEditingTag(tag)}><Pencil className="size-4" /></Button><Button type="button" size="icon-sm" variant="ghost" aria-label={`Șterge eticheta ${tag.name}`} onClick={() => setTagToDelete(tag)}><Trash2 className="size-4 text-danger" /></Button></span></div>)}</div> : null}<form key={editingTag?.id ?? "new"} className="space-y-4" onSubmit={createTag}><Field label={editingTag ? "Nume" : "Etichetă nouă"} required><Input name="name" defaultValue={editingTag?.name ?? ""} required /></Field><Field label="Culoare" hint="Format hex, de exemplu #6d5dfc"><Input name="color" defaultValue={editingTag?.color ?? "#6d5dfc"} pattern="#[0-9a-fA-F]{6}" /></Field><div className="flex justify-end gap-2">{editingTag ? <Button type="button" variant="ghost" onClick={() => setEditingTag(null)}>Înapoi la listă</Button> : <Button type="button" variant="ghost" onClick={() => setTagOpen(false)}>Închide</Button>}<Button type="submit" disabled={saving}>{editingTag ? "Salvează" : "Creează"}</Button></div></form></div></Modal>
     <ConfirmDialog open={Boolean(tagToDelete)} onClose={() => setTagToDelete(null)} onConfirm={() => void deleteTag()} title="Ștergi eticheta?" description="Eticheta va fi eliminată și de la invitații care o folosesc. Invitații nu sunt șterși." confirmLabel="Șterge eticheta" destructive loading={saving} />
-    <Modal open={Boolean(selectedHousehold)} onClose={() => setSelectedHousehold(null)} title="Editează gospodăria" description={selectedHousehold ? `${selectedHousehold.guestsCount} persoane asociate` : undefined}>{selectedHousehold && <form key={`${selectedHousehold.id}:${selectedHousehold.version}`} className="grid gap-4 sm:grid-cols-2" onSubmit={updateHousehold}><Field label="Nume" required className="sm:col-span-2"><Input name="name" defaultValue={selectedHousehold.name} required /></Field><Field label="Oraș"><Input name="city" defaultValue={selectedHousehold.city ?? ""} autoComplete="address-level2" /></Field><Field label="Țară"><Input name="country" defaultValue={selectedHousehold.country ?? ""} autoComplete="country-name" /></Field><Field label="Adresă" className="sm:col-span-2"><Input name="address" defaultValue={selectedHousehold.address ?? ""} autoComplete="street-address" /></Field><Field label="Limba comunicării"><Select name="preferredLanguage" defaultValue={selectedHousehold.preferredLanguage}><LanguageOptions /></Select></Field><Field label="Categorie"><Input name="category" defaultValue={selectedHousehold.category ?? ""} /></Field><Field label="Parte" className="sm:col-span-2"><Select name="side" defaultValue={sideInput(selectedHousehold.side)}><SideOptions /></Select></Field><p className="text-xs text-faint sm:col-span-2">Mutarea persoanelor se face din acțiunile de grup ale listei.</p><div className="flex flex-wrap justify-between gap-2 sm:col-span-2"><Button type="button" variant="destructive" disabled={saving || !canArchive} onClick={() => void archiveHousehold()}><Archive className="size-4" />Arhivează</Button><span className="flex gap-2"><Button type="button" variant="ghost" onClick={() => setSelectedHousehold(null)}>Renunță</Button>{canWrite && <Button type="submit" loading={saving} disabled={saving}>Salvează</Button>}</span></div></form>}</Modal>
+    <Modal open={!canWrite && Boolean(selectedHousehold)} onClose={() => { setSelectedHousehold(null); clearSearchTarget("household"); }} title={selectedHousehold?.name ?? "Gospodărie"}>
+      <p>{selectedHousehold?.guestsCount} persoane asociate</p>
+    </Modal>
+    <Modal open={canWrite && Boolean(selectedHousehold)} onClose={() => { setSelectedHousehold(null); clearSearchTarget("household"); }} title="Editează gospodăria" description={selectedHousehold ? `${selectedHousehold.guestsCount} persoane asociate` : undefined}>{selectedHousehold && <form key={`${selectedHousehold.id}:${selectedHousehold.version}`} className="grid gap-4 sm:grid-cols-2" onSubmit={updateHousehold}><Field label="Nume" required className="sm:col-span-2"><Input name="name" defaultValue={selectedHousehold.name} required /></Field><Field label="Oraș"><Input name="city" defaultValue={selectedHousehold.city ?? ""} autoComplete="address-level2" /></Field><Field label="Țară"><Input name="country" defaultValue={selectedHousehold.country ?? ""} autoComplete="country-name" /></Field><Field label="Adresă" className="sm:col-span-2"><Input name="address" defaultValue={selectedHousehold.address ?? ""} autoComplete="street-address" /></Field><Field label="Limba comunicării"><Select name="preferredLanguage" defaultValue={selectedHousehold.preferredLanguage}><LanguageOptions /></Select></Field><Field label="Categorie"><Input name="category" defaultValue={selectedHousehold.category ?? ""} /></Field><Field label="Parte" className="sm:col-span-2"><Select name="side" defaultValue={sideInput(selectedHousehold.side)}><SideOptions /></Select></Field><p className="text-xs text-faint sm:col-span-2">Mutarea persoanelor se face din acțiunile de grup ale listei.</p><div className="flex flex-wrap justify-between gap-2 sm:col-span-2"><Button type="button" variant="destructive" disabled={saving || !canArchive} onClick={() => void archiveHousehold()}><Archive className="size-4" />Arhivează</Button><span className="flex gap-2"><Button type="button" variant="ghost" onClick={() => setSelectedHousehold(null)}>Renunță</Button>{canWrite && <Button type="submit" loading={saving} disabled={saving}>Salvează</Button>}</span></div></form>}</Modal>
     <Modal open={Boolean(importReview)} onClose={() => setImportReview(null)} title="Revizuire import invitați" description={importReview?.resource.sourceFileName} size="full">
       {importReview && <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5"><StatCard label="Rânduri" value={importReview.resource.totalRows} /><StatCard label="Valide" value={importReview.resource.validRows} /><StatCard label="Erori" value={importReview.resource.invalidRows} tone={importReview.resource.invalidRows ? "danger" : undefined} /><StatCard label="Duplicate" value={importReview.resource.duplicateRows} tone={importReview.resource.duplicateRows ? "warning" : undefined} /><StatCard label="Aplicate" value={importReview.resource.committedRows} /></div>
@@ -634,19 +670,20 @@ export default function GuestsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-subtle p-4"><p className="text-sm text-muted">Commit-ul este idempotent: un retry nu creează persoane duplicate.</p><span className="flex gap-2"><Button variant="ghost" onClick={() => setImportReview(null)}>Continuă mai târziu</Button><Button disabled={saving || !importMapping.firstName || !importMapping.lastName} onClick={() => void commitImport()}>Aplică importul</Button></span></div>
       </div>}
     </Modal>
-    <Drawer open={Boolean(selected)} onClose={() => setSelected(null)} title={selected ? `${selected.firstName} ${selected.lastName}` : "Invitat"} width="xl">{selected && <Tabs defaultValue="profile" className="space-y-5 p-5"><TabsList><TabsTrigger value="profile">Profil</TabsTrigger><TabsTrigger value="rsvp">RSVP</TabsTrigger><TabsTrigger value="events">Evenimente</TabsTrigger><TabsTrigger value="menu">Meniu</TabsTrigger><TabsTrigger value="logistics">Logistică</TabsTrigger><TabsTrigger value="seating">Seating</TabsTrigger><TabsTrigger value="transport">Transport</TabsTrigger><TabsTrigger value="accommodation">Cazare</TabsTrigger><TabsTrigger value="communication">Comunicare</TabsTrigger><TabsTrigger value="notes">Note</TabsTrigger><TabsTrigger value="activity">Activitate</TabsTrigger></TabsList>
+    <Drawer open={Boolean(selected)} onClose={() => { setSelected(null); clearSearchTarget("guest"); }} title={selected ? `${selected.firstName} ${selected.lastName}` : "Invitat"} width="xl">{selected && <Tabs defaultValue="profile" className="space-y-5 p-5"><TabsList><TabsTrigger value="profile">Profil</TabsTrigger><TabsTrigger value="rsvp">RSVP</TabsTrigger><TabsTrigger value="events">Evenimente</TabsTrigger><TabsTrigger value="menu">Meniu</TabsTrigger><TabsTrigger value="logistics">Logistică</TabsTrigger><TabsTrigger value="seating">Seating</TabsTrigger><TabsTrigger value="transport">Transport</TabsTrigger><TabsTrigger value="accommodation">Cazare</TabsTrigger><TabsTrigger value="communication">Comunicare</TabsTrigger><TabsTrigger value="notes">Note</TabsTrigger><TabsTrigger value="activity">Activitate</TabsTrigger></TabsList>
       <TabsContent value="profile"><form key={`${selected.id}:${selected.version}`} className="space-y-4" onSubmit={updateGuest}><div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><Field label="Prenume"><Input name="firstName" defaultValue={selected.firstName} required /></Field><Field label="Nume"><Input name="lastName" defaultValue={selected.lastName} required /></Field></div><Field label="Nume afișat" hint="Cum vrei să fie adresată persoana în invitație."><Input name="displayName" defaultValue={selected.displayName ?? ""} /></Field><Field label="Gospodărie"><Select name="householdId" defaultValue={selected.householdId}>{households.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></Field><div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><Field label="Email"><Input name="email" type="email" defaultValue={selected.email ?? ""} /></Field><Field label="Telefon" hint="Cu prefix internațional."><Input name="phone" type="tel" inputMode="tel" defaultValue={selected.phone ?? ""} /></Field></div><div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><Field label="Relație"><Input name="relationship" defaultValue={selected.relationship ?? ""} /></Field><Field label="Categorie"><Input name="category" defaultValue={selected.category ?? ""} /></Field></div><div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><Field label="Limba comunicării"><Select name="preferredLanguage" defaultValue={selected.preferredLanguage}><LanguageOptions /></Select></Field><Field label="Parte"><Select name="side" defaultValue={sideInput(selected.side)}><SideOptions /></Select></Field></div><div className="flex flex-wrap gap-2">{selected.tags.map((tag) => <Badge key={tag.id} variant="neutral">{tag.name}</Badge>)}</div><label className="flex items-center gap-2 text-sm"><input name="plusOneAllowed" type="checkbox" defaultChecked={selected.plusOneAllowed} className="size-4 accent-brand" />Permite plus-unu</label><div className="flex flex-wrap gap-2">{canWrite && <Button type="submit" loading={saving} disabled={saving}>Salvează profilul</Button>}{canArchive && <Button type="button" variant="destructive" disabled={saving} onClick={() => void archiveGuest()}><Archive className="size-4" />Arhivează</Button>}</div></form></TabsContent>
       <TabsContent value="rsvp"><DetailPanel title="Status RSVP" lines={[selected.rsvpStatus?.replaceAll("-", " ") ?? "Fără răspuns", `Invitație: ${invitationLabel[selected.invitationStatus ?? ""] ?? "Nepregătită"}`]} /></TabsContent>
       <TabsContent value="events"><DetailPanel title="Participare pe evenimente" lines={["Răspunsurile pe evenimente sunt administrate din pagina RSVP.", selected.rsvpStatus ? `Status agregat: ${selected.rsvpStatus.replaceAll("-", " ")}` : "Nu există încă un răspuns publicat."]} /></TabsContent>
       <TabsContent value="menu"><DetailPanel title="Selecție meniu" lines={[selected.menuName ?? "Meniul nu a fost selectat încă.", "Alergiile și excepțiile sunt vizibile în pagina Meniuri, conform permisiunilor."]} /></TabsContent>
       <TabsContent value="logistics"><form key={`logistics:${selected.id}:${selected.version}`} className="space-y-4" onSubmit={updateGuest}><input type="hidden" name="formScope" value="logistics" /><label className="flex items-center gap-2 text-sm"><input name="needsTransport" type="checkbox" defaultChecked={selected.needsTransport} className="size-4 accent-brand" />Solicită transport</label><label className="flex items-center gap-2 text-sm"><input name="needsAccommodation" type="checkbox" defaultChecked={selected.needsAccommodation} className="size-4 accent-brand" />Solicită cazare</label>{canWrite && <Button type="submit" disabled={saving}>Salvează logistica</Button>}</form></TabsContent>
-      <TabsContent value="seating"><DetailPanel title="Loc la masă" lines={[selected.rsvpStatus === "confirmed" ? "Invitat eligibil pentru planul de mese." : "Alocarea necesită un RSVP confirmat.", "Detaliile se actualizează din planul canonic, nu din profil."]} /><Button className="mt-3" variant="outline" onClick={() => window.location.assign(`/seating?guest=${selected.id}`)}>Deschide planul de mese</Button></TabsContent>
-      <TabsContent value="transport"><DetailPanel title="Transport" lines={[selected.needsTransport ? "Invitatul a solicitat transport." : "Nu există o cerere activă de transport.", "Alocarea pe rută este administrată în modulul Transport."]} /><Button className="mt-3" variant="outline" onClick={() => window.location.assign(`/transport?guest=${selected.id}`)}>Deschide transportul</Button></TabsContent>
-      <TabsContent value="accommodation"><DetailPanel title="Cazare" lines={[selected.needsAccommodation ? "Invitatul a solicitat cazare." : "Nu există o cerere activă de cazare.", "Camera și intervalul se publică din sejurul canonic."]} /><Button className="mt-3" variant="outline" onClick={() => window.location.assign(`/accommodation?guest=${selected.id}`)}>Deschide cazarea</Button></TabsContent>
+      <TabsContent value="seating"><DetailPanel title="Loc la masă" lines={[selected.rsvpStatus === "confirmed" ? "Invitat eligibil pentru planul de mese." : "Alocarea necesită un RSVP confirmat.", "Detaliile se actualizează din planul canonic, nu din profil."]} /><Button className="mt-3" variant="outline" onClick={() => router.push(`/seating?guest=${selected.id}`)}>Deschide planul de mese</Button></TabsContent>
+      <TabsContent value="transport"><DetailPanel title="Transport" lines={[selected.needsTransport ? "Invitatul a solicitat transport." : "Nu există o cerere activă de transport.", "Alocarea pe rută este administrată în modulul Transport."]} /><Button className="mt-3" variant="outline" onClick={() => router.push(`/transport?guest=${selected.id}`)}>Deschide transportul</Button></TabsContent>
+      <TabsContent value="accommodation"><DetailPanel title="Cazare" lines={[selected.needsAccommodation ? "Invitatul a solicitat cazare." : "Nu există o cerere activă de cazare.", "Camera și intervalul se publică din sejurul canonic."]} /><Button className="mt-3" variant="outline" onClick={() => router.push(`/accommodation?guest=${selected.id}`)}>Deschide cazarea</Button></TabsContent>
       <TabsContent value="communication"><div className="space-y-3">{selected.communication?.length ? selected.communication.map((item) => <div key={item.id} className="rounded-xl border border-line p-3"><div className="flex justify-between gap-3 text-xs text-faint"><span>{item.channel} · {item.direction}</span><span>{new Date(item.occurredAt).toLocaleString("ro-RO")}</span></div><p className="mt-1 text-sm">{item.summary}</p></div>) : <p className="rounded-xl bg-subtle p-4 text-sm text-muted">Nu există comunicări înregistrate pentru acest invitat.</p>}</div></TabsContent>
       <TabsContent value="notes"><form className="space-y-3" onSubmit={savePrivateNote}><Field label="Notă privată" hint="Conținutul este criptat și nu este reafișat după salvare."><Textarea name="notesPrivate" rows={5} maxLength={4000} required /></Field>{canWrite && <Button type="submit" disabled={saving}>Salvează nota</Button>}</form></TabsContent>
-      <TabsContent value="activity"><DetailPanel title="Activitate semantică" lines={["Crearea, actualizarea, RSVP-ul și comunicările acestui invitat sunt înregistrate în Activity Feed."]} /><Button className="mt-3" variant="outline" onClick={() => window.location.assign("/activity")}>Deschide Activity Feed</Button></TabsContent>
+      <TabsContent value="activity"><DetailPanel title="Activitate semantică" lines={["Crearea, actualizarea, RSVP-ul și comunicările acestui invitat sunt înregistrate în Activity Feed."]} /><Button className="mt-3" variant="outline" onClick={() => router.push("/activity")}>Deschide Activity Feed</Button></TabsContent>
     </Tabs>}</Drawer>
+      </>}
   </div>;
 }
 
@@ -680,10 +717,6 @@ async function loadAllHouseholds(workspaceId: string) {
   return { items, nextCursor: cursor ?? null, truncated: true };
 }
 
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
-  anchor.href = url; anchor.download = fileName; anchor.click(); URL.revokeObjectURL(url);
-}
 
 function importValue(row: GuestImportRowResource, field: string) {
   const value = row.normalizedData[field];

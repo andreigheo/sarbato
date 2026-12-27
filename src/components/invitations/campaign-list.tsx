@@ -59,7 +59,7 @@ export function CampaignList({
     <>
       <ul className="divide-y divide-line lg:hidden">
         {campaigns.map((campaign) => (
-          <li key={campaign.id} className="space-y-3 p-4">
+          <li key={campaign.id} data-result-id={campaign.id} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-ink">
@@ -110,7 +110,7 @@ export function CampaignList({
           </THead>
           <TBody>
             {campaigns.map((campaign) => (
-              <TR key={campaign.id}>
+              <TR key={campaign.id} data-result-id={campaign.id}>
                 <TD>
                   <p className="font-medium text-ink">{campaign.name}</p>
                   <p className="mt-0.5 max-w-64 truncate text-xs text-muted">

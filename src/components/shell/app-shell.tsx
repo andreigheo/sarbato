@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
 import { EmptyState, ErrorState, OfflineBanner } from "@/components/ui";
 import { ShellProvider } from "./shell-context";
+import { SearchDestination } from "./search-destination";
 import { AppSidebar } from "./app-sidebar";
 import { Topbar } from "./topbar";
 import { CommandPalette } from "./command-palette";
@@ -97,7 +98,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
             }
           >
             {allowed ? (
-              children
+              <React.Suspense fallback={null}><SearchDestination key={currentWorkspace?.id}>{children}</SearchDestination></React.Suspense>
             ) : (
               <EmptyState
                 icon={LockKeyhole}

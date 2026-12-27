@@ -546,23 +546,45 @@ export class PlatformService {
   }
 
   async vendors(userId: string) {
-    return this.platformContext(userId, "platform.vendor.read", async (tx) => ({
-      items: (
-        await tx.vendorOrganization.findMany({
-          orderBy: { createdAt: "desc" },
-          take: 100,
-        })
-      ).map((row) => ({
-        id: row.id,
-        displayName: row.displayName,
-        legalName: row.legalName,
-        country: row.country,
-        contactEmail: row.contactEmail,
-        status: row.status,
-        version: row.version,
-        createdAt: row.createdAt.toISOString(),
-      })),
-    }));
+    return this.platformContext(userId, "platform.vendor.read", async (tx) => {
+      const orgs = await tx.vendorOrganization.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 100,
+      });
+      const ids = orgs.map((row) => row.id);
+      const profiles = await tx.vendorProfile.findMany({
+        where: { vendorOrganizationId: { in: ids } },
+        select: { vendorOrganizationId: true, publicationStatus: true },
+      });
+      const bookings = await tx.vendorBooking.groupBy({
+        by: ["vendorOrganizationId"],
+        where: {
+          vendorOrganizationId: { in: ids },
+          status: {
+            in: ["PENDING_CONTRACT", "CONFIRMED", "IN_PROGRESS", "DISPUTED"],
+          },
+        },
+        _count: true,
+      });
+      return {
+        items: orgs.map((row) => ({
+          id: row.id,
+          publicationStatus:
+            profiles.find((x) => x.vendorOrganizationId === row.id)
+              ?.publicationStatus ?? null,
+          visibleActiveBookings:
+            bookings.find((x) => x.vendorOrganizationId === row.id)?._count ??
+            0,
+          displayName: row.displayName,
+          legalName: row.legalName,
+          country: row.country,
+          contactEmail: row.contactEmail,
+          status: row.status,
+          version: row.version,
+          createdAt: row.createdAt.toISOString(),
+        })),
+      };
+    });
   }
 
   async vendor(userId: string, organizationId: string) {
@@ -632,6 +654,84 @@ export class PlatformService {
     });
   }
 
+  async operationHistory(userId: string, section: string) {
+    const sections: Record<string, [CapabilityKey, ...CapabilityKey[]]> = {
+      users: [
+        "platform.user.read",
+        "platform.user.suspend",
+        "platform.user.reactivate",
+      ],
+      workspaces: [
+        "platform.workspace.read",
+        "platform.workspace.suspend",
+        "platform.workspace.reactivate",
+      ],
+      vendors: [
+        "platform.vendor.read",
+        "platform.vendor.suspend",
+        "platform.vendor.reactivate",
+      ],
+      support: [
+        "platform.support.read",
+        "platform.support.write",
+        "platform.support.close",
+      ],
+      privacy: [
+        "platform.privacy.read",
+        "platform.privacy.process",
+        "platform.privacy.override_hold",
+      ],
+      "feature-flags": [
+        "platform.feature_flag.read",
+        "platform.feature_flag.write",
+      ],
+      backups: ["platform.release.read", "platform.release.approve"],
+      restores: ["platform.release.read", "platform.release.approve"],
+    };
+    if (!Object.hasOwn(sections, section))
+      this.notFound("Secțiune necunoscută.");
+    const [read, ...writes] = sections[section]!;
+    return this.platformContext(userId, read, async (tx) => {
+      const permissions: string[] = [];
+      for (const key of [...writes, "platform.audit.read"]) {
+        const result = await tx.$queryRaw<
+          Array<{ allowed: boolean }>
+        >`SELECT public.weddingos_has_platform_capability(${key}) AS allowed`;
+        if (result[0]?.allowed) permissions.push(key);
+      }
+      const environment = this.environment.NODE_ENV;
+      const items = await tx.platformAdminAction.findMany({
+        where: {
+          environment,
+          capability: { in: writes },
+          ...(section === "backups"
+            ? { action: { startsWith: "backup." } }
+            : section === "restores"
+              ? { action: { startsWith: "restore." } }
+              : {}),
+        },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: {
+          id: true,
+          action: true,
+          actorUserId: true,
+          reason: true,
+          targetId: true,
+          createdAt: true,
+          outcome: true,
+        },
+      });
+      return {
+        environment,
+        userId,
+        canAudit: permissions.includes("platform.audit.read"),
+        permissions: permissions.filter((k) => k !== "platform.audit.read"),
+        items,
+      };
+    });
+  }
+
   async supportCases(userId: string) {
     return this.platformContext(
       userId,
@@ -676,6 +776,18 @@ export class PlatformService {
             vendorOrganizationId: input.vendorOrganizationId,
           },
         });
+        await this.action(
+          tx,
+          userId,
+          "platform.support.write",
+          "support.case.create",
+          "SUPPORT_CASE",
+          row.id,
+          "Creare caz",
+          null,
+          { status: row.status },
+          correlationId,
+        );
         await this.event(tx, {
           eventName: "support.case_created.v1",
           aggregateType: "PlatformSupportCase",
@@ -730,11 +842,20 @@ export class PlatformService {
         : "platform.support.write";
     return this.platformContext(userId, capability, async (tx) => {
       const changed = await tx.platformSupportCase.updateMany({
-        where: { id: caseId, version: input.version },
+        where: {
+          id: caseId,
+          version: input.version,
+          status: { not: "CLOSED" },
+        },
         data: {
           status: input.status,
           assignedUserId: input.assignedUserId,
-          resolvedAt: input.status === "RESOLVED" ? new Date() : undefined,
+          resolvedAt:
+            input.status === "RESOLVED"
+              ? new Date()
+              : input.status === "CLOSED"
+                ? undefined
+                : null,
           closedAt: input.status === "CLOSED" ? new Date() : undefined,
           version: { increment: 1 },
         },
@@ -775,6 +896,7 @@ export class PlatformService {
     caseId: string,
     body: string,
     privateNote: boolean,
+    correlationId: string,
   ) {
     return this.platformContext(
       userId,
@@ -784,6 +906,18 @@ export class PlatformService {
           where: { id: caseId },
         });
         if (!exists) this.notFound("Cazul nu există.");
+        await this.action(
+          tx,
+          userId,
+          "platform.support.write",
+          "support.case.note",
+          "SUPPORT_CASE",
+          caseId,
+          "Adăugare notă",
+          null,
+          { privateNote },
+          correlationId,
+        );
         return this.safe(
           await tx.platformSupportNote.create({
             data: { caseId, authorUserId: userId, body, private: privateNote },
@@ -1213,10 +1347,41 @@ export class PlatformService {
   }
 
   async retentionRuns(userId: string) {
-    return this.platformContext(
-      userId,
-      "platform.privacy.read",
-      async (tx) => ({
+    return this.platformContext(userId, "platform.privacy.read", async (tx) => {
+      const holds = (
+          await tx.legalHold.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 100,
+          })
+        ).map((row) => this.safe(row)),
+        deletions = (
+          await tx.deletionRequest.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 100,
+            select: {
+              id: true,
+              targetType: true,
+              targetId: true,
+              status: true,
+              scheduledAt: true,
+              createdAt: true,
+              completedAt: true,
+              version: true,
+            },
+          })
+        ).map((row) => this.safe(row)),
+        plans = await tx.deletionPlan.findMany({
+          where: { deletionRequestId: { in: deletions.map((x) => x.id) } },
+          select: { deletionRequestId: true, graceEndsAt: true },
+        });
+      return {
+        holds,
+        deletions: deletions.map((x) => ({
+          ...x,
+          scheduledAt:
+            plans.find((y) => y.deletionRequestId === x.id)?.graceEndsAt ??
+            x.scheduledAt,
+        })),
         policies: (
           await tx.dataRetentionPolicy.findMany({
             where: { environment: this.environment.NODE_ENV, active: true },
@@ -1229,8 +1394,8 @@ export class PlatformService {
             take: 100,
           })
         ).map((row) => this.safe(row)),
-      }),
-    );
+      };
+    });
   }
 
   async createRetentionRun(
@@ -1284,6 +1449,14 @@ export class PlatformService {
           ? await tx.legalHold.findMany({
               where: {
                 status: "ACTIVE",
+                AND: [
+                  {
+                    OR: [
+                      { expiresAt: null },
+                      { expiresAt: { gt: new Date() } },
+                    ],
+                  },
+                ],
                 targetId: { in: candidates.map((item) => item.id) },
                 OR: [
                   { targetType: policy.entityType },
@@ -1381,10 +1554,10 @@ export class PlatformService {
       userId,
       "platform.privacy.process",
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${requestId}))`;
         const replay = await tx.deletionExecution.findUnique({
           where: { idempotencyKey },
         });
-        if (replay) return this.safe(replay);
         const request = await tx.deletionRequest.findUnique({
           where: { id: requestId },
         });
@@ -1393,31 +1566,45 @@ export class PlatformService {
           where: { deletionRequestId: requestId },
         });
         if (!plan) this.notFound("Planul de ștergere nu există.");
+        if (replay) {
+          if (
+            replay.deletionPlanId !== plan.id ||
+            replay.requestedById !== userId
+          )
+            this.conflict();
+          return this.safe(replay);
+        }
+        if (
+          ["COMPLETED", "CANCELLED", "REJECTED"].includes(request.status) ||
+          plan.status === "COMPLETED"
+        )
+          this.conflict();
         if (plan.graceEndsAt > new Date())
           problem(
             "DELETION_GRACE_ACTIVE",
             HttpStatus.CONFLICT,
             "Deletion grace period is still active",
           );
-        const holds = await tx.legalHold.count({
-          where: {
-            targetId: request.targetId,
-            status: "ACTIVE",
-            OR: [
-              { targetType: request.targetType },
-              { targetType: request.targetType.replace("_ACCOUNT", "") },
-            ],
-          },
-        });
-        if (holds)
+        await tx.$queryRaw`
+          SELECT set_config('app.current_deletion_target_id', ${request.targetId}, true)
+        `;
+        const blockers = await this.deletionBlockers(
+          tx,
+          request.targetType,
+          request.targetId,
+        );
+        if (blockers.includes("ACTIVE_LEGAL_HOLD"))
           problem(
             "LEGAL_HOLD_ACTIVE",
             HttpStatus.CONFLICT,
             "Legal hold blocks deletion execution",
           );
-        await tx.$queryRaw`
-          SELECT set_config('app.current_deletion_target_id', ${request.targetId}, true)
-        `;
+        if (blockers.length)
+          problem(
+            "VALIDATION_FAILED",
+            HttpStatus.CONFLICT,
+            "Transferă responsabilitatea pentru evenimentele active înainte de ștergere.",
+          );
         const execution = await tx.deletionExecution.create({
           data: {
             deletionPlanId: plan.id,
@@ -2360,10 +2547,15 @@ export class PlatformService {
     const holds = await tx.legalHold.count({
       where: {
         targetId,
+        AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }],
         status: "ACTIVE",
         OR: [
           { targetType },
-          { targetType: targetType.replace("_ACCOUNT", "") },
+          {
+            targetType: targetType
+              .replace("_ACCOUNT", "")
+              .replace("WEDDING_WORKSPACE", "WORKSPACE"),
+          },
         ],
       },
     });

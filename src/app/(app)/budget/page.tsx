@@ -763,7 +763,7 @@ function BudgetCategorySection({ category, items, currency, canEditBudget, canEd
       {items.length ? (
         <div className="divide-y divide-line">
           {items.map((item) => (
-            <article key={item.id} className="p-4 sm:px-5">
+            <article key={item.id} data-result-id={item.id} className="p-4 sm:px-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><p className="font-medium text-ink">{String(item.name)}</p><Badge variant={statusTone(String(item.status))}>{statusLabel(String(item.status))}</Badge></div>

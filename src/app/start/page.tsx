@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   BriefcaseBusiness,
   CalendarHeart,
@@ -23,6 +24,7 @@ export default function AccountStartPage() {
 }
 
 function AccountStartContent() {
+  const router = useRouter();
   const { user, workspaces, loading, loadError, logout, refresh } =
     useWorkspace();
   const [invitationLink, setInvitationLink] = React.useState("");
@@ -40,7 +42,7 @@ function AccountStartContent() {
         throw new Error();
       }
       if (!url.searchParams.get("token")) throw new Error();
-      window.location.assign(`${url.pathname}${url.search}`);
+      router.push(`${url.pathname}${url.search}`);
     } catch {
       setError("Lipește linkul complet primit în invitația Sarbato.");
     }

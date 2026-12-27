@@ -1,4 +1,6 @@
 "use client";
+import {DemoSummary} from "@/components/guest/demo-summary";
+import { useSearchParams, useRouter } from "next/navigation";
 
 import * as React from "react";
 import { ArrowRight, Bus, Download, LockKeyhole, MapPin, Pencil, Plus, Send, Trash2, TriangleAlert, Users } from "lucide-react";
@@ -28,8 +30,11 @@ import {
 } from "@/components/ui";
 
 export default function TransportPage() {
+  const router = useRouter();
   const { currentWorkspace, bootstrap, demoMode } = useWorkspace();
   const { toast } = useToast();
+  const params=useSearchParams();
+  const requestedPlan = params.get("plan");
   const [plans, setPlans] = React.useState<OperationResource[]>([]);
   const [plan, setPlan] = React.useState<TransportPlanResource | null>(null);
   const activePlanId = React.useRef("");
@@ -93,8 +98,8 @@ export default function TransportPage() {
       setEvents(options);
       setEventId((current) => current || options[0]?.id || "");
       const selected =
-        planList.items.find((item) => item.id === activePlanId.current) ??
-        planList.items[0];
+        planList.items.find((item) => item.id === requestedPlan) ??
+        planList.items.find((item) => item.id === activePlanId.current) ?? planList.items[0];
       if (selected) await loadPlan(selected.id);
       else setPlan(null);
       setError(null);
@@ -103,7 +108,7 @@ export default function TransportPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentWorkspace, demoMode, loadPlan]);
+  }, [currentWorkspace, demoMode, loadPlan, requestedPlan]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -247,10 +252,10 @@ export default function TransportPage() {
     );
   };
 
-  if (demoMode) return <EmptyState icon={Bus} title="Transportul este izolat în demo" description="Ieși din demo pentru operații persistente." />;
+  if (demoMode) return <><DemoSummary/><EmptyState icon={Bus} title="Transportul este izolat în demo" description="Ieși din demo pentru operații persistente." /></>;
   if (loading) return <div className="py-24 text-center text-sm text-muted">Se încarcă transportul…</div>;
   if (error) return <EmptyState icon={TriangleAlert} title="Transportul nu este disponibil" description={error} action={{ label: "Reîncearcă", onClick: () => void load() }} />;
-  if (!plan) return <><EmptyState icon={Bus} title={!canWrite ? "Transportul invitaților este disponibil în Plus" : events.length === 0 ? "Adaugă mai întâi evenimentul nunții" : "Nu există un plan de transport"} description={!canWrite ? "Planurile existente rămân vizibile după revenirea la Free, iar crearea, alocarea și publicarea transportului necesită funcțiile logistice din Plus." : events.length === 0 ? "Planul de transport trebuie legat de un eveniment confirmat. Completează programul nunții, apoi revino aici." : "Cererile RSVP sunt păstrate separat. Creează un draft înainte de a aloca pasageri."} action={!canWrite ? { label: "Vezi opțiunile Plus", onClick: () => window.location.assign("/settings?tab=billing"), icon: <LockKeyhole className="size-4" /> } : events.length ? { label: "Creează plan", onClick: () => setPlanOpen(true), icon: <Plus className="size-4" /> } : { label: "Completează programul", onClick: () => window.location.assign("/onboarding"), icon: <ArrowRight className="size-4" /> }} /><PlanModal open={planOpen} onClose={() => setPlanOpen(false)} events={events} eventId={eventId} setEventId={setEventId} name={name} setName={setName} saving={saving} save={() => run(() => weddingOsApi.createTransportPlan(currentWorkspace!.id, { weddingEventId: eventId, name }), "Planul de transport a fost creat")} /></>;
+  if (!plan) return <><EmptyState icon={Bus} title={!canWrite ? "Transportul invitaților este disponibil în Plus" : events.length === 0 ? "Adaugă mai întâi evenimentul nunții" : "Nu există un plan de transport"} description={!canWrite ? "Planurile existente rămân vizibile după revenirea la Free, iar crearea, alocarea și publicarea transportului necesită funcțiile logistice din Plus." : events.length === 0 ? "Planul de transport trebuie legat de un eveniment confirmat. Completează programul nunții, apoi revino aici." : "Cererile RSVP sunt păstrate separat. Creează un draft înainte de a aloca pasageri."} action={!canWrite ? { label: "Vezi opțiunile Plus", onClick: () => router.push("/settings?tab=billing"), icon: <LockKeyhole className="size-4" /> } : events.length ? { label: "Creează plan", onClick: () => setPlanOpen(true), icon: <Plus className="size-4" /> } : { label: "Completează programul", onClick: () => router.push("/onboarding"), icon: <ArrowRight className="size-4" /> }} /><PlanModal open={planOpen} onClose={() => setPlanOpen(false)} events={events} eventId={eventId} setEventId={setEventId} name={name} setName={setName} saving={saving} save={() => run(() => weddingOsApi.createTransportPlan(currentWorkspace!.id, { weddingEventId: eventId, name }), "Planul de transport a fost creat")} /></>;
 
   const totalCapacity = plan.vehicles.reduce((total, vehicle) => total + Number(vehicle.capacity ?? 0), 0);
   const relevantRequests = requests.filter(
@@ -258,7 +263,7 @@ export default function TransportPage() {
   );
   const assignedRequestIds = new Set(
     plan.routes.flatMap((route) =>
-      route.assignments
+      route.assignments.filter(a=>a.status!=="cancelled")
         .map((assignment) => assignment.transportRequestId)
         .filter((requestId): requestId is string => Boolean(requestId)),
     ),
@@ -267,9 +272,13 @@ export default function TransportPage() {
     (request) =>
       request.requested === true && !assignedRequestIds.has(request.id),
   );
+  const focus=relevantRequests.find(r=>r.guestId===params.get("guest"));
+  const withdrawn=relevantRequests.filter(r=>!r.requested&&assignedRequestIds.has(r.id));
+  const changes=relevantRequests.filter(r=>plan.publishedAt && Date.parse(String(r.updatedAt))>Date.parse(String(plan.publishedAt)));
   const activeIssues = plan.issues.filter((issue) => issue.status !== "resolved");
 
   return <div className="mx-auto max-w-7xl space-y-5" data-testid="transport-page">
+    {params.get("guest")&&<p role="status" className="rounded-xl bg-subtle p-4 text-sm">{focus?String(focus.guestName)+" · "+(assignedRequestIds.has(focus.id)?"Loc alocat":focus.requested?"Solicitare fără loc":"Transport nesolicitat"):"Nu există cerere pentru această persoană la evenimentul ales."}</p>}
     <PageHeader title="Transport invitați" description={`Plan activ: ${String(plan.name ?? "Fără nume")} · cererile RSVP, vehiculele, rutele și manifestele sunt alimentate din API.`} actions={<>
       {plans.length > 1 && <Select aria-label="Plan de transport activ" value={plan.id} onChange={(event) => void loadPlan(event.target.value)}>{plans.map((item) => <option key={item.id} value={item.id}>{String(item.name)}</option>)}</Select>}
       <Badge variant={plan.status === "published" ? "success" : "warning"}>{plan.status === "published" ? "Publicat" : "Draft"}</Badge>
@@ -281,6 +290,8 @@ export default function TransportPage() {
       <Button size="sm" variant="secondary" onClick={openNewRoute} disabled={!canWrite || !plan.vehicles.length}><Plus className="size-4" /> Rută</Button>
     </>} />
 
+    {withdrawn.length>0&&<p role="alert">Au loc, dar nu mai solicită transport · {withdrawn.map(r=>String(r.guestName)).join(", ")}. Verifică alocările înainte de export.</p>}
+    {changes.length>0&&<p role="status">Cereri modificate după publicare · {changes.map(r=>String(r.guestName)).join(", ")}. Verifică locurile și regenerează manifestul.</p>}
     <div className="grid grid-cols-2 gap-3 md:grid-cols-5"><StatCard label="Cereri transport" value={relevantRequests.filter((item) => item.requested === true).length} icon={Users}/><StatCard label="Rute" value={plan.routes.length} icon={MapPin}/><StatCard label="Vehicule" value={plan.vehicles.length} icon={Bus}/><StatCard label="Capacitate" value={totalCapacity}/><StatCard label="Nealocați" value={unassigned.length} tone={unassigned.length ? "warning" : "default"}/></div>
 
     {activeIssues.length > 0 && <Card><CardContent className="flex flex-wrap gap-2 p-3">{activeIssues.map((issue) => <Badge key={issue.id} variant="warning"><TriangleAlert className="size-3" /> {String(issue.type).replaceAll("_", " ")}</Badge>)}</CardContent></Card>}
@@ -291,7 +302,7 @@ export default function TransportPage() {
       const vehicle = plan.vehicles.find((item) => item.id === route.vehicleId);
       const capacity = Number(route.capacityOverride ?? vehicle?.capacity ?? 0);
       const passengers = route.assignments.reduce((sum, item) => sum + Number(item.seatCount ?? 1), 0);
-      return <Card key={route.id}><CardContent className="p-4"><div className="flex items-start justify-between gap-2"><div><p className="text-[15px] font-semibold text-ink">{route.name}</p><Badge className="mt-1" variant={route.status === "confirmed" ? "success" : "brand"}>{String(route.status ?? "draft")}</Badge></div>{canWrite ? <div className="flex gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Editează ruta ${route.name}`} onClick={() => openEditRoute(route)}><Pencil className="size-4" /></Button><Button size="icon-sm" variant="ghost" aria-label={`Șterge ruta ${route.name}`} onClick={() => setDeleteRoute(route)}><Trash2 className="size-4 text-danger" /></Button></div> : null}</div><dl className="mt-3 space-y-2 text-[13px] text-muted"><div className="flex gap-2"><MapPin className="size-3.5 text-faint" />{route.originName} → {route.destinationName}</div><div>{new Date(route.departureAt).toLocaleString("ro-RO")}</div><div className="flex gap-2"><Bus className="size-3.5 text-faint" />{String(vehicle?.name ?? "Fără vehicul")}</div></dl><div className="mt-3"><div className="mb-1 flex justify-between text-xs text-faint"><span>Pasageri</span><span>{capacity ? `${passengers}/${capacity}` : `${passengers}, capacitate nespecificată`}</span></div><Progress value={passengers} max={Math.max(capacity, 1)} tone={capacity && passengers / capacity > .9 ? "warning" : "brand"}/></div></CardContent></Card>;
+      return <Card key={route.id} data-result-id={route.id}><CardContent className="p-4"><div className="flex items-start justify-between gap-2"><div><p className="text-[15px] font-semibold text-ink">{route.name}</p><Badge className="mt-1" variant={route.status === "confirmed" ? "success" : "brand"}>{String(route.status ?? "draft")}</Badge></div>{canWrite ? <div className="flex gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Editează ruta ${route.name}`} onClick={() => openEditRoute(route)}><Pencil className="size-4" /></Button><Button size="icon-sm" variant="ghost" aria-label={`Șterge ruta ${route.name}`} onClick={() => setDeleteRoute(route)}><Trash2 className="size-4 text-danger" /></Button></div> : null}</div><dl className="mt-3 space-y-2 text-[13px] text-muted"><div className="flex gap-2"><MapPin className="size-3.5 text-faint" />{route.originName} → {route.destinationName}</div><div>{new Date(route.departureAt).toLocaleString("ro-RO")}</div><div className="flex gap-2"><Bus className="size-3.5 text-faint" />{String(vehicle?.name ?? "Fără vehicul")}</div></dl><div className="mt-3"><div className="mb-1 flex justify-between text-xs text-faint"><span>Pasageri</span><span>{capacity ? `${passengers}/${capacity}` : `${passengers}, capacitate nespecificată`}</span></div><Progress value={passengers} max={Math.max(capacity, 1)} tone={capacity && passengers / capacity > .9 ? "warning" : "brand"}/></div></CardContent></Card>;
     }) : <EmptyState className="lg:col-span-3" icon={MapPin} title="Nu există rute" description="Adaugă mai întâi un vehicul, apoi ruta și orele reale." action={canWrite ? { label: plan.vehicles.length ? "Adaugă rută" : "Adaugă vehicul", onClick: () => plan.vehicles.length ? openNewRoute() : openNewVehicle() } : undefined}/>}</div>
 
     <Card><CardContent className="p-4"><div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold text-ink">Cereri nealocate</h2><p className="text-xs text-muted">Proiecție din RSVP; fiecare cerere este legată de invitat și de eveniment.</p></div><Badge variant={unassigned.length ? "warning" : "success"}>{unassigned.length}</Badge></div>{unassigned.length === 0 ? <p className="py-5 text-center text-sm text-muted">Nu există cereri nealocate.</p> : <div className="space-y-2">{unassigned.map((request) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-3"><div className="min-w-0"><p className="text-sm font-medium text-ink">{String(request.guestName ?? "Invitat")}</p><p className="mt-0.5 text-xs text-muted">{String(request.eventTitle ?? "Eveniment")}{request.householdName ? ` · ${String(request.householdName)}` : ""}</p><p className="mt-1 text-xs text-faint">{String(request.pickupArea ?? "Punct de preluare nespecificat")}</p></div><Select aria-label={`Alocă ${String(request.guestName ?? "invitatul")} la ${String(request.eventTitle ?? "eveniment")}`} className="max-w-56" defaultValue="" onChange={(event) => event.target.value && void assignRequest(request, event.target.value)} disabled={!canAssign}><option value="">Alocă pe rută…</option>{plan.routes.map((route) => <option key={route.id} value={route.id}>{route.name}</option>)}</Select></div>)}</div>}</CardContent></Card>

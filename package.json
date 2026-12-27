@@ -55,7 +55,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.25.0",
-    "next": "16.2.12",
+    "next": "16.5.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "tailwind-merge": "^3.6.0"
@@ -70,32 +70,50 @@
     "axe-core": "4.12.1",
     "concurrently": "^9.2.1",
     "eslint": "^9",
-    "eslint-config-next": "16.2.12",
+    "eslint-config-next": "16.5.3",
     "prettier": "^3.6.2",
     "tailwindcss": "^4",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.64.0",
-    "vitest": "3.2.6"
+    "vitest": "4.1.12"
   },
   "pnpm": {
     "overrides": {
-      "effect": "3.20.0",
-      "fast-uri": "3.1.6",
+      "effect": "3.22.1",
+      "fast-uri": "3.1.9",
       "postcss": "8.5.23",
-      "sharp": "0.35.3",
-      "vite": "7.3.6",
+      "sharp": "0.35.6",
+      "vite": "7.3.8",
       "uuid@<11.1.1": "11.1.1",
-      "js-yaml@>=4.0.0 <4.3.1": "4.3.1",
-      "js-yaml@>=5.0.0 <=5.2.1": "5.2.2",
-      "brace-expansion@<=5.0.8": "5.0.9",
       "browserslist@<=4.28.6": "4.28.7",
       "nanoid@>=3.0.0 <3.3.18": "3.3.18",
-      "deepmerge-ts@<8.0.0": "8.0.2"
+      "deepmerge-ts@<8.0.0": "8.0.2",
+      "js-yaml@4": "4.3.2",
+      "js-yaml@5": "5.4.1",
+      "brace-expansion": "5.0.12",
+      "@grpc/grpc-js@<1.14.5": "1.14.5",
+      "@xmldom/xmldom@0.8": "0.8.15",
+      "baseline-browser-mapping@<2.11.0": "2.11.0",
+      "body-parser@2": "2.4.0",
+      "cross-spawn@7": "7.1.1",
+      "glob@>=9": "14.0.6",
+      "minimatch@>=7": "11.0.10",
+      "multer@2": "2.5.0",
+      "protobufjs@7": "7.6.6",
+      "proxy-addr@2": "2.0.8",
+      "qs@6": "6.16.1",
+      "semver@6": "6.3.2",
+      "semver@7": "7.8.6",
+      "shell-quote@1": "1.11.0",
+      "source-map-js@1": "1.2.2",
+      "systeminformation@5": "5.33.16",
+      "terser@5": "5.51.3",
+      "unzipper@0.10": "0.12.5"
     },
     "patchedDependencies": {
       "minimatch@3.1.5": "patches/minimatch@3.1.5.patch",
       "minimatch@5.1.9": "patches/minimatch@5.1.9.patch",
-      "minimatch@9.0.9": "patches/minimatch@9.0.9.patch"
+      "zod@4.6.7": "patches/zod@4.6.7.patch"
     }
   }
 }

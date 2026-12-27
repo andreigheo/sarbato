@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export * from "./operations";
 export * from "./accommodation-discovery";
@@ -1491,6 +1491,7 @@ export const markAllNotificationsReadSchema = z.object({
 export const activityItemSchema = z.object({
   id: z.string().uuid(),
   actorName: z.string().nullable(),
+  actorMembershipId: z.string().uuid().nullable().optional(),
   category: z.string(),
   action: z.string(),
   summary: z.string(),
@@ -1507,6 +1508,7 @@ export const activityListSchema = z.object({
 });
 export type ActivityList = z.infer<typeof activityListSchema>;
 export const activityExportRequestSchema = z.object({
+  activityIds: z.array(z.string().uuid()).min(1).max(10_000).optional(),
   category: z.string().max(80).optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),

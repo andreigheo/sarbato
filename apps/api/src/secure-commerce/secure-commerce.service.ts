@@ -1044,6 +1044,15 @@ export class SecureCommerceService {
                 replayed: true,
               };
           }
+          if (
+            input.resourceType === "PAYMENT" &&
+            (!owner.workspaceId ||
+              !input.resourceId ||
+              !(await tx.paymentRecord.findFirst({
+                where: { id: input.resourceId, workspaceId: owner.workspaceId },
+              })))
+          )
+            problem("NOT_FOUND", HttpStatus.NOT_FOUND, "Plata nu există.");
           const document = await tx.vaultDocument.create({
             data: {
               ...owner,
@@ -2506,6 +2515,7 @@ export class SecureCommerceService {
           include: { profile: true },
         });
         return {
+          provider: this.environment.SIGNATURE_PROVIDER,
           wedding: wedding.map((item) => ({
             membershipId: item.id,
             userId: item.userId,

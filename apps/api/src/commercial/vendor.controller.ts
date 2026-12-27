@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
@@ -36,7 +37,7 @@ import {
   vendorInvitationSchema,
   vendorInvitationTokenSchema,
 } from "@weddingos/contracts";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { CurrentAuth } from "../auth/current-auth.decorator";
 import { SessionAuthGuard } from "../auth/session-auth.guard";
 import { apiResponse } from "../common/api-response";
@@ -706,6 +707,23 @@ export class VendorScopedController {
     );
   }
 
+  @Get("offers")
+  @RequireVendorCapability("vendor.offer.read")
+  async offers(
+    @CurrentAuth() auth: AuthenticatedSession,
+    @Param("organizationId") organizationId: string,
+    @Query("cursor") cursor: string | undefined,
+    @Req() request: WeddingOsRequest,
+  ) {
+    const data = await this.commercial.vendorOffers(
+      auth.userId,
+      uuid(organizationId),
+      cursor ? uuid(cursor) : undefined,
+    );
+    return apiResponse(request, data, {
+      nextCursor: data.nextCursor ?? undefined,
+    });
+  }
   @Get("offers/:offerId")
   @RequireVendorCapability("vendor.offer.read")
   async offer(

@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import {
   expect,
   request as playwrightRequest,
@@ -1098,4 +1099,383 @@ async function waitForJob(jobId: string) {
       { timeout: 60_000 },
     )
     .toBe("completed");
+}
+
+function command(
+  path: string,
+  data: unknown = {},
+  version = 1,
+  key: string = randomUUID(),
+) {
+  return owner.api.post("/api/v1/workspaces/" + workspaceId + path, {
+    headers: mutationHeaders({
+      "Idempotency-Key": key,
+      "If-Match": `"${version}"`,
+    }),
+    data,
+  });
+}
+function controls(page: Page) {
+  page.setDefaultTimeout(15000);
+  return (name: string) => page.getByRole("button", { name, exact: true });
+}
+test("E2E 31 — detected evidence, assignment, mitigation task and Plan B lifecycle", async ({
+  page,
+}) => {
+  const button = controls(page);
+  await authorizePage(page, owner);
+  const source = await apiData<Resource>(
+    await command("/tasks", {
+      title: "Confirmare transport microbuze",
+      category: "planning",
+      priority: "urgent",
+      dueAt: new Date(Date.now() - 86400000).toISOString(),
+      position: 0,
+    }),
+  );
+  const detection = await apiData<{ job: { id: string } }>(
+    await command("/risk-detections"),
+  );
+  await waitForJob(detection.job.id);
+  const detected = await ownerDatabase.risk.findFirstOrThrow({
+    where: { workspaceId, sourceId: source.id },
+  });
+  await page.goto("/risks/" + detected.id);
+  await expect(page.getByText(/URGENT.*Termen/)).toBeVisible();
+  await expect(page.getByText("Vezi sursa")).toHaveAttribute(
+    "href",
+    "/plan?task=" + source.id,
+  );
+  await button("Desemnează").click();
+  await expect(page.getByText(/Responsabil · E2E/)).toBeVisible();
+  const title = "Contactează șoferul";
+  await page.getByLabel("Atenuare nouă").fill(title);
+  await button("Adaugă").click();
+  await button("Creează sarcină").click();
+  await expect(page.getByText(/Vezi sarcina/)).toBeVisible();
+  const task = await ownerDatabase.task.findFirstOrThrow({
+    where: { workspaceId, title },
+  });
+  expect(task.assigneeMembershipId).toBeTruthy();
+  const measure = await ownerDatabase.riskMitigationAction.findFirstOrThrow({
+    where: { workspaceId, title },
+  });
+  expect(
+    (
+      await apiData<Resource>(
+        await command(`/risks/${detected.id}/mitigations/${measure.id}/task`),
+      )
+    ).id,
+  ).toBe(task.id);
+  await expect(page.getByText(/Vezi sarcina/)).toHaveAttribute(
+    "href",
+    "/plan?task=" + task.id,
+  );
+  const latest = await ownerDatabase.risk.findUniqueOrThrow({
+    where: { id: detected.id },
+  });
+  await apiData(
+    await command(
+      "/risks/" + detected.id + "/assessments",
+      {
+        probability: 2,
+        impact: 2,
+        version: latest.version,
+        reason: "Transport reconfirmat",
+      },
+      latest.version,
+    ),
+  );
+  await page.reload();
+  await expect(page.getByText(/scor actual 4\/25 · risc redus/)).toBeVisible();
+  await page.getByText("Construiește Plan B").click();
+  await expect(page.getByLabel("Risc acoperit")).toHaveValue(detected.id);
+  await page
+    .getByRole("dialog")
+    .getByLabel("Titlu")
+    .fill("Transport de rezervă");
+  await page.getByLabel("Prima acțiune").fill("Rezervă autobuz");
+  await button("Creează").click();
+  await page.getByRole("link", { name: /Transport de rezervă/ }).click();
+  await button("Simulează").click();
+  await expect(page.getByText(/Simulare finalizată/)).toBeVisible();
+  const taskCount = () =>
+    ownerDatabase.task.count({
+      where: { workspaceId, title: "Rezervă autobuz" },
+    });
+  expect(await taskCount()).toBe(0);
+  await expect(button("Activează")).toBeDisabled();
+  await button("Aprobă").click();
+  await expect(button("Activează")).toBeEnabled();
+  expect(await taskCount()).toBe(0);
+  await button("Activează").click();
+  await button("Confirmă activarea").click();
+  await expect(page.getByText("Activat", { exact: true })).toBeVisible();
+  expect(await taskCount()).toBe(1);
+  await page.goto("/contingency-plans");
+  await expect(
+    page.getByRole("link", { name: /Transport de rezervă/ }),
+  ).toContainText("Ultima simulare");
+  await page.goto("/risks/" + detected.id);
+  await expect(page.getByText("Plan B · Transport de rezervă")).toBeVisible();
+});
+
+test("E2E 32 — two conditions, dry run, real trigger, review, pause and deduplication", async ({
+  page,
+}) => {
+  const button = controls(page);
+  await authorizePage(page, owner);
+  await page.goto("/automations");
+  await button("Regulă nouă").click();
+  const name = "Alertă de risc critic";
+  await page.getByLabel("Numele regulii").fill(name);
+  await page.getByLabel("Declanșator").selectOption("RISK_LEVEL_CHANGED");
+  for (const [i, field, value] of [
+    [1, "riskLevel", "CRITICAL"],
+    [2, "status", "MONITORING"],
+  ] as const) {
+    await button("Adaugă condiție").click();
+    await page.getByLabel("Câmp " + i).selectOption(field);
+    await page.getByLabel("Valoare " + i).fill(value);
+  }
+  await page.getByLabel("Acțiunea 1").selectOption("CREATE_TASK");
+  await page.getByLabel("Titlul acțiunii 1").fill("Verifică prognoza");
+  await button("Adaugă acțiune").click();
+  await page.getByLabel("Titlul acțiunii 2").fill("Verifică rezerva");
+  await button("Salvează ciorna").click();
+  const section = page
+    .locator("section[data-result-id]")
+    .filter({ hasText: name });
+  const action = (name: string) =>
+    section.getByRole("button", { name, exact: true });
+  await action("Simulează").click();
+  await expect(section.getByText(/0 efecte reale/)).toBeVisible();
+  const effectCount = () =>
+    ownerDatabase.task.count({
+      where: {
+        workspaceId,
+        title: { in: ["Verifică prognoza", "Verifică rezerva"] },
+      },
+    });
+  expect(await effectCount()).toBe(0);
+  await action("Activează").click();
+  await expect(action("Pauză")).toBeVisible();
+  const rule = await ownerDatabase.automationRule.findFirstOrThrow({
+    where: { workspaceId, name },
+  });
+  const path = "/automation-rules/" + rule.id + "/executions";
+  expect(
+    (await command(path, { mode: "EXECUTE", version: rule.version })).status(),
+  ).toBe(409);
+  const assess = async (probability: number) => {
+    risk = await apiData<Resource>(
+      await command(
+        "/risks/" + risk.id + "/assessments",
+        {
+          probability,
+          impact: 5,
+          version: risk.version,
+          reason: "Schimbare prognoză",
+        },
+        risk.version,
+      ),
+    );
+  };
+  const executions = () =>
+    ownerDatabase.automationExecution.findMany({
+      where: { workspaceId, ruleId: rule.id, mode: "EXECUTE" },
+    });
+  await assess(1);
+  await assess(5);
+  await expect
+    .poll(async () => (await executions()).map((row) => row.status))
+    .toEqual(["WAITING_APPROVAL"]);
+  await page.reload();
+  expect(await effectCount()).toBe(0);
+  await action("Pauză").click();
+  await expect(action("Activează")).toBeVisible();
+  await expect(action("Aprobă")).toBeDisabled();
+  await action("Activează").click();
+  await action("Aprobă").click();
+  await button("Confirmă").click();
+  await expect(section.getByText("Pași finalizați · 2")).toBeVisible();
+  const rows = await executions();
+  expect(rows).toHaveLength(1);
+  await apiData(
+    await command("/automation-executions/" + rows[0]!.id + "/approve", {}, 1),
+  );
+  expect(await effectCount()).toBe(2);
+  await action("Pauză").click();
+  await expect(action("Activează")).toBeVisible();
+});
+
+test("E2E 33 — manual approval, rejection, rollback and retry without duplicate effects", async ({
+  page,
+}) => {
+  const missing = randomUUID();
+  const rule = await apiData<Resource>(
+    await command("/automation-rules", {
+      name: "Reluare controlată",
+      triggerType: "MANUAL",
+      requiresApproval: false,
+      actions: [
+        {
+          type: "CREATE_TASK",
+          configuration: { title: "Control unic" },
+          position: 0,
+        },
+        {
+          type: "UPDATE_RISK_STATUS",
+          configuration: { riskId: missing, status: "MONITORING" },
+          position: 1,
+        },
+      ],
+    }),
+  );
+  expect(rule.requiresApproval).toBe(true);
+  const active = await apiData<Resource>(
+    await command("/automations/" + rule.id + "/activate", {}, rule.version),
+  );
+
+  async function launch(key: string) {
+    return apiData<{ executionId: string; job: null }>(
+      await command(
+        "/automation-rules/" + rule.id + "/executions",
+        { version: active.version, mode: "EXECUTE" },
+        active.version,
+        key,
+      ),
+    );
+  }
+  const key = randomUUID();
+  const [first, again] = await Promise.all([launch(key), launch(key)]);
+  expect(first.job).toBeNull();
+  expect(again.executionId).toBe(first.executionId);
+  await apiData(
+    await command("/automation-executions/" + first.executionId + "/reject"),
+  );
+  expect(
+    (
+      await command("/automation-executions/" + first.executionId + "/approve")
+    ).status(),
+  ).toBe(409);
+  const next = await launch(randomUUID());
+  const path = "/automation-executions/" + next.executionId;
+  await apiData(await command(path + "/approve"));
+  const find = () =>
+    ownerDatabase.automationExecution.findUniqueOrThrow({
+      where: { id: next.executionId },
+    });
+  await expect
+    .poll(async () => (await find()).status, { timeout: 30000 })
+    .toBe("FAILED");
+  const count = () =>
+    ownerDatabase.task.count({ where: { workspaceId, title: "Control unic" } });
+  expect(await count()).toBe(0);
+  await ownerDatabase.risk.create({
+    data: {
+      id: missing,
+      workspaceId,
+      createdById: owner.userId,
+      source: "MANUAL",
+      title: "Risc de test",
+      category: "OTHER",
+      impact: 2,
+      probability: 2,
+      score: 4,
+      level: "LOW",
+    },
+  });
+  await authorizePage(page, owner);
+  await page.goto("/automations");
+  const button = controls(page);
+  await button("Reîncearcă").click();
+  await button("Confirmă").click();
+  await expect.poll(async () => (await find()).status).toBe("COMPLETED");
+  expect(
+    (await command(path + "/retry", {}, (await find()).version)).status(),
+  ).toBe(409);
+  expect(await count()).toBe(1);
+});
+
+if (["off", "local"].includes(process.env.SARBATO_E2E_COPILOT ?? "")) {
+  test("Copilot provider boundary — opt-in fixture, disabled service and unavailable endpoint", async () => {
+    const enabled = process.env.SARBATO_E2E_COPILOT === "local";
+    const messages: string[] = [];
+    const title = "Verifică sala de test";
+    const server = createServer(async (req, res) => {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const data = JSON.parse(body);
+      messages.push(data.message);
+      res.writeHead(messages.length === 1 ? 200 : 503, {
+        "Content-Type": "application/json",
+      });
+      res.end(
+        JSON.stringify({
+          answer: "Am pregătit o propunere pentru sală.",
+          model: "fixture-local",
+          proposal: {
+            actionType: "CREATE_TASK",
+            riskLevel: "LOW",
+            title,
+            preview: {
+              title,
+              priority: "medium",
+              description: "Date fictive pentru verificare",
+            },
+          },
+        }),
+      );
+    });
+    await new Promise<void>((resolve, reject) =>
+      server.once("error", reject).listen(4129, "127.0.0.1", resolve),
+    );
+    try {
+      const thread = await apiData<Resource>(
+        await command("/copilot/conversations", {
+          title: "Test local",
+          surface: "overview",
+        }),
+      );
+      const ask = async (content: string) => {
+        const response = await apiData<{
+          job: { id: string };
+          run: { id: string };
+        }>(
+          await command("/copilot/conversations/" + thread.id + "/messages", {
+            content,
+            mode: "ai_enriched",
+          }),
+        );
+        await waitForJob(response.job.id);
+        return apiData<Resource>(
+          await owner.api.get(
+            "/api/v1/workspaces/" +
+              workspaceId +
+              "/copilot/runs/" +
+              response.run.id,
+          ),
+        );
+      };
+      const content = "Creează o sarcină pentru verificarea sălii de test";
+      const result = await ask(content);
+      expect(messages).toEqual(enabled ? [content] : []);
+      expect(result.status).toBe("completed");
+      expect(result.provider).toBe(enabled ? "configured-ai" : "deterministic");
+      expect(result.fallbackUsed).toBe(false);
+      if (enabled) {
+        expect(result.proposal).toMatchObject({ title });
+        expect(result.model).toBe("fixture-local");
+        const fallback = await ask("Creează o sarcină pentru decor");
+        expect(fallback.fallbackUsed).toBe(true);
+        expect(messages).toHaveLength(2);
+      }
+      expect(
+        await ownerDatabase.task.count({ where: { workspaceId, title } }),
+      ).toBe(0);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 }

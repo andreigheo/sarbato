@@ -1,5 +1,6 @@
 "use client";
 
+import { collectPages } from "@/lib/api/collect-pages";
 import * as React from "react";
 import Link from "next/link";
 import { Grid3X3, Plus, RefreshCw, ShieldAlert, Sparkles } from "lucide-react";
@@ -73,7 +74,8 @@ const initialForm = {
 };
 
 export default function RisksPage() {
-  const { currentWorkspace, demoMode } = useWorkspace();
+  const { currentWorkspace, demoMode, bootstrap } = useWorkspace();
+  const caps = bootstrap?.membership.capabilities;
   const { toast } = useToast();
   const [risks, setRisks] = React.useState<RiskResource[]>([]);
   const [summary, setSummary] = React.useState<Record<string, number>>({});
@@ -94,14 +96,15 @@ export default function RisksPage() {
     setLoading(true);
     setError(null);
     try {
-      const result = await weddingOsApi.risks(currentWorkspace.id);
-      setRisks(result.items);
-      setSummary(result.summary);
-      setDetail((current) =>
-        current
-          ? (result.items.find((item) => item.id === current.id) ?? null)
-          : null,
+      const first = await weddingOsApi.risks(currentWorkspace.id);
+      const all = await collectPages((cursor) =>
+        cursor
+          ? weddingOsApi.risks(currentWorkspace.id, { cursor })
+          : Promise.resolve(first),
       );
+      setRisks(all);
+      setSummary(first.summary);
+      setDetail((current) => all.find((r) => r.id === current?.id) ?? null);
     } catch (loadError) {
       setError(apiErrorMessage(loadError));
     } finally {
@@ -183,6 +186,8 @@ export default function RisksPage() {
           throw new Error(
             current.error?.message ?? "Analiza riscurilor a eșuat.",
           );
+        if (attempt === 119)
+          throw new Error("Analiza continuă. Reîncarcă registrul mai târziu.");
         await new Promise((resolve) => window.setTimeout(resolve, 750));
       }
       await load();
@@ -223,7 +228,7 @@ export default function RisksPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={busy || demoMode}
+              disabled={busy || demoMode || !caps?.includes("risk.detect")}
               onClick={() => void detect()}
             >
               {busy ? (
@@ -235,7 +240,7 @@ export default function RisksPage() {
             </Button>
             <Button
               size="sm"
-              disabled={demoMode}
+              disabled={demoMode || !caps?.includes("risk.write")}
               onClick={() => setAddOpen(true)}
             >
               <Plus className="size-4" aria-hidden /> Risc
@@ -301,7 +306,22 @@ export default function RisksPage() {
                 statusMeta[risk.status ?? "open"] ?? statusMeta.open;
               return (
                 <TR key={risk.id} onClick={() => setDetail(risk)}>
-                  <TD className="max-w-[320px] font-medium">{risk.title}</TD>
+                  <TD className="max-w-[320px] font-medium">
+                    {risk.title}
+                    {risk.source === "detected" && (
+                      <div className="text-xs text-muted">
+                        {risk.sourceType === "Task"
+                          ? "Sarcină"
+                          : risk.sourceType === "TimelineMilestone"
+                            ? "Reper"
+                            : "Automatizare"}{" "}
+                        ·{" "}
+                        {risk.ownerMembershipId
+                          ? "responsabil desemnat"
+                          : "de atribuit"}
+                      </div>
+                    )}
+                  </TD>
                   <TD>
                     <Badge variant="neutral">
                       {categoryLabels[risk.category] ?? risk.category}

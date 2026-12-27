@@ -35,8 +35,8 @@ const jsonLd = {
   description,
 };
 
-export default async function LandingPage() {
-  const proof = await getMarketingProductProof();
+export default function LandingPage() {
+  const proof = getMarketingProductProof();
 
   return (
     <>

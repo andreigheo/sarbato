@@ -1,5 +1,8 @@
 "use client";
 
+import { Closure } from "@/components/event-day/closure";
+import { collectPages } from "@/lib/api/collect-pages";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -140,6 +143,7 @@ export default function PostEventPage() {
   if (!demoMode) {
     return currentWorkspace ? (
       <ConnectedPostEvent
+        key={currentWorkspace.id}
         workspaceId={currentWorkspace.id}
         title={currentWorkspace.title}
         eventDate={currentWorkspace.eventDate}
@@ -444,18 +448,19 @@ export default function PostEventPage() {
           setClosed(true);
           setCloseOpen(false);
           toast({
-            title: "Eveniment închis",
-            description: "Spațiul a fost mutat în modul arhivă.",
+            title: "Închidere simulată în demo",
+            description:
+              "Doar exemplul a fost închis. Datele reale nu sunt afectate.",
             variant: "success",
           });
         }}
         title="Închizi evenimentul?"
         description={
           completion < 100
-            ? `Mai sunt ${tasks.length - done} pași nefinalizați. Îi poți consulta și după arhivare.`
-            : "Toți pașii sunt finalizați. Spațiul va deveni disponibil doar pentru consultare."
+            ? `Mai sunt ${tasks.length - done} pași nefinalizați. În spațiul real trebuie finalizați înainte de închidere.`
+            : "Toți pașii sunt finalizați. Poți simula închiderea planului."
         }
-        confirmLabel="Închide și arhivează"
+        confirmLabel="Simulează închiderea"
       />
     </div>
   );
@@ -473,6 +478,7 @@ function ConnectedPostEvent({
   canWrite: boolean;
 }) {
   const { toast } = useToast();
+  const { bootstrap } = useWorkspace();
   const [tasks, setTasks] = React.useState<TaskSummary[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -489,8 +495,9 @@ function ConnectedPostEvent({
     setError("");
     try {
       setTasks(
-        (await weddingOsApi.tasks(workspaceId, { category: "post_wedding" }))
-          .items,
+        await collectPages((cursor) =>
+          weddingOsApi.tasks(workspaceId, { category: "post_wedding", cursor }),
+        ),
       );
     } catch (caught) {
       setError(apiErrorMessage(caught));
@@ -584,16 +591,30 @@ function ConnectedPostEvent({
             </Badge>
           ) : null
         }
-        actions={canWrite ? (
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="size-4" aria-hidden />
-            Adaugă un pas
-          </Button>
-        ) : (
-          <Badge variant="neutral">doar citire</Badge>
-        )}
+        actions={
+          canWrite ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4" aria-hidden />
+              Adaugă un pas
+            </Button>
+          ) : (
+            <Badge variant="neutral">doar citire</Badge>
+          )
+        }
       />
 
+      {bootstrap?.membership.capabilities.includes("wedding_day.read") && (
+        <Closure
+          workspaceId={workspaceId}
+          canClose={bootstrap.membership.capabilities.includes(
+            "wedding_day.go_live",
+          )}
+          pending={
+            tasks.filter((t) => !["completed", "archived"].includes(t.status))
+              .length
+          }
+        />
+      )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
         <Card>
           <CardHeader>
@@ -641,18 +662,20 @@ function ConnectedPostEvent({
                           : "Fără termen"}
                       </p>
                     </div>
-                    {canWrite ? <Button
-                      size="sm"
-                      variant={
-                        task.status === "completed" ? "ghost" : "outline"
-                      }
-                      disabled={busyId === task.id}
-                      onClick={() => void toggle(task)}
-                    >
-                      {task.status === "completed"
-                        ? "Redeschide"
-                        : "Finalizează"}
-                    </Button> : null}
+                    {canWrite ? (
+                      <Button
+                        size="sm"
+                        variant={
+                          task.status === "completed" ? "ghost" : "outline"
+                        }
+                        disabled={busyId === task.id}
+                        onClick={() => void toggle(task)}
+                      >
+                        {task.status === "completed"
+                          ? "Redeschide"
+                          : "Finalizează"}
+                      </Button>
+                    ) : null}
                   </div>
                 ))}
               </div>

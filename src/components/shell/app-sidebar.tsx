@@ -128,6 +128,7 @@ function NavGroupSection({ group }: { group: (typeof navGroups)[number] }) {
             return (
               <li key={item.href}>
                 <Link
+                  prefetch={false}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(

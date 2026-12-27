@@ -105,6 +105,41 @@ export default function VendorBookingsPage() {
                       )
                     : "Data serviciului nespecificată"}
                 </p>
+                {["PENDING_CONTRACT", "CONFIRMED", "IN_PROGRESS"].includes(
+                  String(item.status),
+                ) &&
+                  items.some(
+                    (other) =>
+                      other.id !== item.id &&
+                      ["PENDING_CONTRACT", "CONFIRMED", "IN_PROGRESS"].includes(
+                        String(other.status),
+                      ) &&
+                      Date.parse(String(other.serviceStartAt)) <
+                        Date.parse(String(item.serviceEndAt)) &&
+                      Date.parse(String(other.serviceEndAt)) >
+                        Date.parse(String(item.serviceStartAt)),
+                  ) && (
+                    <p className="text-warning-strong">
+                      Interval suprapus cu altă rezervare activă
+                    </p>
+                  )}
+                <div className="mt-2 flex gap-2 text-sm underline">
+                  <a href={"/vendor/services?organization=" + organizationId}>
+                    Disponibilitate
+                  </a>
+                  {item.contract ? (
+                    <a
+                      href={
+                        "/vendor/contracts?organization=" +
+                        organizationId +
+                        "&contract=" +
+                        String((item.contract as OperationResource).id)
+                      }
+                    >
+                      Contract
+                    </a>
+                  ) : null}
+                </div>
                 {context.can("vendor.booking.transition") ? (
                   <div className="mt-3 flex gap-2">
                     {item.status === "CONFIRMED" ? (

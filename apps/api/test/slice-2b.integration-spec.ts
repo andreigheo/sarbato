@@ -4,7 +4,7 @@ import cookieParser from "cookie-parser";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { PrismaClient } from "@weddingos/database";
-import { assertDestructiveDatabasePurpose } from "./database-identity";
+import { cleanIntegrationDatabase } from "./database-identity";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module";
 import { ProblemFilter } from "../src/common/problem.filter";
@@ -26,7 +26,7 @@ describe.sequential("Slice 2B planning integration", () => {
   let outsider!: Account;
 
   beforeAll(async () => {
-    await cleanDatabase();
+    await cleanIntegrationDatabase(database);
     const module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -656,20 +656,4 @@ async function waitForToken(email: string): Promise<string> {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(`Verification email not delivered to ${email}`);
-}
-
-async function cleanDatabase() {
-  await assertDestructiveDatabasePurpose(database, "integration");
-  const tables = await database.$queryRaw<Array<{ tablename: string }>>`
-    SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public'
-      AND tablename NOT IN ('_prisma_migrations', 'database_identities', 'role_templates', 'vendor_role_templates', 'subscription_products', 'subscription_plans', 'subscription_prices', 'subscription_plan_entitlements', 'platform_fee_policies', 'platform_roles', 'legal_documents', 'legal_document_versions', 'consent_purposes', 'data_retention_policies', 'data_retention_rules')
-  `;
-  if (!tables.length) return;
-  const quoted = tables
-    .map(({ tablename }) => `"public"."${tablename.replaceAll('"', '""')}"`)
-    .join(", ");
-  await database.$executeRawUnsafe(
-    `TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE`,
-  );
 }

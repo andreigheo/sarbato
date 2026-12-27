@@ -1727,6 +1727,45 @@ export class IntelligenceService {
     });
   }
 
+  mitigationTask(
+    userId: string,
+    workspaceId: string,
+    riskId: string,
+    mitigationId: string,
+  ) {
+    return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${mitigationId},0))`;
+      await this.ensureRisk(tx, workspaceId, riskId);
+      const m = await tx.riskMitigationAction.findFirst({
+        where: { id: mitigationId, workspaceId, riskId },
+      });
+      if (!m) notFound("Măsura nu există.");
+      const source = "rm:" + m.id;
+      const existing = await tx.task.findFirst({
+        where: { workspaceId, source, deletedAt: null },
+        select: { id: true },
+      });
+      if (existing) return existing;
+      await validateMembership(
+        tx,
+        workspaceId,
+        m.ownerMembershipId ?? undefined,
+      );
+      return tx.task.create({
+        data: {
+          workspaceId,
+          source,
+          category: "risks",
+          title: m.title,
+          description: m.description,
+          dueAt: m.dueAt,
+          assigneeMembershipId: m.ownerMembershipId,
+          createdById: userId,
+        },
+        select: { id: true },
+      });
+    });
+  }
   detectRisks(
     userId: string,
     workspaceId: string,
@@ -1791,15 +1830,25 @@ export class IntelligenceService {
   }
 
   contingencyPlans(userId: string, workspaceId: string) {
-    return this.database.withContext({ userId, workspaceId }, async (tx) => ({
-      items: (
-        await tx.contingencyPlan.findMany({
-          where: { workspaceId },
-          orderBy: { updatedAt: "desc" },
-          take: 100,
-        })
-      ).map(mapContingencyPlan),
-    }));
+    return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      const plans = await tx.contingencyPlan.findMany({
+        where: { workspaceId },
+        orderBy: { updatedAt: "desc" },
+        take: 100,
+      });
+      const simulations = await tx.contingencySimulation.findMany({
+        where: { workspaceId, planId: { in: plans.map((p) => p.id) } },
+        orderBy: { createdAt: "desc" },
+        distinct: ["planId"],
+        select: { id: true, planId: true, status: true, createdAt: true },
+      });
+      return {
+        items: plans.map((p) => ({
+          ...mapContingencyPlan(p),
+          lastSimulation: simulations.find((a) => a.planId === p.id) ?? null,
+        })),
+      };
+    });
   }
 
   createContingencyPlan(
@@ -1903,11 +1952,19 @@ export class IntelligenceService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`contingency:${workspaceId}`},0))`;
         const current = await tx.contingencyPlan.findFirst({
           where: { id: planId, workspaceId },
         });
         if (!current) notFound("Planul B nu a fost găsit.");
         versionMatch(current.version, expectedVersion);
+        if (
+          current.status !== "DRAFT" ||
+          (input.status && input.status !== current.status)
+        )
+          conflict(
+            "Doar ciornele pot fi editate. Aprobă și activează separat.",
+          );
         if (input.riskId) await this.ensureRisk(tx, workspaceId, input.riskId);
 
         const updated = await tx.contingencyPlan.update({
@@ -1987,6 +2044,7 @@ export class IntelligenceService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`contingency:${workspaceId}`},0))`;
         const replay = await this.replay(
           tx,
           userId,
@@ -2133,11 +2191,14 @@ export class IntelligenceService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`contingency:${workspaceId}`},0))`;
         const replay = await tx.contingencyActivation.findUnique({
           where: {
             workspaceId_idempotencyKey: { workspaceId, idempotencyKey },
           },
         });
+        if (replay && replay.planId !== planId)
+          conflict("Cheia a fost utilizată pentru alt plan.");
         if (replay)
           return {
             activationId: replay.id,
@@ -2151,6 +2212,7 @@ export class IntelligenceService {
         if (current.status !== "READY")
           conflict("Planul B trebuie aprobat înainte de activare.");
         const snapshot = await this.getContingencyPlan(tx, workspaceId, planId);
+        if (!snapshot.actions.length) conflict("Planul nu are acțiuni.");
         const activation = await tx.contingencyActivation.create({
           data: {
             workspaceId,
@@ -2245,18 +2307,31 @@ export class IntelligenceService {
   }
 
   automationRules(userId: string, workspaceId: string, status?: string) {
-    return this.database.withContext({ userId, workspaceId }, async (tx) => ({
-      items: (
-        await tx.automationRule.findMany({
-          where: {
-            workspaceId,
-            ...(status ? { status: status as never } : {}),
-          },
-          orderBy: { updatedAt: "desc" },
-          take: 100,
-        })
-      ).map(mapAutomationRule),
-    }));
+    return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      const rules = await tx.automationRule.findMany({
+        where: {
+          workspaceId,
+          ...(status ? { status: status as never } : {}),
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 100,
+      });
+      const where = { workspaceId, ruleId: { in: rules.map((row) => row.id) } };
+      const [actions, conditions] = await Promise.all([
+        tx.automationAction.findMany({ where, orderBy: { position: "asc" } }),
+        tx.automationCondition.findMany({
+          where,
+          orderBy: { position: "asc" },
+        }),
+      ]);
+      return {
+        items: rules.map((row) => ({
+          ...mapAutomationRule(row),
+          actions: actions.filter((a) => a.ruleId === row.id),
+          conditions: conditions.filter((c) => c.ruleId === row.id),
+        })),
+      };
+    });
   }
 
   createAutomationRule(
@@ -2293,7 +2368,9 @@ export class IntelligenceService {
             triggerType: input.triggerType,
             triggerConfiguration:
               input.triggerConfiguration as Prisma.InputJsonValue,
-            requiresApproval: input.requiresApproval,
+            requiresApproval:
+              input.requiresApproval !== false ||
+              input.actions.some((a) => a.type !== "CREATE_NOTIFICATION"),
             dslVersion: AUTOMATION_DSL_VERSION,
             createdById: userId,
           },
@@ -2376,12 +2453,27 @@ export class IntelligenceService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${workspaceId}`},0))`;
         const current = await tx.automationRule.findFirst({
           where: { id: ruleId, workspaceId },
         });
         if (!current) notFound("Automatizarea nu a fost găsită.");
         versionMatch(current.version, expectedVersion);
+        if (input.status && input.status !== current.status)
+          conflict("Folosește comenzile de activare și pauză.");
+        if (current.status !== "DRAFT")
+          conflict("Se pot edita doar regulile în ciornă.");
         const { conditions, actions, ...ruleInput } = input;
+        const sensitive = actions
+          ? actions.some((a) => a.type !== "CREATE_NOTIFICATION")
+          : (await tx.automationAction.count({
+              where: {
+                workspaceId,
+                ruleId,
+                actionType: { not: "CREATE_NOTIFICATION" },
+              },
+            })) > 0;
+        if (sensitive) ruleInput.requiresApproval = true;
         const updated = await tx.automationRule.update({
           where: { id: ruleId },
           data: {
@@ -2452,12 +2544,13 @@ export class IntelligenceService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${workspaceId}`},0))`;
         const current = await tx.automationRule.findFirst({
           where: { id: ruleId, workspaceId },
         });
         if (!current) notFound("Automatizarea nu a fost găsită.");
         versionMatch(current.version, expectedVersion);
-        if (transition === "ACTIVATE" && current.status === "ARCHIVED")
+        if (current.status === "ARCHIVED")
           conflict("O automatizare arhivată nu poate fi activată.");
         const status =
           transition === "ACTIVATE"
@@ -2507,14 +2600,25 @@ export class IntelligenceService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${workspaceId}`},0))`;
         const existing = await tx.automationExecution.findUnique({
           where: {
             workspaceId_idempotencyKey: { workspaceId, idempotencyKey },
           },
         });
         if (existing) {
+          if (
+            existing.ruleId !== ruleId ||
+            existing.mode !== input.mode ||
+            existing.requestedById !== userId
+          )
+            conflict("Cheia aparține altei execuții.");
           if (!existing.backgroundJobId)
-            conflict("Execuția așteaptă aprobare și nu are încă un job.");
+            return {
+              executionId: existing.id,
+              status: existing.status,
+              job: null,
+            };
           const job = await tx.backgroundJob.findUniqueOrThrow({
             where: { id: existing.backgroundJobId },
           });
@@ -2527,7 +2631,53 @@ export class IntelligenceService {
         versionMatch(rule.version, input.version);
         if (input.mode === "EXECUTE" && rule.status !== "ACTIVE")
           conflict("Activează regula înainte de execuția reală.");
+        if (
+          input.mode === "EXECUTE" &&
+          (rule.triggerType !== "MANUAL" ||
+            (await tx.automationCondition.count({
+              where: { workspaceId, ruleId },
+            })))
+        )
+          conflict(
+            "Regula se execută numai când se îndeplinesc condițiile declanșatorului.",
+          );
         const executionId = randomUUID();
+        if (input.mode === "EXECUTE" && rule.requiresApproval) {
+          await tx.automationExecution.create({
+            data: {
+              id: executionId,
+              workspaceId,
+              ruleId,
+              requestedById: userId,
+              idempotencyKey,
+              mode: input.mode,
+              status: "WAITING_APPROVAL",
+            },
+          });
+          await this.asyncEvents.record(tx, {
+            eventName: "automation.approval_requested.v1",
+            aggregateType: "AutomationExecution",
+            aggregateId: executionId,
+            workspaceId,
+            actorUserId: userId,
+            correlationId,
+            idempotencyKey,
+            deduplicationKey: `automation-approval-requested:${executionId}`,
+            payload: {
+              subject: { executionId, ruleId },
+              notification: {
+                recipientUserId: rule.createdById,
+                module: "automations",
+                kind: "automation_approval_requested",
+                priority: "high",
+                title: "Aprobare necesară",
+                body: rule.name,
+                actionUrl: "/automations",
+              },
+            },
+          });
+          return { executionId, status: "WAITING_APPROVAL", job: null };
+        }
         const backgroundJobId = await this.asyncEvents.record(tx, {
           eventName: "automation.execution_requested.v1",
           aggregateType: "AutomationExecution",
@@ -2563,14 +2713,46 @@ export class IntelligenceService {
     );
   }
 
-  automationExecutions(userId: string, workspaceId: string, ruleId: string) {
-    return this.database.withContext({ userId, workspaceId }, async (tx) => ({
-      items: await tx.automationExecution.findMany({
+  automationExecutions(
+    userId: string,
+    workspaceId: string,
+    ruleId: string,
+    canReadTeam: boolean,
+  ) {
+    return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      const history = await tx.automationExecution.findMany({
         where: { workspaceId, ruleId },
         orderBy: { createdAt: "desc" },
         take: 100,
-      }),
-    }));
+      });
+      const reviews = await tx.automationExecutionApproval.findMany({
+        where: {
+          workspaceId,
+          executionId: { in: history.map((row) => row.id) },
+        },
+      });
+      const names = new Map<string, string>();
+      if (canReadTeam && reviews.length) {
+        const profiles = await tx.userProfile.findMany({
+          where: { userId: { in: reviews.map((r) => r.reviewerId) } },
+          select: { userId: true, firstName: true, lastName: true },
+        });
+        for (const p of profiles)
+          names.set(p.userId, p.firstName + " " + p.lastName);
+      }
+      return {
+        items: history.map((row) => {
+          const review = reviews.find((r) => r.executionId === row.id);
+          return {
+            ...row,
+            reviewer: review
+              ? (names.get(review.reviewerId) ??
+                (review.reviewerId === userId ? "Tu" : "Membru autorizat"))
+              : null,
+          };
+        }),
+      };
+    });
   }
 
   allAutomationExecutions(userId: string, workspaceId: string) {
@@ -2618,19 +2800,28 @@ export class IntelligenceService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${workspaceId}`},0))`;
         const execution = await tx.automationExecution.findFirst({
           where: { id: executionId, workspaceId },
         });
         if (!execution) notFound("Execuția automatizării nu a fost găsită.");
-        versionMatch(execution.version, expectedVersion);
+
         const existing = await tx.automationExecutionApproval.findUnique({
           where: { executionId },
         });
         if (existing) {
           if (existing.decision !== input.decision)
             conflict("Execuția a primit deja o altă decizie.");
-          return this.automationExecution(userId, workspaceId, executionId);
+          return { executionId, status: execution.status };
         }
+        versionMatch(execution.version, expectedVersion);
+        if (
+          input.decision === "APPROVE" &&
+          !(await tx.automationRule.findFirst({
+            where: { workspaceId, id: execution.ruleId, status: "ACTIVE" },
+          }))
+        )
+          conflict("Reactivează regula înainte de aprobare.");
         if (execution.status !== "WAITING_APPROVAL")
           conflict("Execuția nu așteaptă aprobare.");
         await tx.automationExecutionApproval.create({
@@ -2685,6 +2876,72 @@ export class IntelligenceService {
     );
   }
 
+  retryAutomation(
+    userId: string,
+    workspaceId: string,
+    executionId: string,
+    version: number,
+    correlationId: string,
+  ) {
+    return this.database.withContext(
+      { userId, workspaceId, correlationId },
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`automation:${workspaceId}`},0))`;
+        const row = await tx.automationExecution.findFirst({
+          where: { workspaceId, id: executionId },
+        });
+        if (!row) notFound("Execuția nu există.");
+        versionMatch(row.version, version);
+        if (row.status !== "FAILED" || row.mode !== "EXECUTE")
+          conflict("Poți relua doar o execuție eșuată.");
+        const rule = await tx.automationRule.findFirst({
+          where: { id: row.ruleId, workspaceId, status: "ACTIVE" },
+        });
+        if (!rule) conflict("Reactivează regula înainte de reîncercare.");
+        if (
+          rule.requiresApproval &&
+          !(await tx.automationExecutionApproval.findFirst({
+            where: { workspaceId, executionId, decision: "APPROVE" },
+          }))
+        )
+          conflict("Lipsește aprobarea.");
+        const backgroundJobId = await this.asyncEvents.record(tx, {
+          eventName: "automation.execution_requested.v1",
+          aggregateType: "AutomationExecution",
+          aggregateId: executionId,
+          workspaceId,
+          actorUserId: userId,
+          correlationId,
+          idempotencyKey: `retry:${executionId}:${version}`,
+          deduplicationKey: `automation-retry:${executionId}:${version}`,
+          userVisibleJob: true,
+          payload: {
+            subject: { executionId, ruleId: row.ruleId },
+            automationExecution: { executionId },
+          },
+        });
+        if (!backgroundJobId) throw new Error("Automation job missing");
+        await tx.automationExecution.update({
+          where: { id: executionId },
+          data: {
+            backgroundJobId,
+            status: "QUEUED",
+            completedAt: null,
+            errorRedacted: null,
+            version: { increment: 1 },
+          },
+        });
+        return {
+          executionId,
+          job: mapJob(
+            await tx.backgroundJob.findUniqueOrThrow({
+              where: { id: backgroundJobId },
+            }),
+          ),
+        };
+      },
+    );
+  }
   weeklyDigests(userId: string, workspaceId: string) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => ({
       items: await tx.weeklyIntelligenceDigest.findMany({
@@ -2837,11 +3094,22 @@ export class IntelligenceService {
           orderBy: { createdAt: "desc" },
         }),
       ]);
+    const linked = await tx.task.findMany({
+      where: {
+        workspaceId,
+        deletedAt: null,
+        source: { in: mitigations.map((m) => "rm:" + m.id) },
+      },
+      select: { id: true, status: true, source: true },
+    });
     return {
       ...mapRisk(risk),
       signals,
       assessments,
-      mitigations,
+      mitigations: mitigations.map((m) => ({
+        ...m,
+        task: linked.find((t) => t.source === "rm:" + m.id) ?? null,
+      })),
       updates,
       contingencyPlans: plans.map(mapContingencyPlan),
     };

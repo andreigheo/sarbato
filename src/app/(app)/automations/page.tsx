@@ -1,372 +1,422 @@
 "use client";
-
-import * as React from "react";
-import { Pause, Play, Plus, TestTube2, Workflow } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Plus, Workflow } from "lucide-react";
 import {
   Badge,
   Button,
   EmptyState,
-  Field,
-  Input,
-  Modal,
   PageHeader,
-  Select,
-  Textarea,
   useToast,
+  ConfirmDialog,
 } from "@/components/ui";
 import {
   apiErrorMessage,
-  type AutomationRuleResource,
-  type OperationResource,
-  weddingOsApi,
+  type AutomationRuleResource as Rule,
+  type OperationResource as Row,
+  weddingOsApi as api,
 } from "@/lib/api/client";
 import { useWorkspace } from "@/lib/api/workspace-context";
+import {
+  AutomationEditor,
+  actions,
+  fields,
+  ops,
+  triggers,
+} from "@/components/automation-editor";
 
-const initialForm = {
-  name: "",
-  description: "",
-  triggerType: "TASK_OVERDUE",
-  actionType: "CREATE_NOTIFICATION",
+const states: Record<string, string> = {
+  active: "Activă",
+  paused: "În pauză",
+  draft: "Ciornă",
+  archived: "Arhivată",
+  WAITING_APPROVAL: "Așteaptă aprobarea",
+  COMPLETED: "Finalizată",
+  CANCELLED: "Respinsă",
+  QUEUED: "În coadă",
+  RUNNING: "În lucru",
+  FAILED: "Eșuată",
 };
-
+type Decision = "approve" | "reject" | "retry";
 export default function AutomationsPage() {
   const { currentWorkspace, demoMode, bootstrap } = useWorkspace();
   const { toast } = useToast();
-  const [rules, setRules] = React.useState<AutomationRuleResource[]>([]);
-  const [executions, setExecutions] = React.useState<Record<string, OperationResource[]>>({});
-  const [open, setOpen] = React.useState(false);
-  const [busyId, setBusyId] = React.useState<string | null>(null);
-  const [form, setForm] = React.useState(initialForm);
-  const capabilities = bootstrap?.membership.capabilities ?? [];
-  const canWrite = capabilities.includes("automation.write");
-  const canExecute = capabilities.includes("automation.execute");
-
-  const load = React.useCallback(async () => {
-    if (!currentWorkspace || demoMode) return;
+  const id = currentWorkspace?.id;
+  const caps = bootstrap?.membership.capabilities ?? [];
+  const history = caps.includes("automation.view_executions");
+  const execute = caps.includes("automation.execute");
+  const edit = caps.includes("automation.write") && !demoMode;
+  const [rules, setRules] = useState<Rule[]>([]),
+    [runs, setRuns] = useState<Record<string, Row[]>>({}),
+    [open, setOpen] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [loaded, setLoaded] = useState(""),
+    [confirm, setConfirm] = useState<{
+      rule: Rule;
+      row?: Row;
+      decision?: Decision;
+    } | null>(null);
+  const load = useCallback(async () => {
+    if (!id || demoMode) return;
     try {
-      const nextRules = (await weddingOsApi.automationRules(currentWorkspace.id)).items;
-      setRules(nextRules);
-      const history = await Promise.all(
-        nextRules.map(async (rule) => [
-          rule.id,
-          (await weddingOsApi.automationExecutions(currentWorkspace.id, rule.id)).items,
-        ] as const),
-      );
-      setExecutions(Object.fromEntries(history));
-    } catch (error) {
-      toast({
-        title: "Automatizările nu au putut fi încărcate",
-        description: apiErrorMessage(error),
-        variant: "error",
-      });
+      const list = (await api.automationRules(id)).items;
+      const entries = history
+        ? await Promise.all(
+            list.map(
+              async (r) =>
+                [
+                  r.id,
+                  (await api.automationExecutions(id, r.id)).items,
+                ] as const,
+            ),
+          )
+        : [];
+      setRules(list);
+      setRuns(Object.fromEntries(entries));
+      setLoaded(id);
+      setError("");
+    } catch (e) {
+      setError(apiErrorMessage(e));
     }
-  }, [currentWorkspace, demoMode, toast]);
-  React.useEffect(() => {
-    const timeout = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timeout);
+  }, [id, demoMode, history]);
+  useEffect(() => {
+    const timer = setTimeout(() => void load(), 0);
+    window.addEventListener("focus", load);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", load);
+    };
   }, [load]);
-
-  const create = async () => {
-    if (!currentWorkspace || !form.name.trim()) return;
-    setBusyId("new");
+  async function perform(
+    rule: Rule,
+    command: "activate" | "pause" | "DRY_RUN" | "EXECUTE" | Decision,
+    row?: Row,
+  ) {
+    if (!id || busy || demoMode) return;
+    setBusy(true);
     try {
-      await weddingOsApi.createAutomationRule(currentWorkspace.id, {
-        name: form.name,
-        description: form.description || undefined,
-        triggerType: form.triggerType,
-        triggerConfiguration: {},
-        conditions: [],
-        actions: [
-          {
-            type: form.actionType,
-            configuration: { title: form.name },
-            position: 0,
-          },
-        ],
-        requiresApproval: form.actionType !== "CREATE_NOTIFICATION",
-      });
-      setForm(initialForm);
-      setOpen(false);
-      await load();
-      toast({ title: "Regula a fost creată ca draft", variant: "success" });
-    } catch (error) {
-      toast({
-        title: "Regula nu a fost salvată",
-        description: apiErrorMessage(error),
-        variant: "error",
-      });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const setStatus = async (
-    rule: AutomationRuleResource,
-    status: "ACTIVE" | "PAUSED",
-  ) => {
-    if (!currentWorkspace) return;
-    setBusyId(rule.id);
-    try {
-      await weddingOsApi.updateAutomationRule(
-        currentWorkspace.id,
-        rule.id,
-        rule.version,
-        { status },
-      );
-      await load();
-      toast({
-        title:
-          status === "ACTIVE"
-            ? "Automatizarea este activă"
-            : "Automatizarea este pusă pe pauză",
-        variant: "success",
-      });
-    } catch (error) {
-      toast({
-        title: "Statusul nu a fost actualizat",
-        description: apiErrorMessage(error),
-        variant: "error",
-      });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const execute = async (
-    rule: AutomationRuleResource,
-    mode: "DRY_RUN" | "EXECUTE",
-  ) => {
-    if (!currentWorkspace) return;
-    setBusyId(rule.id);
-    try {
-      const result = await weddingOsApi.executeAutomationRule(
-        currentWorkspace.id,
-        rule.id,
-        rule.version,
-        mode,
-      );
-      let completed: Awaited<ReturnType<typeof weddingOsApi.job>> | null = null;
-      for (let attempt = 0; attempt < 120; attempt += 1) {
-        const job = await weddingOsApi.job(result.job.id);
-        if (job.status === "completed") {
-          completed = job;
-          break;
-        }
-        if (["failed", "dead_letter", "cancelled"].includes(job.status))
-          throw new Error(job.error?.message ?? "Execuția a eșuat.");
-        await new Promise((resolve) => window.setTimeout(resolve, 750));
+      let message = "Regula a fost actualizată";
+      if (command === "activate" || command === "pause")
+        await api.changeAutomation(id, rule, command);
+      else {
+        const response =
+          command === "DRY_RUN" || command === "EXECUTE"
+            ? await api.executeAutomationRule(
+                id,
+                rule.id,
+                rule.version,
+                command,
+              )
+            : await api.resolveAutomation(id, row!, command);
+        message =
+          command === "reject"
+            ? "Execuție respinsă"
+            : response.job
+              ? "Execuție în coadă"
+              : "Verifică istoricul execuției";
+        if (response.job) {
+          for (let attempt = 0; attempt < 40; attempt++) {
+            const job = await api.job(response.job.id);
+            if (job.status === "completed") {
+              message =
+                command === "DRY_RUN"
+                  ? "Simulare finalizată fără efecte"
+                  : "Execuție finalizată";
+              break;
+            }
+            if (["failed", "dead_letter", "cancelled"].includes(job.status))
+              throw new Error(job.error?.message || "Execuția a eșuat.");
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          }
+        } else if (command === "EXECUTE")
+          message = "Cererea așteaptă aprobarea";
       }
-      await load();
+      toast({ title: message, variant: "success" });
+    } catch (e) {
       toast({
-        title:
-          mode === "DRY_RUN"
-            ? "Dry-run finalizat"
-            : "Automatizarea a fost executată",
-        description:
-          mode === "DRY_RUN"
-            ? "Zero efecte reale; poți verifica preview-ul în istoricul jobului."
-            : `${completed ? "Efectele au fost confirmate de worker." : "Verifică statusul jobului."}`,
-        variant: "success",
-      });
-    } catch (error) {
-      toast({
-        title: "Execuția nu a fost finalizată",
-        description: apiErrorMessage(error),
+        title: "Comanda nu a fost finalizată",
+        description: apiErrorMessage(e),
         variant: "error",
       });
     } finally {
-      setBusyId(null);
+      await load();
+      setConfirm(null);
+      setBusy(false);
     }
-  };
-
+  }
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <PageHeader
         title="Automatizări"
-        description="Reguli controlate, cu trigger și acțiuni dintr-un catalog închis."
+        description="Simulează acțiunile înainte de activare. Simularea arată pașii configurați fără a modifica datele."
         actions={
-          <Button size="sm" disabled={demoMode || !canWrite} onClick={() => setOpen(true)}>
-            <Plus className="size-4" /> Regulă
-          </Button>
-        }
-      />
-      <div className="rounded-xl border border-info/30 bg-info-soft p-4 text-sm text-info">
-        Dry-run-ul nu produce efecte. Execuția reală este disponibilă numai
-        pentru reguli active și fiecare pas este deduplicat și auditat.
-      </div>
-      {!rules.length ? (
-        <EmptyState
-          icon={Workflow}
-          title="Nu există automatizări"
-          description="Creează o regulă din acțiunile permise și testeaz-o fără efecte înainte de activare."
-          action={canWrite && !demoMode ? {
-            label: "Creează prima regulă",
-            onClick: () => setOpen(true),
-          } : undefined}
-        />
-      ) : (
-        <div className="space-y-3">
-          {rules.map((rule) => (
-            <section
-              key={rule.id}
-              className="rounded-xl border border-line bg-surface p-5"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-semibold text-ink">{rule.name}</h2>
-                    <Badge
-                      variant={
-                        rule.status === "active"
-                          ? "success"
-                          : rule.status === "paused"
-                            ? "warning"
-                            : "neutral"
-                      }
-                      dot
-                    >
-                      {rule.status}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {rule.description || "Fără descriere."}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2 text-xs text-faint">
-                    <span>Trigger: {rule.triggerType}</span>
-                    <span>•</span>
-                    <span>DSL: {rule.dslVersion}</span>
-                    <span>•</span>
-                    <span>
-                      {rule.requiresApproval
-                        ? "aprobare necesară"
-                        : "risc redus"}
-                    </span>
-                  </div>
-                  {executions[rule.id]?.[0] ? <div className="mt-3 rounded-lg bg-subtle px-3 py-2 text-xs text-muted"><span className="font-medium text-ink">Ultima execuție:</span> {String(executions[rule.id]![0]!.mode).replaceAll("_", " ")} · {String(executions[rule.id]![0]!.status).replaceAll("_", " ")} · {executions[rule.id]![0]!.createdAt ? new Date(String(executions[rule.id]![0]!.createdAt)).toLocaleString("ro-RO") : "dată indisponibilă"}</div> : <p className="mt-3 text-xs text-muted">Regula nu a fost executată încă.</p>}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busyId === rule.id || !canExecute}
-                    onClick={() => void execute(rule, "DRY_RUN")}
-                  >
-                    <TestTube2 className="size-4" /> Dry-run
-                  </Button>
-                  {rule.status === "active" ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busyId === rule.id || !canWrite}
-                      onClick={() => void setStatus(rule, "PAUSED")}
-                    >
-                      <Pause className="size-4" /> Pauză
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busyId === rule.id || !canWrite}
-                      onClick={() => void setStatus(rule, "ACTIVE")}
-                    >
-                      <Play className="size-4" /> Activează
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    disabled={busyId === rule.id || rule.status !== "active" || !canExecute}
-                    onClick={() => void execute(rule, "EXECUTE")}
-                  >
-                    <Workflow className="size-4" /> Execută
-                  </Button>
-                </div>
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Automatizare nouă"
-        size="lg"
-        footer={
           <>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              Renunță
-            </Button>
             <Button
-              disabled={!form.name.trim() || busyId === "new"}
-              onClick={() => void create()}
+              variant="outline"
+              disabled={busy || demoMode}
+              onClick={() => void load()}
             >
-              {busyId === "new" ? "Se salvează…" : "Creează draft"}
+              Actualizează
+            </Button>
+            <Button disabled={!edit} onClick={() => setOpen(true)}>
+              <Plus className="size-4" />
+              Regulă nouă
             </Button>
           </>
         }
-      >
-        <div className="space-y-4">
-          <Field label="Nume" required>
-            <Input
-              value={form.name}
-              onChange={(event) =>
-                setForm((current) => ({ ...current, name: event.target.value }))
-              }
-              placeholder="ex. Atenționare pentru task urgent întârziat"
-            />
-          </Field>
-          <Field label="Descriere">
-            <Textarea
-              value={form.description}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  description: event.target.value,
-                }))
-              }
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Trigger">
-              <Select
-                value={form.triggerType}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    triggerType: event.target.value,
-                  }))
-                }
-              >
-                <option value="TASK_OVERDUE">Task întârziat</option>
-                <option value="RISK_LEVEL_CHANGED">Nivel risc schimbat</option>
-                <option value="MILESTONE_APPROACHING">
-                  Milestone apropiat
-                </option>
-                <option value="MANUAL">Manual</option>
-              </Select>
-            </Field>
-            <Field label="Acțiune">
-              <Select
-                value={form.actionType}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    actionType: event.target.value,
-                  }))
-                }
-              >
-                <option value="CREATE_NOTIFICATION">Creează notificare</option>
-                <option value="CREATE_TASK">Creează task</option>
-                <option value="CREATE_RISK">Creează risc</option>
-                <option value="CREATE_CALENDAR_EVENT">Creează eveniment</option>
-              </Select>
-            </Field>
-          </div>
-          <p className="text-xs text-faint">
-            Regula se salvează ca draft. Activeaz-o explicit numai după un
-            dry-run.
-          </p>
-        </div>
-      </Modal>
+      />
+      {error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
+      {demoMode ? (
+        <p>Conectează-te pentru a crea și testa reguli.</p>
+      ) : loaded !== id ? (
+        !error && <p>Se încarcă regulile…</p>
+      ) : !rules.length ? (
+        <EmptyState
+          icon={Workflow}
+          title="Nu există automatizări"
+          description="Creează prima regulă și verifică pașii în simulare."
+        />
+      ) : (
+        rules.map((rule) => {
+          const rows = runs[rule.id] ?? [];
+          const active = rule.status === "active";
+          const manual =
+            rule.triggerType === "MANUAL" && !rule.conditions?.length;
+          return (
+            <section
+              key={rule.id}
+              data-result-id={rule.id}
+              className="space-y-4 rounded-xl border border-line bg-surface p-5 text-sm"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="break-words text-lg font-semibold">
+                  {rule.name}
+                </h2>
+                <Badge variant={active ? "success" : "neutral"}>
+                  {states[rule.status ?? ""]}
+                </Badge>
+              </div>
+              {rule.description && <p>{rule.description}</p>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg bg-subtle p-3">
+                  <strong>
+                    {triggers[rule.triggerType] ?? rule.triggerType}
+                  </strong>
+                  {rule.conditions?.map((c) => (
+                    <p key={c.id} className="break-words">
+                      {fields[String(c.field)]} {ops[String(c.operator)]}{" "}
+                      {String(c.value)}
+                    </p>
+                  ))}
+                  <p className="mt-2 text-muted">
+                    {rule.requiresApproval
+                      ? "Fiecare execuție necesită un membru cu drept de aprobare."
+                      : "Notificări automate fără aprobare."}
+                  </p>
+                </div>
+                <ol className="list-inside list-decimal space-y-1 p-2">
+                  {rule.actions?.map((a) => (
+                    <li className="break-words" key={a.id}>
+                      {actions[String(a.actionType)] ?? String(a.actionType)} ·{" "}
+                      {String(
+                        (a.configuration as { title?: string }).title ||
+                          rule.name,
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              {rule.status !== "archived" && (
+                <div className="flex flex-wrap gap-2">
+                  {execute && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void perform(rule, "DRY_RUN")}
+                    >
+                      Simulează
+                    </Button>
+                  )}
+                  {caps.includes(
+                    active ? "automation.pause" : "automation.activate",
+                  ) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        void perform(rule, active ? "pause" : "activate")
+                      }
+                    >
+                      {active ? "Pauză" : "Activează"}
+                    </Button>
+                  )}
+                  {active && manual && execute && (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setConfirm({ rule })}
+                    >
+                      {rule.requiresApproval ? "Solicită aprobarea" : "Execută"}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {history && (
+                <div className="space-y-2 border-t border-line pt-3">
+                  <p className="font-medium">
+                    {rows.length
+                      ? "Ultima execuție: " +
+                        (states[rows[0]?.status ?? ""] ?? rows[0]?.status)
+                      : "Fără execuții"}
+                  </p>
+                  {rows.length > 0 && (
+                    <div className="max-h-72 overflow-auto">
+                      {rows.map((row) => {
+                        const sim = row.mode === "DRY_RUN",
+                          result = row.result as {
+                            wouldExecute?: Array<{
+                              configuration: { title?: string };
+                            }>;
+                            completedSteps?: number;
+                          } | null;
+                        return (
+                          <div
+                            key={row.id}
+                            className="my-1 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-subtle p-3"
+                          >
+                            <div>
+                              <p>
+                                {sim ? "Simulare" : "Execuție"} ·{" "}
+                                {states[row.status ?? ""] ?? row.status} ·{" "}
+                                {new Date(String(row.createdAt)).toLocaleString(
+                                  "ro-RO",
+                                )}
+                              </p>
+                              {typeof row.reviewer === "string" && (
+                                <p>Decizie · {row.reviewer}</p>
+                              )}{" "}
+                              {sim && result?.wouldExecute && (
+                                <p className="text-muted">
+                                  0 efecte reale ·{" "}
+                                  {result.wouldExecute
+                                    .map(
+                                      (a) => a.configuration.title || rule.name,
+                                    )
+                                    .join(" → ")}
+                                </p>
+                              )}
+                              {!sim && !!result?.completedSteps && (
+                                <p>Pași finalizați · {result.completedSteps}</p>
+                              )}
+                            </div>
+                            {row.status === "WAITING_APPROVAL" &&
+                              caps.includes("automation.approve") && (
+                                <div className="flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      setConfirm({
+                                        rule,
+                                        row,
+                                        decision: "reject",
+                                      })
+                                    }
+                                  >
+                                    Respinge
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    disabled={!active || busy}
+                                    onClick={() =>
+                                      setConfirm({
+                                        rule,
+                                        row,
+                                        decision: "approve",
+                                      })
+                                    }
+                                  >
+                                    Aprobă
+                                  </Button>
+                                </div>
+                              )}
+                            {row.status === "FAILED" &&
+                              !sim &&
+                              active &&
+                              execute && (
+                                <Button
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    setConfirm({ rule, row, decision: "retry" })
+                                  }
+                                >
+                                  Reîncearcă
+                                </Button>
+                              )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })
+      )}
+      {open && id && edit && (
+        <AutomationEditor
+          key={id}
+          workspaceId={id}
+          close={() => setOpen(false)}
+          saved={load}
+        />
+      )}
+      {confirm && (
+        <ConfirmDialog
+          open
+          title={
+            confirm.decision === "reject"
+              ? "Respingi execuția?"
+              : confirm.decision === "retry"
+                ? "Reiei execuția eșuată?"
+                : confirm.decision === "approve"
+                  ? "Aprobi execuția?"
+                  : confirm.rule.requiresApproval
+                    ? "Trimiți spre aprobare?"
+                    : "Execuți regula?"
+          }
+          description={
+            confirm.rule.name +
+            " · " +
+            confirm.rule.actions
+              ?.map((a) =>
+                String(
+                  (a.configuration as { title?: string }).title || a.actionType,
+                ),
+              )
+              .join(" → ")
+          }
+          loading={busy}
+          confirmLabel="Confirmă"
+          onClose={() => setConfirm(null)}
+          onConfirm={() =>
+            void perform(
+              confirm.rule,
+              confirm.decision ?? "EXECUTE",
+              confirm.row,
+            )
+          }
+        />
+      )}
     </div>
   );
 }

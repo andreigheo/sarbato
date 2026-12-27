@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { collectPages } from "@/lib/api/collect-pages";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Plus, ShieldCheck } from "lucide-react";
@@ -11,6 +12,7 @@ import {
   Field,
   Input,
   Modal,
+  Select,
   PageHeader,
   Textarea,
   useToast,
@@ -24,7 +26,10 @@ import { useWorkspace } from "@/lib/api/workspace-context";
 
 export default function ContingencyPlansPage() {
   const searchParams = useSearchParams();
-  const { currentWorkspace, demoMode } = useWorkspace();
+  const { currentWorkspace, demoMode, bootstrap } = useWorkspace();
+  const [risks, setRisks] = React.useState<{ id: string; title: string }[]>([]);
+  const [riskId, setRiskId] = React.useState(searchParams.get("riskId") ?? "");
+  const readRisk = bootstrap?.membership.capabilities.includes("risk.read");
   const { toast } = useToast();
   const [plans, setPlans] = React.useState<ContingencyPlanResource[]>([]);
   const [open, setOpen] = React.useState(false);
@@ -36,6 +41,12 @@ export default function ContingencyPlansPage() {
   const load = React.useCallback(async () => {
     if (!currentWorkspace || demoMode) return;
     try {
+      if (readRisk)
+        setRisks(
+          await collectPages((cursor) =>
+            weddingOsApi.risks(currentWorkspace.id, { cursor }),
+          ),
+        );
       setPlans(
         (await weddingOsApi.contingencyPlans(currentWorkspace.id)).items,
       );
@@ -46,7 +57,7 @@ export default function ContingencyPlansPage() {
         variant: "error",
       });
     }
-  }, [currentWorkspace, demoMode, toast]);
+  }, [currentWorkspace, demoMode, toast, readRisk]);
 
   React.useEffect(() => {
     const timeout = window.setTimeout(() => void load(), 0);
@@ -63,7 +74,7 @@ export default function ContingencyPlansPage() {
     setBusy(true);
     try {
       await weddingOsApi.createContingencyPlan(currentWorkspace.id, {
-        riskId: searchParams.get("riskId") || undefined,
+        riskId: riskId || undefined,
         title,
         summary: summary || undefined,
         triggers: [{ type: "MANUAL", configuration: {} }],
@@ -73,6 +84,7 @@ export default function ContingencyPlansPage() {
       setTitle("");
       setSummary("");
       setAction("");
+      setRiskId("");
       await load();
       toast({ title: "Planul B a fost creat", variant: "success" });
     } catch (error) {
@@ -129,6 +141,23 @@ export default function ContingencyPlansPage() {
                   {plan.status}
                 </Badge>
               </div>
+              <p className="mt-3 text-sm">
+                Risc ·{" "}
+                {plan.riskId
+                  ? (risks.find((r) => r.id === plan.riskId)?.title ??
+                    "Risc asociat")
+                  : "Plan independent"}
+              </p>
+              <p className="text-sm text-muted">
+                {plan.lastSimulation
+                  ? "Ultima simulare · " +
+                    new Date(plan.lastSimulation.createdAt).toLocaleString(
+                      "ro-RO",
+                    ) +
+                    " · " +
+                    plan.lastSimulation.status
+                  : "Fără simulări"}
+              </p>
               <p className="mt-4 text-xs text-faint">
                 Versiunea {plan.version} · actualizat{" "}
                 {new Date(plan.updatedAt).toLocaleString("ro-RO")}
@@ -157,6 +186,21 @@ export default function ContingencyPlansPage() {
         }
       >
         <div className="space-y-4">
+          {readRisk && (
+            <Field label="Risc acoperit">
+              <Select
+                value={riskId}
+                onChange={(e) => setRiskId(e.target.value)}
+              >
+                <option value="">Plan independent</option>
+                {risks.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Field label="Titlu" required>
             <Input
               value={title}

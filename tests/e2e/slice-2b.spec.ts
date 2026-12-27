@@ -75,6 +75,9 @@ test.afterAll(async () => {
 });
 
 test("E2E 1 — Generate and apply plan", async ({ page }) => {
+  const kept = await createTask(main.api, workspaceId, {
+    title: "Sarcină existentă de păstrat",
+  });
   await authorizePage(page, main);
   await page.goto("/plan");
   await expect(
@@ -82,6 +85,11 @@ test("E2E 1 — Generate and apply plan", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "Verifică propunerea" }).click();
   await expect(page.getByText("Ce include propunerea")).toBeVisible();
+  const review = page.getByRole("dialog");
+  await expect(review.getByText("Sursa propunerii")).toBeVisible();
+  await expect(review.getByText("Ce se schimbă la aplicare")).toBeVisible();
+  await review.getByText(/Sarcini păstrate/).click();
+  await expect(review.getByText(kept.title, { exact: true })).toBeVisible();
   await expect(
     page.getByText(/Fallback determinist|Determinist/).first(),
   ).toBeVisible();
@@ -101,6 +109,11 @@ test("E2E 1 — Generate and apply plan", async ({ page }) => {
     .toBe("applied");
   const tasks = await taskList(main.api, workspaceId);
   expect(tasks.length).toBeGreaterThan(20);
+  expect(tasks.find((t) => t.id === kept.id)).toMatchObject({
+    title: kept.title,
+    version: kept.version,
+    status: kept.status,
+  });
   const timeline = await apiData<{ phases: unknown[] }>(
     await main.api.get(`/api/v1/workspaces/${workspaceId}/timeline`),
   );
@@ -236,8 +249,13 @@ test("E2E 4 — Board transition", async ({ page }) => {
     .first();
   await card.focus();
   await card.press("Space");
-  await card.press("ArrowRight");
-  await card.press("Space");
+  // dnd-kit attaches keyboard listeners asynchronously and measures the targets.
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  const announcement = page.locator('[id^="DndLiveRegion-"]');
+  await expect(announcement).toContainText("over droppable area");
+  await page.keyboard.press("ArrowRight");
+  await expect(announcement).toContainText("over droppable area in-progress");
+  await page.keyboard.press("Space");
   await expect
     .poll(async () => (await getTask(main.api, workspaceId, task.id)).status)
     .toBe("in_progress");
@@ -866,6 +884,7 @@ async function createTask(
   targetWorkspaceId: string,
   input: {
     title: string;
+    category?: string;
     dueAt?: string;
     priority?: "low" | "medium" | "high" | "urgent";
     reminder?: { scheduledAt: string; channel: "in_app" | "email" };
@@ -878,7 +897,7 @@ async function createTask(
       }),
       data: {
         title: input.title,
-        category: "planning",
+        category: input.category ?? "planning",
         priority: input.priority ?? "medium",
         dueAt: input.dueAt ?? null,
         position: 0,
@@ -1019,3 +1038,134 @@ function futureIso(days: number) {
 function uniqueEmail(label: string): string {
   return `${label}-${Date.now()}-${Math.random().toString(16).slice(2)}@example.test`;
 }
+
+test("Dashboard — second-page tasks, global selection and exact CSV", async ({
+  page,
+}) => {
+  const account = await createVerifiedAccount("dashboard-pages");
+  const { workspaceId: id } = await createReadyWorkspace(
+    account.api,
+    "Plan extins",
+  );
+  const root = "/api/v1/workspaces/" + id;
+  const title = "ListaExtinsa051";
+  for (let n = 1; n <= 51; n++) {
+    await createTask(account.api, id, {
+      title: "ListaExtinsa" + String(n).padStart(3, "0"),
+      category: "post_wedding",
+      dueAt: futureIso(n),
+    });
+  }
+  const first = await apiData<{ items: TaskResource[]; nextCursor: string }>(
+    await account.api.get(root + "/tasks?sort=due_at"),
+  );
+  expect(first.items).toHaveLength(50);
+  const second = await apiData<{ items: TaskResource[] }>(
+    await account.api.get(
+      root + "/tasks?sort=due_at&cursor=" + first.nextCursor,
+    ),
+  );
+  const last = second.items[0]!;
+  expect(last.title).toBe(title);
+  await authorizePage(page, account);
+  await page.goto("/plan");
+  await page.getByPlaceholder("Caută sarcini…").fill(title);
+  await expect(
+    page.getByText(title, { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Paleta de comenzi" });
+  await palette.getByRole("textbox").fill(title);
+  await palette
+    .getByRole("button", { name: new RegExp(title) })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(last.id));
+  await expect(
+    page.getByRole("heading", { name: title, exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Finalizează sarcina", exact: true })
+    .click();
+  await expect
+    .poll(
+      async () =>
+        (
+          await apiData<TaskResource>(
+            await account.api.get(root + "/tasks/" + last.id),
+          )
+        ).status,
+    )
+    .toBe("completed");
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Redeschide sarcina", exact: true }),
+  ).toBeVisible();
+  await page.goto("/post-event");
+  await expect(page.getByText("1 din 51 pași finalizați")).toBeVisible();
+  await page
+    .getByText(title, { exact: true })
+    .locator("..")
+    .locator("..")
+    .getByRole("button", { name: "Redeschide" })
+    .click();
+  await expect(page.getByText("0 din 51 pași finalizați")).toBeVisible();
+  // The oldest entries must still be filterable and exportable beyond cursor 100.
+  for (let n = 0; n < 50; n++)
+    await createTask(account.api, id, { title: "Înregistrare recentă " + n });
+  await expect
+    .poll(
+      async () => {
+        const pageOne = await apiData<{ nextCursor: string | null }>(
+          await account.api.get(root + "/activity?limit=100"),
+        );
+        if (!pageOne.nextCursor) return 0;
+        return (
+          await apiData<{ items: unknown[] }>(
+            await account.api.get(
+              root + "/activity?cursor=" + pageOne.nextCursor,
+            ),
+          )
+        ).items.length;
+      },
+      { timeout: 30000 },
+    )
+    .toBeGreaterThanOrEqual(6);
+  await page.goto("/activity");
+  await page.getByRole("button", { name: "Arată mai multe" }).click();
+  await expect(
+    page.getByRole("button", { name: "Arată mai multe" }),
+  ).toHaveCount(0);
+  const moduleSelect = page.getByLabel("Filtrează după modul");
+  await expect(moduleSelect).toContainText("Sistem");
+  await moduleSelect.selectOption("Sistem");
+  await expect(page.getByText("3 din 3 modificări")).toBeVisible();
+  const csv = async () => {
+    const pending = page.waitForEvent("download", { timeout: 20000 });
+    await page.getByRole("button", { name: "Exportă CSV" }).click();
+    const file = await pending;
+    const stream = await file.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    return Buffer.concat(chunks).toString("utf8").trim().split("\n");
+  };
+  const system = await csv();
+  expect(system).toHaveLength(4);
+  expect(system.join(" ")).toContain(',"workspace",');
+  expect(system.join(" ")).toContain(',"onboarding",');
+  await moduleSelect.selectOption("Plan");
+  await page.getByLabel("Filtrează după persoană").selectOption({ index: 1 });
+  await page.getByPlaceholder("Caută în activitate…").fill("ListaExtinsa001");
+  await expect(page.getByText("1 din 1 modificare")).toBeVisible();
+  const lines = await csv();
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toContain("ListaExtinsa001");
+  await page.getByText(/Task creat: ListaExtinsa001/).click();
+  await expect(
+    page.getByRole("heading", {
+      name: "ListaExtinsa001",
+      level: 2,
+      exact: true,
+    }),
+  ).toBeVisible();
+});

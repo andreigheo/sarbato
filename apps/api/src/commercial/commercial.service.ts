@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import type { ApiEnvironment } from "@weddingos/config";
 import {
+  vendorCategories,
   capabilityKeySchema,
   calculateBudgetSummary,
   calculateOfferTotals,
@@ -891,6 +892,34 @@ export class CommercialService {
     });
   }
 
+  private async checkServiceLimit(tx: Transaction, organizationId: string) {
+    const entitlement = await this.ensureVendorEntitlementSnapshot(
+      tx,
+      organizationId,
+    );
+    const limit = Number(
+      readEntitlement(entitlement.entitlements, "MAX_ACTIVE_SERVICES"),
+    );
+    if (Number.isInteger(limit)) {
+      const active = await tx.vendorService.count({
+        where: {
+          vendorOrganizationId: organizationId,
+          active: true,
+          deletedAt: null,
+        },
+      });
+      if (active >= limit)
+        problem(
+          "USAGE_LIMIT_REACHED",
+          HttpStatus.PAYMENT_REQUIRED,
+          "Ai atins limita de servicii active a planului curent",
+          undefined,
+          undefined,
+          { requiredCapability: "vendor.services.write" },
+        );
+    }
+  }
+
   async createVendorService(
     userId: string,
     organizationId: string,
@@ -899,6 +928,7 @@ export class CommercialService {
     correlationId: string,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const replay = await this.replay(
         tx,
         userId,
@@ -907,31 +937,7 @@ export class CommercialService {
         input,
       );
       if (replay) return replay;
-      const entitlement = await this.ensureVendorEntitlementSnapshot(
-        tx,
-        organizationId,
-      );
-      const limit = Number(
-        readEntitlement(entitlement.entitlements, "MAX_ACTIVE_SERVICES"),
-      );
-      if (Boolean(input.active) && Number.isInteger(limit)) {
-        const active = await tx.vendorService.count({
-          where: {
-            vendorOrganizationId: organizationId,
-            active: true,
-            deletedAt: null,
-          },
-        });
-        if (active >= limit)
-          problem(
-            "USAGE_LIMIT_REACHED",
-            HttpStatus.PAYMENT_REQUIRED,
-            "Ai atins limita de servicii active a planului curent",
-            undefined,
-            undefined,
-            { requiredCapability: "vendor.services.write" },
-          );
-      }
+      if (input.active) await this.checkServiceLimit(tx, organizationId);
       const service = await tx.vendorService.create({
         data: {
           vendorOrganizationId: organizationId,
@@ -980,6 +986,7 @@ export class CommercialService {
     input: JsonObject,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const current = await tx.vendorService.findFirst({
         where: {
           id: serviceId,
@@ -989,6 +996,8 @@ export class CommercialService {
       });
       if (!current) notFound("Serviciul nu există.");
       assertVersion(current.version, version);
+      if (input.active && !current.active)
+        await this.checkServiceLimit(tx, organizationId);
       const row = await tx.vendorService.update({
         where: { id: current.id },
         data: {
@@ -1036,6 +1045,7 @@ export class CommercialService {
     version: number,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const current = await tx.vendorService.findFirst({
         where: {
           id: serviceId,
@@ -1045,6 +1055,20 @@ export class CommercialService {
       });
       if (!current) notFound("Serviciul nu există.");
       assertVersion(current.version, version);
+      if (
+        await tx.vendorPackage.count({
+          where: {
+            serviceId,
+            vendorOrganizationId: organizationId,
+            deletedAt: null,
+          },
+        })
+      )
+        problem(
+          "VALIDATION_FAILED",
+          HttpStatus.CONFLICT,
+          "Șterge mai întâi pachetele asociate serviciului.",
+        );
       const row = await tx.vendorService.update({
         where: { id: current.id },
         data: {
@@ -1065,6 +1089,7 @@ export class CommercialService {
     input: JsonObject,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const service = await tx.vendorService.findFirst({
         where: {
           id: serviceId,
@@ -1120,6 +1145,7 @@ export class CommercialService {
     input: JsonObject,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const current = await tx.vendorPackage.findFirst({
         where: {
           id: packageId,
@@ -1144,6 +1170,7 @@ export class CommercialService {
     version: number,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const current = await tx.vendorPackage.findFirst({
         where: {
           id: packageId,
@@ -1174,6 +1201,41 @@ export class CommercialService {
     }));
   }
 
+  private async checkManualInterval(
+    tx: Transaction,
+    vendorOrganizationId: string,
+    input: JsonObject,
+    start: Date,
+    end: Date,
+  ) {
+    if (
+      !(end > start) ||
+      input.status === "BOOKED" ||
+      input.source === "BOOKING"
+    )
+      problem(
+        "VALIDATION_FAILED",
+        HttpStatus.BAD_REQUEST,
+        "Interval invalid sau rezervat automat.",
+      );
+    if (
+      await tx.vendorAvailabilityBlock.findFirst({
+        where: {
+          vendorOrganizationId,
+          deletedAt: null,
+          bookingId: { not: null },
+          startAt: { lt: end },
+          endAt: { gt: start },
+        },
+      })
+    )
+      problem(
+        "VALIDATION_FAILED",
+        HttpStatus.CONFLICT,
+        "Intervalul se suprapune unei rezervări.",
+      );
+  }
+
   async createAvailability(
     userId: string,
     organizationId: string,
@@ -1181,6 +1243,7 @@ export class CommercialService {
     input: JsonObject,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const replay = await this.replay(
         tx,
         userId,
@@ -1189,6 +1252,13 @@ export class CommercialService {
         input,
       );
       if (replay) return replay;
+      await this.checkManualInterval(
+        tx,
+        organizationId,
+        input,
+        date(input.startAt),
+        date(input.endAt),
+      );
       const row = await tx.vendorAvailabilityBlock.create({
         data: {
           vendorOrganizationId: organizationId,
@@ -1224,6 +1294,7 @@ export class CommercialService {
     input: JsonObject,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const current = await tx.vendorAvailabilityBlock.findFirst({
         where: {
           id: blockId,
@@ -1233,6 +1304,23 @@ export class CommercialService {
       });
       if (!current) notFound("Intervalul de disponibilitate nu există.");
       assertVersion(current.version, version);
+      if (
+        current.bookingId ||
+        current.source === "BOOKING" ||
+        current.status === "BOOKED"
+      )
+        problem(
+          "VALIDATION_FAILED",
+          HttpStatus.CONFLICT,
+          "Intervalul este gestionat prin rezervare.",
+        );
+      await this.checkManualInterval(
+        tx,
+        organizationId,
+        input,
+        input.startAt === undefined ? current.startAt : date(input.startAt),
+        input.endAt === undefined ? current.endAt : date(input.endAt),
+      );
       const row = await tx.vendorAvailabilityBlock.update({
         where: { id: current.id },
         data: {
@@ -1265,6 +1353,7 @@ export class CommercialService {
     version: number,
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${organizationId}))`;
       const current = await tx.vendorAvailabilityBlock.findFirst({
         where: {
           id: blockId,
@@ -1274,7 +1363,11 @@ export class CommercialService {
       });
       if (!current) notFound("Intervalul de disponibilitate nu există.");
       assertVersion(current.version, version);
-      if (current.source === "BOOKING")
+      if (
+        current.bookingId ||
+        current.source === "BOOKING" ||
+        current.status === "BOOKED"
+      )
         problem(
           "VALIDATION_FAILED",
           HttpStatus.CONFLICT,
@@ -1318,137 +1411,153 @@ export class CommercialService {
           HttpStatus.BAD_REQUEST,
           "Data marketplace este invalidă",
         );
-      const take = Math.min(Math.max(Number(query.limit ?? 24), 1), 50);
+      const ids = query.ids?.split(",");
+      const date = query.date ? new Date(query.date + "T00:00:00Z") : null;
+      if (
+        (date &&
+          (!Number.isFinite(date.getTime()) ||
+            date.toISOString().slice(0, 10) !== query.date)) ||
+        (query.category &&
+          !vendorCategories.some((c) => c === query.category)) ||
+        (query.priceMax !== undefined &&
+          (!/^\d{1,16}$/.test(query.priceMax) ||
+            !Number.isSafeInteger(Number(query.priceMax)))) ||
+        (query.currency && !/^[A-Z]{3}$/.test(query.currency)) ||
+        (query.limit !== undefined && !/^[1-9]\d{0,3}$/.test(query.limit)) ||
+        (ids && ids.length > 50) ||
+        [...(ids ?? []), ...(query.cursor ? [query.cursor] : [])].some(
+          (id) => !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id),
+        )
+      )
+        problem(
+          "VALIDATION_FAILED",
+          HttpStatus.BAD_REQUEST,
+          "Filtre marketplace invalide",
+        );
+      const take = Math.min(Number(query.limit ?? 24), 50);
       const normalizedSearch = query.search?.trim().toLowerCase();
-      const profiles = await tx.vendorProfile.findMany({
-        where: {
-          publicationStatus: "PUBLISHED",
-          ...(query.category
-            ? {
-                categories: {
-                  has: query.category as Prisma.EnumVendorCategoryFilter["equals"],
-                },
-              }
-            : {}),
-          ...(query.language ? { languages: { has: query.language } } : {}),
-          ...(query.verified === "true"
-            ? { verificationStatus: "VERIFIED" }
-            : {}),
-          ...(normalizedSearch
-            ? {
-                OR: [
-                  {
-                    headline: {
-                      contains: normalizedSearch,
-                      mode: "insensitive",
-                    },
-                  },
-                  {
-                    shortDescription: {
-                      contains: normalizedSearch,
-                      mode: "insensitive",
-                    },
-                  },
-                ],
-              }
-            : {}),
-          ...(query.priceMax
-            ? { startingPriceMinor: { lte: BigInt(query.priceMax) } }
-            : {}),
-        },
-        orderBy: marketplaceOrder(query.sort),
-        take: take + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-      });
       const filtered = [];
-      for (const profile of profiles) {
-        const [organizationState] = await tx.$queryRaw<
-          Array<{ active: boolean }>
-        >`
-          SELECT public.weddingos_public_vendor_organization_active(${profile.vendorOrganizationId}::uuid) AS active
-        `;
-        if (!organizationState?.active) continue;
-        const regions = await tx.vendorServiceRegion.findMany({
-          where: { vendorOrganizationId: profile.vendorOrganizationId },
-        });
-        if (
-          query.country &&
-          !regions.some(
-            (region) =>
-              region.country.toLowerCase() === query.country!.toLowerCase(),
-          )
-        )
-          continue;
-        if (
-          query.region &&
-          !regions.some(
-            (region) =>
-              region.region?.toLowerCase() === query.region!.toLowerCase(),
-          )
-        )
-          continue;
-        if (
-          query.city &&
-          !regions.some(
-            (region) =>
-              region.city?.toLowerCase() === query.city!.toLowerCase(),
-          )
-        )
-          continue;
-        let availabilityStatus:
-          "AVAILABLE" | "TENTATIVE" | "UNAVAILABLE" | "UNKNOWN" = "UNKNOWN";
-        if (query.date) {
-          const start = new Date(`${query.date}T00:00:00.000Z`);
-          const end = new Date(`${query.date}T23:59:59.999Z`);
-          const availability = await tx.vendorAvailabilityBlock.findMany({
-            where: {
-              vendorOrganizationId: profile.vendorOrganizationId,
-              deletedAt: null,
-              startAt: { lte: end },
-              endAt: { gte: start },
-            },
-            select: { status: true },
-          });
-          availabilityStatus = availability.some((item) =>
-            ["UNAVAILABLE", "BOOKED"].includes(item.status),
-          )
-            ? "UNAVAILABLE"
-            : availability.some((item) => item.status === "TENTATIVE")
-              ? "TENTATIVE"
-              : availability.some((item) => item.status === "AVAILABLE")
-                ? "AVAILABLE"
-                : "UNKNOWN";
-          if (availabilityStatus !== "AVAILABLE") continue;
-        }
-        const services = await tx.vendorService.findMany({
+      let cursor = query.cursor;
+      // Scan bounded batches in stable order until we have one extra eligible result.
+      const batchSize = 50;
+      while (filtered.length <= take) {
+        const profiles = await tx.vendorProfile.findMany({
           where: {
-            vendorOrganizationId: profile.vendorOrganizationId,
-            active: true,
-            deletedAt: null,
+            publicationStatus: "PUBLISHED",
+            ...(ids ? { vendorOrganizationId: { in: ids } } : {}),
+            ...(query.category === "MUSIC"
+              ? { categories: { hasSome: ["MUSIC", "ENTERTAINMENT"] } }
+              : query.category
+                ? {
+                    categories: {
+                      has: query.category as Prisma.EnumVendorCategoryFilter["equals"],
+                    },
+                  }
+                : {}),
+            ...(query.language ? { languages: { has: query.language } } : {}),
+            ...(query.verified === "true"
+              ? { verificationStatus: "VERIFIED" }
+              : {}),
+            ...(normalizedSearch
+              ? {
+                  OR: [
+                    {
+                      headline: {
+                        contains: normalizedSearch,
+                        mode: "insensitive",
+                      },
+                    },
+                    {
+                      shortDescription: {
+                        contains: normalizedSearch,
+                        mode: "insensitive",
+                      },
+                    },
+                  ],
+                }
+              : {}),
+            ...(query.priceMax
+              ? {
+                  currency: query.currency ?? "RON",
+                  pricingVisibility: { in: ["STARTING_FROM", "RANGE"] },
+                  startingPriceMinor: { lte: BigInt(query.priceMax) },
+                }
+              : {}),
           },
+          orderBy: marketplaceOrder(query.sort),
+          take: batchSize,
+          ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
         });
-        if (
-          query.service &&
-          !services.some((service) =>
-            service.name.toLowerCase().includes(query.service!.toLowerCase()),
+        if (!profiles.length) break;
+        const active = await activeOrganizations(
+          tx,
+          profiles.map((p) => p.vendorOrganizationId),
+        );
+        const vendorOrganizationId = { in: [...active] };
+        const regions = await tx.vendorServiceRegion.findMany({
+          where: { vendorOrganizationId },
+        });
+        const services = await tx.vendorService.findMany({
+          where: { vendorOrganizationId, active: true, deletedAt: null },
+        });
+        const ratings = await tx.vendorRatingAggregate.findMany({
+          where: { vendorOrganizationId },
+        });
+        const blocks = await availabilityOn(tx, vendorOrganizationId.in, date);
+        for (const profile of profiles) {
+          const id = profile.vendorOrganizationId;
+          if (!active.has(id)) continue;
+          const serviceRegions = regions.filter(
+            (r) => r.vendorOrganizationId === id,
+          );
+          if (
+            (query.city || query.region || query.country) &&
+            !serviceRegions.some((r) =>
+              (["country", "region", "city"] as const).every(
+                (k) =>
+                  !query[k] || r[k]?.toLowerCase() === query[k]?.toLowerCase(),
+              ),
+            )
           )
-        )
-          continue;
-        filtered.push({
-          ...vendorProfileResponse(profile),
-          ratingSummary: moneySafe(
-            await tx.vendorRatingAggregate.findUnique({
-              where: { vendorOrganizationId: profile.vendorOrganizationId },
-            }),
-          ),
-          availabilityStatus,
-          services: services.map(moneySafe),
-          serviceRegions: regions.map(moneySafe),
-        });
+            continue;
+          const offered = services.filter(
+            (item) => item.vendorOrganizationId === id,
+          );
+          if (
+            query.service &&
+            !offered.some((item) =>
+              item.name.toLowerCase().includes(query.service!.toLowerCase()),
+            )
+          )
+            continue;
+          const rating = ratings.find((r) => r.vendorOrganizationId === id);
+          if (query.reviewed === "true" && !rating?.publishedReviewCount)
+            continue;
+          if (
+            query.fast === "true" &&
+            !/\b(?:oră|ore|minut[e]?)($|\s)/iu.test(
+              profile.responseTimeLabel ?? "",
+            )
+          )
+            continue;
+          const availabilityStatus = blocks.get(id) ?? "UNKNOWN";
+          if (date && availabilityStatus !== "AVAILABLE") continue;
+          filtered.push({
+            ...vendorProfileResponse(profile),
+            startingPriceMinor: publicPrice(profile),
+            ratingSummary: moneySafe(rating ?? null),
+            availabilityStatus,
+            services: offered.map(moneySafe),
+            serviceRegions: serviceRegions.map(moneySafe),
+          });
+          if (filtered.length > take) break;
+        }
+        if (profiles.length < batchSize) break;
+        cursor = profiles[profiles.length - 1]!.id;
       }
       return {
         items: filtered.slice(0, take),
-        nextCursor: profiles.length > take ? profiles[take - 1]!.id : null,
+        nextCursor: filtered.length > take ? filtered[take - 1]!.id : null,
         availableSorts: allowedSorts,
       };
     });
@@ -1497,6 +1606,7 @@ export class CommercialService {
       ]);
       return {
         ...vendorProfileResponse(profile),
+        startingPriceMinor: publicPrice(profile),
         ratingSummary: moneySafe(
           await tx.vendorRatingAggregate.findUnique({
             where: { vendorOrganizationId: profile.vendorOrganizationId },
@@ -1520,17 +1630,48 @@ export class CommercialService {
         where: { workspaceId, userId },
         orderBy: { createdAt: "desc" },
       });
-      const items = await Promise.all(
-        favorites.map(async (favorite) => {
-          const profile = await tx.vendorProfile.findUnique({
-            where: { vendorOrganizationId: favorite.vendorOrganizationId },
-          });
-          return profile
-            ? { favoriteId: favorite.id, ...vendorProfileResponse(profile) }
-            : null;
-        }),
+      const active = await activeOrganizations(
+        tx,
+        favorites.map((f) => f.vendorOrganizationId),
       );
-      return { items: items.filter((item) => item !== null) };
+      const profiles = await tx.vendorProfile.findMany({
+        where: {
+          vendorOrganizationId: { in: [...active] },
+          publicationStatus: "PUBLISHED",
+        },
+      });
+      const event = await tx.eventProfile.findUnique({
+        where: { workspaceId },
+      });
+      const availability = await availabilityOn(
+        tx,
+        [...active],
+        event?.eventDate ?? null,
+      );
+      return {
+        items: favorites.map((f) => {
+          const profile = profiles.find(
+            (p) => p.vendorOrganizationId === f.vendorOrganizationId,
+          );
+          return profile
+            ? {
+                favoriteId: f.id,
+                ...vendorProfileResponse(profile),
+                startingPriceMinor: publicPrice(profile),
+                snapshot: f.snapshot,
+                eventDate: event?.eventDate ?? null,
+                availabilityStatus:
+                  availability.get(f.vendorOrganizationId) ?? "UNKNOWN",
+              }
+            : {
+                favoriteId: f.id,
+                id: f.id,
+                vendorOrganizationId: f.vendorOrganizationId,
+                headline: "Profil indisponibil",
+                unavailable: true,
+              };
+        }),
+      };
     });
   }
 
@@ -1541,16 +1682,30 @@ export class CommercialService {
     active: boolean,
   ) {
     return this.workspaceContext(userId, workspaceId, async (tx) => {
-      const profile = await tx.vendorProfile.findFirst({
-        where: { vendorOrganizationId, publicationStatus: "PUBLISHED" },
-      });
-      if (!profile) notFound("Furnizorul public nu există.");
       if (!active) {
         await tx.vendorFavorite.deleteMany({
           where: { workspaceId, userId, vendorOrganizationId },
         });
         return { vendorOrganizationId, favorite: false };
       }
+      const profile = await tx.vendorProfile.findFirst({
+        where: { vendorOrganizationId, publicationStatus: "PUBLISHED" },
+      });
+      if (!profile) notFound("Furnizorul public nu există.");
+      const event = await tx.eventProfile.findUnique({
+        where: { workspaceId },
+      });
+      const availability = await availabilityOn(
+        tx,
+        [vendorOrganizationId],
+        event?.eventDate ?? null,
+      );
+      const snapshot = {
+        price: publicPrice(profile)?.toString() ?? null,
+        currency: profile.currency,
+        eventDate: event?.eventDate?.toISOString() ?? null,
+        availability: availability.get(vendorOrganizationId) ?? "UNKNOWN",
+      };
       await tx.vendorFavorite.upsert({
         where: {
           workspaceId_userId_vendorOrganizationId: {
@@ -1559,7 +1714,7 @@ export class CommercialService {
             vendorOrganizationId,
           },
         },
-        create: { workspaceId, userId, vendorOrganizationId },
+        create: { workspaceId, userId, vendorOrganizationId, snapshot },
         update: {},
       });
       return { vendorOrganizationId, favorite: true };
@@ -1748,7 +1903,7 @@ export class CommercialService {
               }
             : {}),
         },
-        orderBy: { updatedAt: "desc" },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
         take: take + 1,
         ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
       });
@@ -1797,6 +1952,14 @@ export class CommercialService {
         },
       });
       await this.replaceRfqChildren(tx, workspaceId, row.id, input);
+      if (input.vendorOrganizationIds !== undefined)
+        await this.saveRecipients(
+          tx,
+          workspaceId,
+          row.id,
+          row.responseDeadline,
+          input,
+        );
       await this.event(tx, {
         name: "rfq.created.v1",
         aggregate: "RequestForQuote",
@@ -1868,6 +2031,14 @@ export class CommercialService {
       });
       if (input.requirements !== undefined || input.questions !== undefined)
         await this.replaceRfqChildren(tx, workspaceId, row.id, input);
+      if (input.vendorOrganizationIds !== undefined)
+        await this.saveRecipients(
+          tx,
+          workspaceId,
+          row.id,
+          row.responseDeadline,
+          input,
+        );
       await this.event(tx, {
         name: "rfq.updated.v1",
         aggregate: "RequestForQuote",
@@ -1917,10 +2088,47 @@ export class CommercialService {
       return {
         items: await tx.rfqRecipient.findMany({
           where: { rfqId },
-          orderBy: { createdAt: "asc" },
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
         }),
       };
     });
+  }
+
+  private async saveRecipients(
+    tx: Transaction,
+    workspaceId: string,
+    rfqId: string,
+    responseDeadline: Date,
+    input: JsonObject,
+  ) {
+    const ids = input.vendorOrganizationIds as string[];
+    const profiles = await tx.vendorProfile.findMany({
+      where: {
+        vendorOrganizationId: { in: ids },
+        publicationStatus: "PUBLISHED",
+      },
+    });
+    if (
+      profiles.length !== ids.length ||
+      (await activeOrganizations(tx, ids)).size !== ids.length
+    )
+      problem(
+        "VALIDATION_FAILED",
+        HttpStatus.BAD_REQUEST,
+        "Unul sau mai mulți furnizori nu sunt publicați",
+      );
+    await tx.rfqRecipient.deleteMany({ where: { rfqId } });
+    if (ids.length)
+      await tx.rfqRecipient.createMany({
+        data: ids.map((vendorOrganizationId, position) => ({
+          position,
+          workspaceId,
+          rfqId,
+          vendorOrganizationId,
+          status: "PENDING" as const,
+          expiresAt: responseDeadline,
+        })),
+      });
   }
 
   async replaceRfqRecipients(
@@ -1939,29 +2147,13 @@ export class CommercialService {
           HttpStatus.CONFLICT,
           "Destinatarii nu mai pot fi schimbați după trimitere",
         );
-      const ids = input.vendorOrganizationIds as string[];
-      const profiles = await tx.vendorProfile.findMany({
-        where: {
-          vendorOrganizationId: { in: ids },
-          publicationStatus: "PUBLISHED",
-        },
-      });
-      if (profiles.length !== ids.length)
-        problem(
-          "VALIDATION_FAILED",
-          HttpStatus.BAD_REQUEST,
-          "Unul sau mai mulți furnizori nu sunt publicați",
-        );
-      await tx.rfqRecipient.deleteMany({ where: { rfqId } });
-      await tx.rfqRecipient.createMany({
-        data: ids.map((vendorOrganizationId) => ({
-          workspaceId,
-          rfqId,
-          vendorOrganizationId,
-          status: "PENDING" as const,
-          expiresAt: rfq.responseDeadline,
-        })),
-      });
+      await this.saveRecipients(
+        tx,
+        workspaceId,
+        rfqId,
+        rfq.responseDeadline,
+        input,
+      );
       await tx.requestForQuote.update({
         where: { id: rfq.id },
         data: { version: { increment: 1 } },
@@ -1969,7 +2161,7 @@ export class CommercialService {
       return {
         items: await tx.rfqRecipient.findMany({
           where: { rfqId },
-          orderBy: { createdAt: "asc" },
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
         }),
         version: rfq.version + 1,
       };
@@ -2026,6 +2218,12 @@ export class CommercialService {
       }
       const current = await this.requireRfq(tx, workspaceId, rfqId);
       assertVersion(current.version, version);
+      if (transition === "SEND" && current.responseDeadline <= new Date())
+        problem(
+          "VALIDATION_FAILED",
+          HttpStatus.CONFLICT,
+          "Termenul de răspuns a expirat.",
+        );
       const next = rfqTransition(current.status, transition);
       const recipients = await tx.rfqRecipient.findMany({ where: { rfqId } });
       if (transition === "SEND" && recipients.length === 0)
@@ -2035,6 +2233,46 @@ export class CommercialService {
           "Selectează cel puțin un furnizor",
         );
       if (transition === "SEND") {
+        const requested = await tx.rfqRequirement.findMany({
+          where: { rfqId, type: "VENDOR_SERVICE" },
+        });
+        if (requested.length) {
+          const serviceId = requested[0]?.value;
+          const valid =
+            requested.length === 1 &&
+            recipients.length === 1 &&
+            typeof serviceId === "string" &&
+            /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(serviceId) &&
+            (await tx.vendorService.findFirst({
+              where: {
+                id: serviceId,
+                vendorOrganizationId: recipients[0]!.vendorOrganizationId,
+                active: true,
+                deletedAt: null,
+              },
+              select: { name: true },
+            }));
+          if (!valid || valid.name !== requested[0]!.label)
+            problem(
+              "VALIDATION_FAILED",
+              HttpStatus.CONFLICT,
+              "Serviciul a fost modificat sau nu mai este disponibil. Revizuiește ciorna.",
+            );
+        }
+
+        if (
+          (
+            await activeOrganizations(
+              tx,
+              recipients.map((r) => r.vendorOrganizationId),
+            )
+          ).size !== recipients.length
+        )
+          problem(
+            "VALIDATION_FAILED",
+            HttpStatus.CONFLICT,
+            "Furnizor indisponibil",
+          );
         for (const recipient of recipients) {
           const profile = await tx.vendorProfile.findFirst({
             where: {
@@ -2135,7 +2373,7 @@ export class CommercialService {
       const recipients = await tx.rfqRecipient.findMany({
         where: {
           vendorOrganizationId: organizationId,
-          status: { notIn: ["CANCELLED"] },
+          status: { notIn: ["CANCELLED", "PENDING"] },
         },
         orderBy: { createdAt: "desc" },
       });
@@ -2163,7 +2401,7 @@ export class CommercialService {
         where: {
           rfqId,
           vendorOrganizationId: organizationId,
-          status: { notIn: ["CANCELLED"] },
+          status: { notIn: ["CANCELLED", "PENDING"] },
         },
       });
       if (!recipient)
@@ -2186,7 +2424,11 @@ export class CommercialService {
   ) {
     return this.vendorContext(userId, organizationId, async (tx) => {
       const recipient = await tx.rfqRecipient.findFirst({
-        where: { rfqId, vendorOrganizationId: organizationId },
+        where: {
+          rfqId,
+          vendorOrganizationId: organizationId,
+          status: { notIn: ["PENDING", "CANCELLED"] },
+        },
       });
       if (!recipient)
         notFound("Solicitarea nu a fost adresată acestei organizații.");
@@ -2253,7 +2495,11 @@ export class CommercialService {
       if (!recipient)
         notFound("Solicitarea nu este disponibilă pentru ofertare.");
       const rfq = await tx.requestForQuote.findUnique({ where: { id: rfqId } });
-      if (!rfq || ["CLOSED", "CANCELLED", "ARCHIVED"].includes(rfq.status))
+      if (
+        !rfq ||
+        rfq.responseDeadline <= new Date() ||
+        ["CLOSED", "CANCELLED", "ARCHIVED"].includes(rfq.status)
+      )
         problem(
           "VALIDATION_FAILED",
           HttpStatus.CONFLICT,
@@ -2303,6 +2549,28 @@ export class CommercialService {
     });
   }
 
+  async vendorOffers(userId: string, organizationId: string, cursor?: string) {
+    return this.vendorContext(userId, organizationId, async (tx) => {
+      const items = await tx.vendorOffer.findMany({
+        where: { vendorOrganizationId: organizationId },
+        select: {
+          id: true,
+          version: true,
+          status: true,
+          totalMinor: true,
+          currency: true,
+          currentVersionNumber: true,
+        },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        take: 51,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      return {
+        items: moneySafe(items.slice(0, 50)),
+        nextCursor: items.length > 50 ? items[49]!.id : null,
+      };
+    });
+  }
   async vendorOffer(userId: string, organizationId: string, offerId: string) {
     return this.vendorContext(userId, organizationId, async (tx) => {
       const offer = await tx.vendorOffer.findFirst({
@@ -2443,7 +2711,7 @@ export class CommercialService {
           "offer_submitted",
           "Ofertă nouă",
           "Un furnizor a trimis o ofertă.",
-          `/offers/${row.id}`,
+          `/offers?offer=${row.id}`,
         ),
         activity: {
           category: "commercial",
@@ -2518,6 +2786,7 @@ export class CommercialService {
       const rows = await tx.vendorOffer.findMany({
         where: {
           workspaceId,
+          AND: [{ status: { notIn: ["DRAFT", "REVISED"] } }],
           ...(query.rfqId ? { rfqId: query.rfqId } : {}),
           ...(query.status
             ? { status: query.status as Prisma.VendorOfferWhereInput["status"] }
@@ -2534,7 +2803,11 @@ export class CommercialService {
   async offer(userId: string, workspaceId: string, offerId: string) {
     return this.workspaceContext(userId, workspaceId, async (tx) => {
       const offer = await tx.vendorOffer.findFirst({
-        where: { id: offerId, workspaceId },
+        where: {
+          id: offerId,
+          workspaceId,
+          status: { notIn: ["DRAFT", "REVISED"] },
+        },
       });
       if (!offer) notFound("Oferta nu există.");
       return this.mapOffer(tx, offer);
@@ -2553,7 +2826,7 @@ export class CommercialService {
               "SUBMITTED",
               "UNDER_REVIEW",
               "REVISION_REQUESTED",
-              "REVISED",
+
               "ACCEPTED",
               "REJECTED",
             ],
@@ -2569,30 +2842,17 @@ export class CommercialService {
       return {
         rfqId,
         currency: offers[0]?.currency ?? null,
-        weights: {
-          PRICE: 40,
-          COVERAGE: 25,
-          AVAILABILITY: 15,
-          PAYMENT_FLEXIBILITY: 10,
-          RESPONSE_COMPLETENESS: 10,
-        },
         items: mapped.map((item) => {
           const total = number(item.totalMinor);
           const priceScore =
-            total > 0 && min > 0 ? Math.round((min / total) * 100) : 0;
+            total > 0 && min > 0 ? Math.round((min / total) * 100) : null;
           return {
             ...item,
             score: {
-              total: priceScore * 0.4 + 60,
+              total: priceScore,
               explanation:
-                "Scor determinist: preț 40%, acoperire 25%, disponibilitate 15%, flexibilitate plată 10%, completitudine 10%.",
-              components: {
-                PRICE: priceScore,
-                COVERAGE: 100,
-                AVAILABILITY: 100,
-                PAYMENT_FLEXIBILITY: 50,
-                RESPONSE_COMPLETENESS: 100,
-              },
+                "Prețul minim împărțit la prețul ofertei, în procente. Nu evaluează calitatea serviciilor.",
+              components: { PRICE: priceScore },
             },
           };
         }),
@@ -2626,7 +2886,11 @@ export class CommercialService {
         if (replay) return replay;
       }
       const offer = await tx.vendorOffer.findFirst({
-        where: { id: offerId, workspaceId },
+        where: {
+          id: offerId,
+          workspaceId,
+          status: { notIn: ["DRAFT", "REVISED"] },
+        },
       });
       if (!offer) notFound("Oferta nu există.");
       assertVersion(offer.version, version);
@@ -3134,6 +3398,36 @@ export class CommercialService {
           HttpStatus.CONFLICT,
           "Rezervarea nu mai poate fi editată",
         );
+      const start =
+        input.serviceStartAt === undefined
+          ? current.serviceStartAt
+          : input.serviceStartAt
+            ? date(input.serviceStartAt)
+            : null;
+      const end =
+        input.serviceEndAt === undefined
+          ? current.serviceEndAt
+          : input.serviceEndAt
+            ? date(input.serviceEndAt)
+            : null;
+      if (start && end) {
+        if (end <= start)
+          problem(
+            "VALIDATION_FAILED",
+            HttpStatus.BAD_REQUEST,
+            "Intervalul serviciului este invalid.",
+          );
+        const [check] = await tx.$queryRaw<{ blocked: boolean }[]>`
+          SELECT public.weddingos_booking_conflict(${current.id}::uuid,${start}::timestamp,${end}::timestamp) AS blocked
+        `;
+        const conflict = check?.blocked;
+        if (conflict)
+          problem(
+            "VALIDATION_FAILED",
+            HttpStatus.CONFLICT,
+            "Furnizorul este indisponibil în acest interval.",
+          );
+      }
       const row = await tx.vendorBooking.update({
         where: { id: current.id },
         data: {
@@ -3226,10 +3520,6 @@ export class CommercialService {
         },
       });
       if (transition === "CANCEL") {
-        await tx.vendorAvailabilityBlock.updateMany({
-          where: { bookingId: row.id, source: "BOOKING", deletedAt: null },
-          data: { deletedAt: new Date(), version: { increment: 1 } },
-        });
         await tx.paymentScheduleEntry.updateMany({
           where: {
             bookingId: row.id,
@@ -4493,14 +4783,42 @@ export class CommercialService {
   }
 
   async payments(userId: string, workspaceId: string) {
-    return this.workspaceContext(userId, workspaceId, async (tx) => ({
-      items: (
-        await tx.paymentRecord.findMany({
-          where: { workspaceId },
-          orderBy: { paidAt: "desc" },
-        })
-      ).map(moneySafe),
-    }));
+    return this.workspaceContext(userId, workspaceId, async (tx) => {
+      const payments = await tx.paymentRecord.findMany({
+        where: { workspaceId },
+        orderBy: { paidAt: "desc" },
+      });
+      const links = await tx.documentResourceLink.findMany({
+        where: {
+          workspaceId,
+          resourceType: "PAYMENT",
+          resourceId: { in: payments.map((p) => p.id) },
+        },
+      });
+      const docs = await tx.vaultDocument.findMany({
+        where: {
+          workspaceId,
+          id: { in: links.map((l) => l.documentId) },
+          deletedAt: null,
+          status: "AVAILABLE",
+          documentType: { in: ["PAYMENT_EVIDENCE", "EXPENSE_RECEIPT"] },
+        },
+        select: { id: true },
+      });
+      const available = new Set(docs.map((doc) => doc.id));
+      return {
+        items: payments.map((p) =>
+          moneySafe({
+            ...p,
+            evidenceIds: links
+              .filter(
+                (l) => l.resourceId === p.id && available.has(l.documentId),
+              )
+              .map((l) => l.documentId),
+          }),
+        ),
+      };
+    });
   }
 
   async createPayment(
@@ -4528,26 +4846,57 @@ export class CommercialService {
       });
       if (input.currency !== undefined)
         assertCurrency(text(input.currency), plan.currency);
-      if (input.paymentScheduleEntryId) {
-        const schedule = await tx.paymentScheduleEntry.findFirst({
-          where: {
-            id: text(input.paymentScheduleEntryId),
-            workspaceId,
-            budgetItemId: item.id,
-            deletedAt: null,
-          },
-        });
-        if (!schedule)
-          notFound("Scadența nu există pentru acest element de buget.");
-      }
+      const schedule = input.paymentScheduleEntryId
+        ? await tx.paymentScheduleEntry.findFirst({
+            where: {
+              id: text(input.paymentScheduleEntryId),
+              workspaceId,
+              budgetItemId: item.id,
+              deletedAt: null,
+            },
+          })
+        : null;
+      if (input.paymentScheduleEntryId && !schedule)
+        notFound("Scadența nu există pentru acest element de buget.");
+      const booking = item.sourceChainKey?.startsWith("offer:")
+        ? await tx.vendorBooking.findFirst({
+            where: { workspaceId, offerId: item.sourceChainKey.slice(6) },
+          })
+        : null;
+      const bookingId = schedule?.bookingId ?? booking?.id ?? null;
+      const contractId =
+        schedule?.contractId ??
+        (bookingId
+          ? (
+              await tx.vendorContract.findFirst({
+                where: { workspaceId, bookingId },
+              })
+            )?.id
+          : null) ??
+        null;
+      const vendorOrganizationId =
+        schedule?.vendorOrganizationId ??
+        booking?.vendorOrganizationId ??
+        item.vendorOrganizationId;
+      if (
+        (input.bookingId && input.bookingId !== bookingId) ||
+        (input.contractId && input.contractId !== contractId) ||
+        (input.vendorOrganizationId &&
+          input.vendorOrganizationId !== vendorOrganizationId)
+      )
+        problem(
+          "VALIDATION_FAILED",
+          HttpStatus.BAD_REQUEST,
+          "Plata nu corespunde poziției bugetare.",
+        );
       const row = await tx.paymentRecord.create({
         data: {
           workspaceId,
-          paymentScheduleEntryId: nullableText(input.paymentScheduleEntryId),
+          paymentScheduleEntryId: schedule?.id ?? null,
           budgetItemId: item.id,
-          bookingId: nullableText(input.bookingId),
-          contractId: nullableText(input.contractId),
-          vendorOrganizationId: nullableText(input.vendorOrganizationId),
+          bookingId,
+          contractId,
+          vendorOrganizationId,
           amountMinor: BigInt(number(input.amountMinor)),
           currency: plan.currency,
           entryType: "PAYMENT",
@@ -5170,7 +5519,7 @@ export class CommercialService {
       }),
       tx.rfqRecipient.findMany({
         where: { rfqId: row.id },
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       }),
       tx.vendorOffer.count({ where: { rfqId: row.id } }),
     ]);
@@ -5240,6 +5589,10 @@ export class CommercialService {
       status: row.status,
       requirements,
       questions,
+      availabilityStatus:
+        (await availabilityOn(tx, [organizationId], row.eventDate)).get(
+          organizationId,
+        ) ?? "UNKNOWN",
       existingOfferId: existingOffer?.id ?? null,
     });
   }
@@ -5521,6 +5874,12 @@ export class CommercialService {
       tx.vendorBooking.findUniqueOrThrow({ where: { id: contract.bookingId } }),
       tx.workspace.findUniqueOrThrow({ where: { id: contract.workspaceId } }),
     ]);
+    if (booking.status === "CANCELLED")
+      problem(
+        "VALIDATION_FAILED",
+        HttpStatus.CONFLICT,
+        "Rezervarea este anulată.",
+      );
     assertCurrency(booking.currency, workspace.currency);
     const budgetItem = await tx.budgetItem.findUnique({
       where: {
@@ -5646,7 +6005,9 @@ export class CommercialService {
       contract,
       paidTotalMinor,
       outstandingTotalMinor:
-        row.totalMinor > paidTotalMinor ? row.totalMinor - paidTotalMinor : 0n,
+        row.status !== "CANCELLED" && row.totalMinor > paidTotalMinor
+          ? row.totalMinor - paidTotalMinor
+          : 0n,
     });
   }
 
@@ -5731,13 +6092,15 @@ export class CommercialService {
       data: {
         paidMinor,
         status:
-          paidMinor >= committed && committed > 0
-            ? "PAID"
-            : paidMinor > 0
-              ? "PARTIALLY_PAID"
-              : item.sourceType === "MANUAL"
-                ? "PLANNED"
-                : "COMMITTED",
+          item.status === "CANCELLED"
+            ? "CANCELLED"
+            : paidMinor >= committed && committed > 0
+              ? "PAID"
+              : paidMinor > 0
+                ? "PARTIALLY_PAID"
+                : item.sourceType === "MANUAL"
+                  ? "PLANNED"
+                  : "COMMITTED",
         version: { increment: 1 },
       },
     });
@@ -5882,6 +6245,11 @@ function vendorProfileResponse(
   });
 }
 
+function publicPrice(profile: Prisma.VendorProfileGetPayload<object>) {
+  return ["STARTING_FROM", "RANGE"].includes(profile.pricingVisibility)
+    ? moneyNumber(profile.startingPriceMinor)
+    : null;
+}
 function publicVendorSnapshot(profile: Prisma.VendorProfileGetPayload<object>) {
   return {
     vendorOrganizationId: profile.vendorOrganizationId,
@@ -5891,7 +6259,7 @@ function publicVendorSnapshot(profile: Prisma.VendorProfileGetPayload<object>) {
     categories: profile.categories,
     logoUrl: profile.logoUrl,
     coverImageUrl: profile.coverImageUrl,
-    startingPriceMinor: moneyNumber(profile.startingPriceMinor),
+    startingPriceMinor: publicPrice(profile),
     currency: profile.currency,
     pricingVisibility: profile.pricingVisibility,
     verificationStatus: profile.verificationStatus,
@@ -6125,6 +6493,7 @@ function budgetSummary(
       estimatedMinor: moneyNumber(item.estimatedMinor) ?? 0,
       quotedMinor: moneyNumber(item.quotedMinor),
       committedMinor: moneyNumber(item.committedMinor),
+      linkedBooking: item.sourceChainKey?.startsWith("offer:"),
       paidMinor: moneyNumber(item.paidMinor) ?? 0,
       deleted: Boolean(item.deletedAt),
     })),
@@ -6222,12 +6591,6 @@ function offerTransition(current: string, transition: string) {
       REJECT: "REJECTED",
     },
     UNDER_REVIEW: {
-      REQUEST_REVISION: "REVISION_REQUESTED",
-      ACCEPT: "ACCEPTED",
-      REJECT: "REJECTED",
-    },
-    REVISED: {
-      START_REVIEW: "UNDER_REVIEW",
       REQUEST_REVISION: "REVISION_REQUESTED",
       ACCEPT: "ACCEPTED",
       REJECT: "REJECTED",
@@ -6419,4 +6782,26 @@ function notFound(title: string): never {
 
 function lowerCamel(value: string) {
   return value.charAt(0).toLowerCase() + value.slice(1);
+}
+
+async function activeOrganizations(tx: Transaction, ids: string[]) {
+  if (!ids.length) return new Set<string>();
+  const rows = await tx.$queryRaw<
+    { id: string }[]
+  >`SELECT id FROM unnest(${ids}::uuid[]) AS org(id) WHERE public.weddingos_public_vendor_organization_active(id)`;
+  return new Set(rows.map((r) => r.id));
+}
+
+async function availabilityOn(
+  tx: Transaction,
+  ids: string[],
+  date: Date | null,
+) {
+  const result = new Map<string, string>();
+  if (!date || !ids.length) return result;
+  const states = await tx.$queryRaw<{ id: string; status: string }[]>`
+    SELECT id, status FROM public.weddingos_marketplace_availability(${ids}::uuid[], ${date.toISOString().slice(0, 10)}::date)
+  `;
+  for (const { id, status } of states) result.set(id, status);
+  return result;
 }

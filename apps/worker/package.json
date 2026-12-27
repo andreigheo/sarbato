@@ -14,24 +14,24 @@
   "dependencies": {
     "jszip": "^3.10.1",
     "@aws-sdk/client-s3": "^3.890.0",
-    "@opentelemetry/api": "1.9.1",
-    "@opentelemetry/auto-instrumentations-node": "0.78.0",
-    "@opentelemetry/exporter-trace-otlp-http": "0.220.0",
-    "@opentelemetry/sdk-node": "0.220.0",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "0.85.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
+    "@opentelemetry/sdk-node": "0.303.0",
     "@weddingos/config": "workspace:*",
     "@weddingos/contracts": "workspace:^",
     "@weddingos/database": "workspace:*",
     "@weddingos/jobs": "workspace:*",
-    "bullmq": "^5.58.5",
+    "bullmq": "6.9.2",
     "dotenv": "^17.2.2",
     "ioredis": "^5.7.0",
     "exceljs": "4.4.0",
-    "mammoth": "1.12.0",
-    "nodemailer": "9.0.3",
+    "mammoth": "1.12.3",
+    "nodemailer": "10.1.4",
     "pdf-parse": "1.1.1",
     "pino": "^9.9.4",
-    "sharp": "0.35.3",
-    "zod": "^3.25.76"
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.18.1",
@@ -40,6 +40,6 @@
     "eslint": "^9.35.0",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2",
-    "vitest": "3.2.6"
+    "vitest": "4.1.12"
   }
 }

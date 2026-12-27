@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const vendorCategories = [
   "VENUE",
@@ -215,6 +215,7 @@ export const rfqQuestionSchema = z.object({
   position: z.number().int().nonnegative(),
 });
 const rfqBaseSchema = z.object({
+  vendorOrganizationIds: z.array(uuid).max(50).optional(),
   title: z.string().trim().min(3).max(180),
   category: vendorCategorySchema,
   description: boundedText,
@@ -517,6 +518,7 @@ export function calculateBudgetSummary(input: {
     quotedMinor?: number | null;
     committedMinor?: number | null;
     paidMinor: number;
+    linkedBooking?: boolean;
     deleted?: boolean;
   }>;
 }) {
@@ -532,11 +534,20 @@ export function calculateBudgetSummary(input: {
   const committedMinor = checkedSum(
     items.map((item) => item.committedMinor ?? 0),
   );
-  const paidMinor = checkedSum(items.map((item) => item.paidMinor));
-  const outstandingMinor = Math.max(committedMinor - paidMinor, 0);
-  const remainingMinor = input.targetTotalMinor - committedMinor;
+  const paidMinor = checkedSum(
+    input.items
+      .filter(
+        (item) =>
+          !item.deleted && (item.status !== "CANCELLED" || item.linkedBooking),
+      )
+      .map((item) => item.paidMinor),
+  );
+  const activePaid = checkedSum(items.map((item) => item.paidMinor));
+  const retained = paidMinor - activePaid;
+  const outstandingMinor = Math.max(committedMinor - activePaid, 0);
+  const remainingMinor = input.targetTotalMinor - committedMinor - retained;
   const forecastMinor = checkedAdd(
-    committedMinor,
+    checkedAdd(committedMinor, retained),
     checkedSum(
       items
         .filter((item) => !(item.committedMinor && item.committedMinor > 0))
@@ -553,7 +564,7 @@ export function calculateBudgetSummary(input: {
     outstandingMinor,
     remainingMinor,
     forecastMinor,
-    overBudget: committedMinor > input.targetTotalMinor,
+    overBudget: remainingMinor < 0,
     overAllocated: allocatedMinor > input.targetTotalMinor,
   };
 }

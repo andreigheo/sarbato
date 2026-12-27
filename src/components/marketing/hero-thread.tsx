@@ -3,10 +3,8 @@
 import { useLayoutEffect, useRef } from "react";
 import styles from "./product-first-control-room.module.css";
 
-const threadChargeMs = 720;
+const threadChargeMs = 440;
 const threadFadeMs = 240;
-
-const easeOutQuint = (progress: number) => 1 - Math.pow(1 - progress, 5);
 
 export function HeroThread() {
   const threadRef = useRef<HTMLDivElement>(null);
@@ -34,7 +32,6 @@ export function HeroThread() {
     )
       return;
 
-    let measureFrame: number | null = null;
     let motionFrame: number | null = null;
     let fadeTimer: number | null = null;
     let pathLength = 0;
@@ -53,40 +50,34 @@ export function HeroThread() {
       chargeEnd.style.opacity = renderedProgress > 0.002 ? "1" : "0";
     };
 
-    const animateCharge = (
-      from: number,
-      to: number,
-      duration: number,
-      easing: (progress: number) => number,
-      onComplete?: () => void,
-    ) => {
+    const stopMotion = () => {
       if (motionFrame !== null) window.cancelAnimationFrame(motionFrame);
+      motionFrame = null;
+    };
 
+    const animateCharge = () => {
+      stopMotion();
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        renderChargeProgress(to);
-        onComplete?.();
+        renderChargeProgress(1);
         return;
       }
 
+      // Keep the tip moving at near-constant speed until the final approach.
       const startedAt = performance.now();
       const tick = (now: number) => {
-        if (!active) return;
-        const elapsed = Math.min(1, (now - startedAt) / duration);
-        const progress = from + (to - from) * easing(elapsed);
-        renderChargeProgress(progress);
-
-        if (elapsed < 1) {
-          motionFrame = window.requestAnimationFrame(tick);
-        } else {
-          motionFrame = null;
-          onComplete?.();
-        }
+        const t = Math.max(0, Math.min(1, (now - startedAt) / threadChargeMs));
+        renderChargeProgress(t * (1.5 - 0.5 * t * t));
+        motionFrame = t < 1 ? window.requestAnimationFrame(tick) : null;
       };
-
       motionFrame = window.requestAnimationFrame(tick);
     };
 
     const update = () => {
+      const height = thread.getBoundingClientRect().height;
+      const charge = end.querySelector<HTMLElement>(
+        "[data-hero-thread-charge]",
+      );
+      const chargeRect = charge?.getBoundingClientRect();
       const heroRect = hero.getBoundingClientRect();
       const startRect = start.getBoundingClientRect();
       const endRect = end.getBoundingClientRect();
@@ -94,34 +85,38 @@ export function HeroThread() {
       const endX = endRect.left - heroRect.left;
 
       thread.style.setProperty("--thread-left", `${startX}px`);
-      thread.style.setProperty("--thread-top", `${startRect.bottom - heroRect.top}px`);
-      thread.style.setProperty("--thread-width", `${Math.max(0, endX - startX)}px`);
+      thread.style.setProperty(
+        "--thread-top",
+        `${startRect.bottom - heroRect.top}px`,
+      );
+      thread.style.setProperty(
+        "--thread-width",
+        `${Math.max(0, endX - startX)}px`,
+      );
       thread.dataset.ready = "true";
 
       if (end.dataset.showcaseView === "returning") return;
 
-      if (end.dataset.showcaseView !== "invitation") {
+      if (end.dataset.showcaseView !== "invitation" || !height || !chargeRect) {
+        stopMotion();
         thread.dataset.charging = "false";
-        renderChargeProgress(0);
+        renderedProgress = 0;
         return;
       }
 
-      const charge = end.querySelector<HTMLElement>("[data-hero-thread-charge]");
-      if (!charge) {
-        thread.dataset.charging = "false";
-        return;
-      }
-
-      const chargeRect = charge.getBoundingClientRect();
-      const baseEndY = (thread.getBoundingClientRect().height * 14) / 82;
+      const baseEndY = (height * 14) / 82;
       const targetX =
         chargeRect.left + chargeRect.width / 2 - heroRect.left - endX;
       const targetY =
-        chargeRect.top + chargeRect.height / 2 - heroRect.top -
+        chargeRect.top +
+        chargeRect.height / 2 -
+        heroRect.top -
         (startRect.bottom - heroRect.top) -
         baseEndY;
 
       if (targetX <= 0 || targetY <= 0) {
+        stopMotion();
+        renderedProgress = 0;
         thread.dataset.charging = "false";
         return;
       }
@@ -145,8 +140,6 @@ export function HeroThread() {
       chargeSvg.style.height = `${curveHeight}px`;
       chargeSvg.setAttribute("viewBox", `0 0 ${curveWidth} ${curveHeight}`);
       chargePath.setAttribute("d", path);
-      chargeEnd.setAttribute("cx", `${curveWidth}`);
-      chargeEnd.setAttribute("cy", `${targetY}`);
       pathLength = chargePath.getTotalLength();
       chargePath.style.strokeDasharray = `${pathLength}`;
       chargeSvg.style.setProperty("--thread-charge-length", `${pathLength}`);
@@ -154,23 +147,15 @@ export function HeroThread() {
 
       if (thread.dataset.charging !== "true") {
         thread.dataset.charging = "true";
-        animateCharge(
-          renderedProgress,
-          1,
-          threadChargeMs,
-          easeOutQuint,
-        );
+        animateCharge();
       }
     };
 
-    const measureSettledInvitation = () => {
-      if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);
+    const onViewChange = () => {
+      stopMotion();
       if (fadeTimer !== null) window.clearTimeout(fadeTimer);
 
       if (end.dataset.showcaseView === "returning") {
-        if (motionFrame !== null) window.cancelAnimationFrame(motionFrame);
-        motionFrame = null;
-
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           thread.dataset.charging = "false";
           renderChargeProgress(0);
@@ -187,23 +172,20 @@ export function HeroThread() {
         return;
       }
 
-      thread.dataset.charging = "false";
-      renderChargeProgress(0);
-      measureFrame = window.requestAnimationFrame(() => {
-        measureFrame = window.requestAnimationFrame(update);
-      });
+      // The final phone transform is applied with the view attribute.
+      update();
     };
 
     const observer = new ResizeObserver(update);
     observer.observe(hero);
     observer.observe(start);
     observer.observe(end);
-    const mutationObserver = new MutationObserver(measureSettledInvitation);
+    const mutationObserver = new MutationObserver(onViewChange);
     mutationObserver.observe(end, {
       attributes: true,
       attributeFilter: ["data-showcase-view"],
     });
-    window.addEventListener("resize", update);
+
     void document.fonts.ready.then(() => {
       if (active) update();
     });
@@ -211,12 +193,10 @@ export function HeroThread() {
 
     return () => {
       active = false;
-      if (measureFrame !== null) window.cancelAnimationFrame(measureFrame);
-      if (motionFrame !== null) window.cancelAnimationFrame(motionFrame);
+      stopMotion();
       if (fadeTimer !== null) window.clearTimeout(fadeTimer);
       observer.disconnect();
       mutationObserver.disconnect();
-      window.removeEventListener("resize", update);
     };
   }, []);
 

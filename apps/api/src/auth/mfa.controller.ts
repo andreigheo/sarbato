@@ -11,7 +11,7 @@ import {
 } from "@nestjs/common";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { apiResponse } from "../common/api-response";
 import type {
   AuthenticatedSession,

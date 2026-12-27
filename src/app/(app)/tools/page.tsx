@@ -384,7 +384,7 @@ function ToolResult({
       <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">
         {formatNumber(value)}
       </dd>
-      <p className="mt-0.5 text-[11px] text-faint">{note}</p>
+      <dd className="mt-0.5 text-[11px] text-faint">{note}</dd>
     </div>
   );
 }

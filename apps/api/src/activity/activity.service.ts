@@ -1,3 +1,4 @@
+import { activityActors } from "./activity-actors";
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import type { ActivityExportRequest } from "@weddingos/contracts";
@@ -24,10 +25,10 @@ export class ActivityService {
     },
   ) {
     const take = Math.min(Math.max(options.limit, 1), 100);
-    const items = await this.database.withContext(
+    const { items, actors } = await this.database.withContext(
       { userId, workspaceId },
-      (transaction) =>
-        transaction.activityItem.findMany({
+      async (transaction) => {
+        const items = await transaction.activityItem.findMany({
           where: {
             workspaceId,
             ...(options.category ? { category: options.category } : {}),
@@ -45,14 +46,23 @@ export class ActivityService {
             ? { cursor: { id: options.cursor }, skip: 1 }
             : {}),
           take: take + 1,
-        }),
+        });
+        return {
+          items,
+          actors: await activityActors(transaction, workspaceId, items),
+        };
+      },
     );
     const hasMore = items.length > take;
     const page = items.slice(0, take);
     return {
       items: page.map((item) => ({
         id: item.id,
-        actorName: item.actorName,
+        actorMembershipId: actors.get(item.actorUserId ?? "")?.id ?? null,
+        actorName:
+          actors.get(item.actorUserId ?? "")?.name ??
+          item.actorName ??
+          (item.actorUserId ? "Fost membru" : "Sarbato"),
         category: item.category,
         action: item.action,
         summary: item.summary,
@@ -85,6 +95,25 @@ export class ActivityService {
           where: { deduplicationKey: dedupe },
         });
         if (existing) return mapJob(existing);
+        // The export worker has no access to account profiles. Resolve the
+        // display names of matching workspace actors before queuing the job.
+        const rows = await transaction.activityItem.findMany({
+          where: {
+            workspaceId,
+            ...(input.activityIds ? { id: { in: input.activityIds } } : {}),
+            ...(input.category ? { category: input.category } : {}),
+            occurredAt: {
+              ...(input.from ? { gte: new Date(input.from) } : {}),
+              ...(input.to ? { lte: new Date(input.to) } : {}),
+            },
+          },
+          select: { actorUserId: true },
+          distinct: ["actorUserId"],
+        });
+        const actors = await activityActors(transaction, workspaceId, rows);
+        const actorNames = Object.fromEntries(
+          Array.from(actors, ([id, actor]) => [id, actor.name]),
+        );
         const eventId = randomUUID();
         const jobId = await this.asyncEvents.record(transaction, {
           eventName: "activity.export_requested.v1",
@@ -98,7 +127,10 @@ export class ActivityService {
           userVisibleJob: true,
           payload: {
             subject: { eventId },
-            export: { requestedByUserId: userId, filters: input },
+            export: {
+              requestedByUserId: userId,
+              filters: { ...input, actorNames },
+            },
           },
         });
         if (!jobId) throw new Error("Activity export job was not created");

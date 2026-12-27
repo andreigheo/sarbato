@@ -54,6 +54,7 @@ export function CinematicReveal({
   autoRevealDelayMs,
   variant = "guest",
   showReplay = true,
+  focusOnOpen = true,
 }: {
   settings: CinematicRevealSettings;
   children: React.ReactNode;
@@ -62,6 +63,7 @@ export function CinematicReveal({
   autoRevealDelayMs?: number;
   variant?: "guest" | "embedded";
   showReplay?: boolean;
+  focusOnOpen?: boolean;
 }) {
   const embedded = variant === "embedded";
   const monogram = settings.monogram?.trim() ?? "";
@@ -151,10 +153,11 @@ export function CinematicReveal({
   );
 
   const focusInvitation = React.useCallback(() => {
+    if (!focusOnOpen) return;
     rootRef.current
       ?.querySelector<HTMLElement>("[data-invitation-renderer]")
       ?.focus({ preventScroll: true });
-  }, []);
+  }, [focusOnOpen]);
 
   const completeOpening = React.useCallback(() => {
     if (openingTimerRef.current !== null) {

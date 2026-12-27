@@ -40,6 +40,7 @@ export function EventThread({ items }: { items: EventThreadItem[] }) {
             return (
               <li key={item.href} className="min-w-0 border-r border-line last:border-r-0">
                 <Link
+                  prefetch={false}
                   href={item.href}
                   className="group relative flex min-h-28 flex-col px-4 pb-4 pt-5 transition-colors hover:bg-brand-softer/60 focus-visible:bg-brand-softer"
                 >

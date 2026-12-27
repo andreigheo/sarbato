@@ -1,4 +1,7 @@
 "use client";
+import { downloadBlob } from "@/lib/download-blob";
+import {DemoSummary} from "@/components/guest/demo-summary";
+import { useSearchParams, useRouter } from "next/navigation";
 
 import Link from "next/link";
 import * as React from "react";
@@ -195,6 +198,7 @@ const issueLabels: Record<string, string> = {
 };
 
 export default function SeatingPage() {
+  const router = useRouter();
   const { currentWorkspace, bootstrap, demoMode } = useWorkspace();
   const { toast } = useToast();
   const [plans, setPlans] = React.useState<OperationResource[]>([]);
@@ -294,6 +298,7 @@ export default function SeatingPage() {
     [currentWorkspace],
   );
 
+  const params = useSearchParams();
   const load = React.useCallback(async () => {
     if (!currentWorkspace || demoMode) return;
     setLoading(true);
@@ -314,7 +319,6 @@ export default function SeatingPage() {
       setEvents(weddingEvents);
       setEventId((current) => current || weddingEvents[0]?.id || "");
       setSpaceId((current) => current || String(venueList.items[0]?.id ?? ""));
-      const params = new URLSearchParams(window.location.search);
       const requestedPlan = params.get("plan");
       const requestedTable = params.get("table");
       const firstPlan =
@@ -330,7 +334,7 @@ export default function SeatingPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentWorkspace, demoMode, loadPlan]);
+  }, [currentWorkspace, demoMode, loadPlan, params]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -1168,11 +1172,11 @@ export default function SeatingPage() {
 
   if (demoMode)
     return (
-      <EmptyState
+      <><DemoSummary/><EmptyState
         icon={Armchair}
         title="Planul de mese este izolat în demo"
         description="Ieși din modul demo pentru a lucra cu invitații și mesele persistente."
-      />
+      /></>
     );
   if (loading) return <SeatingLoading />;
   if (error)
@@ -1209,7 +1213,7 @@ export default function SeatingPage() {
               ? {
                   label: "Vezi opțiunile Plus",
                   onClick: () =>
-                    window.location.assign("/settings?tab=billing"),
+                    router.push("/settings?tab=billing"),
                   icon: <Lock className="size-4" />,
                 }
               : events.length
@@ -1220,7 +1224,7 @@ export default function SeatingPage() {
                 }
               : {
                   label: "Completează programul",
-                  onClick: () => window.location.assign("/onboarding"),
+                  onClick: () => router.push("/onboarding"),
                   icon: <ArrowRight className="size-4" />,
                 }
           }
@@ -1245,6 +1249,8 @@ export default function SeatingPage() {
   const assignmentByGuest = new Map(
     plan.assignments.map((item) => [item.guestId, item]),
   );
+  const focusGuest=plan.guests.find(g=>g.id===params.get("guest"));
+  const focusTable=plan.tables.find(t=>t.id===assignmentByGuest.get(focusGuest?.id??"")?.seatingTableId);
   const eligibleGuests = plan.guests.filter((guest) => guest.eligible);
   const unseated = eligibleGuests.filter(
     (guest) => !assignmentByGuest.has(guest.id),
@@ -1294,6 +1300,10 @@ export default function SeatingPage() {
       className="mx-auto max-w-[1560px] space-y-5"
       data-testid="seating-page"
     >
+      {params.get("guest")&&<div role="status" className="flex items-center justify-between rounded-xl bg-subtle p-4 text-sm">
+        {focusGuest?<span>{focusGuest.firstName} {focusGuest.lastName} · {focusGuest.eligible?"Confirmat":"Fără confirmare"} · {focusTable?.name??"Fără masă"}</span>:"Persoana nu apare în acest plan."}
+        {focusTable&&<Button size="sm" onClick={()=>openTableInspector(focusTable.id)}>Vezi masa</Button>}
+      </div>}
       <PageHeader
         title="Plan de mese"
         description="Așază invitații confirmați, verifică meniurile și publică doar când planul este gata."
@@ -1382,7 +1392,7 @@ export default function SeatingPage() {
                 </DropdownItem>
                 <DropdownItem
                   icon={<UtensilsCrossed />}
-                  onSelect={() => window.location.assign("/menus")}
+                  onSelect={() => router.push("/menus")}
                 >
                   Meniuri și alergii
                 </DropdownItem>
@@ -1790,6 +1800,7 @@ export default function SeatingPage() {
         open={publishOpen}
         plan={plan}
         openIssues={openIssues}
+        inspect={openTableInspector}
         reason={publishReason}
         setReason={setPublishReason}
         publishing={action === "publish"}
@@ -3744,6 +3755,7 @@ function SuggestionModal({
 }
 
 function PublishModal({
+  inspect,
   open,
   plan,
   openIssues,
@@ -3756,6 +3768,7 @@ function PublishModal({
   open: boolean;
   plan: SeatingPlanResource;
   openIssues: OperationResource[];
+  inspect:(id:string)=>void;
   reason: string;
   setReason: (value: string) => void;
   publishing: boolean;
@@ -3812,6 +3825,11 @@ function PublishModal({
           <p className="text-xs text-faint">probleme deschise</p>
         </div>
       </div>
+      {openIssues.length>0&&<ul className="mt-3 divide-y divide-line text-sm">{openIssues.map(issue=><li key={issue.id} className="flex flex-wrap items-center gap-2 py-2">
+        <span className="mr-auto">{issueLabels[String(issue.type)]??humanize(String(issue.type))} · {String(issue.detailsRedacted??issue.severity)}</span>
+        {Boolean(issue.guestId)&&<a className="text-brand underline" href={`/guests?guest=${encodeURIComponent(String(issue.guestId))}`} target="_blank" rel="noopener">Vezi invitatul</a>}
+        {Boolean(issue.tableId)&&<Button size="sm" variant="outline" onClick={()=>{onClose();inspect(String(issue.tableId))}}>Vezi masa</Button>}
+      </li>)}</ul>}
       {critical.length > 0 && (
         <div className="mt-4 space-y-3 rounded-xl border border-danger/40 bg-danger-soft p-3">
           <p className="flex items-center gap-2 text-sm font-semibold text-danger">
@@ -3951,14 +3969,6 @@ function seatingExportFileName(
   return `sarbato-${names[kind]}.${format}`;
 }
 
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
 
 function humanize(value: string) {
   const text = value.replaceAll("_", " ").trim();

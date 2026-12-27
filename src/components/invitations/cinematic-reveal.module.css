@@ -579,7 +579,7 @@
   height: 5.15rem;
   place-items: center;
   color: var(--reveal-accent-text);
-  transition: filter 0.2s ease-out, transform 0.2s ease-out;
+  transition: transform 0.2s ease-out;
 }
 
 .openButton:hover {
@@ -587,7 +587,6 @@
 }
 
 .openButton:hover .seal {
-  filter: brightness(1.06) saturate(1.04);
   transform: rotate(-1.5deg) scale(1.025);
 }
 
@@ -946,5 +945,20 @@
 
   .seal {
     transition: none;
+  }
+}
+
+/* WebKit can crash when the masked wax and its nested filters move together.
+   Keep the artwork, tint and motion, with a single painted shadow. */
+@supports (-webkit-hyphens: none) {
+  .seal [data-seal-style] {
+    filter: none;
+    transform: none;
+    border-radius: 50%;
+    box-shadow: 0 0.55rem 0.55rem rgb(20 7 22 / 24%);
+  }
+
+  .seal [data-seal-style] img {
+    filter: none;
   }
 }

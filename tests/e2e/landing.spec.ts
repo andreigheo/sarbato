@@ -148,10 +148,10 @@ test("landing desktop — Product-first control room V1", async ({
 
   const unresolved = await page
     .getByRole("banner")
-    .locator('a[href^="#"]')
+    .locator('a[href^="/#"]')
     .evaluateAll((links) =>
       links
-        .map((link) => link.getAttribute("href"))
+        .map((link) => link.getAttribute("href")?.slice(1))
         .filter((href): href is string => Boolean(href))
         .filter((href) => document.querySelector(href) === null),
     );
@@ -160,12 +160,14 @@ test("landing desktop — Product-first control room V1", async ({
   await expect(page.locator("#planificare")).toContainText(
     "Planul activităților",
   );
-  await expect(page.locator("#invitatii")).toContainText("Status RSVP");
+  await expect(page.locator("#invitatii")).toContainText(
+    "Vezi cine a confirmat.",
+  );
   await expect(page.locator("#furnizori")).toContainText(
-    "Furnizori, buget și logistică. Totul conectat.",
+    "De la ofertă la buget.",
   );
   await expect(page.locator("#ziua-evenimentului")).toContainText(
-    "Comanda evenimentului",
+    "Programul serii",
   );
   await expect(page.getByRole("contentinfo")).toHaveCount(1);
 
@@ -215,6 +217,11 @@ test("landing mobil — meniu, ordine și adaptare", async ({
   await expectSoundHeadingStructure(page);
   await expectNoAxeViolations(page);
 
+  const faq = page.getByTestId("faq-section");
+  await expect(faq.getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(faq.locator("details:visible")).toHaveCount(7);
+  await expect(page.locator("#produs")).not.toContainText("128 din 240");
+
   const stageFlow = page.locator('[aria-label="Firul etapelor evenimentului"]');
   await expect(stageFlow.locator("[data-stage-index]")).toHaveCount(7);
   const stageBounds = await stageFlow
@@ -238,9 +245,7 @@ test("landing mobil — meniu, ordine și adaptare", async ({
     expect(widths.scroll).toBe(widths.client);
   }
 
-  await expect(
-    page.locator('#furnizori [class*="vendorCards"] [role="listitem"]'),
-  ).toHaveCount(3);
+  await expect(page.locator("#furnizori dd")).toHaveCount(3);
   await capture(page, testInfo, "landing-control-room-mobile");
   expect(browserErrors).toEqual([]);
 });
@@ -357,13 +362,13 @@ test("abonamente — păstrează prețurile și limitele comerciale actuale", as
     "Până la 50 de invitați și 2 colaboratori",
   );
   await expect(plans.nth(1)).toContainText("Plus");
-  await expect(plans.nth(1)).toContainText("7 €");
+  await expect(plans.nth(1).getByText("27 €", { exact: true })).toBeVisible();
   await expect(plans.nth(1)).toContainText(
     "Până la 200 de invitați și 5 colaboratori",
   );
   await expect(plans.nth(1)).toHaveAttribute("data-featured", "true");
   await expect(plans.nth(2)).toContainText("Pro");
-  await expect(plans.nth(2)).toContainText("17 €");
+  await expect(plans.nth(2).getByText("59 €", { exact: true })).toBeVisible();
   await expect(plans.nth(2)).toContainText(
     "Până la 500 de invitați și 15 colaboratori",
   );
@@ -373,7 +378,9 @@ test("abonamente — păstrează prețurile și limitele comerciale actuale", as
     .all()) {
     await expect(link).toHaveAttribute("href", "/create-account");
   }
-  await expect(section).toContainText("Paddle procesează abonamentul Sarbato");
+  await expect(section).toContainText(
+    "Paddle procesează abonamentul și pachetele de credite Sarbato",
+  );
   await expect(section).toContainText(
     "Creezi evenimentul, apoi alegi sau schimbi planul din setările contului.",
   );
@@ -403,7 +410,9 @@ test("abonamente — păstrează prețurile și limitele comerciale actuale", as
     await expect(plan).toBeVisible();
     await expect(plan.getByRole("link", { name: /Începe/ })).toBeVisible();
   }
-  await expect(section).toContainText("Paddle procesează abonamentul Sarbato");
+  await expect(section).toContainText(
+    "Paddle procesează abonamentul și pachetele de credite Sarbato",
+  );
   await expect(
     section.getByRole("link", { name: "Vezi întrebările frecvente" }),
   ).toBeVisible();
@@ -494,11 +503,10 @@ test("Semnătura Sarbato — reproduce cele trei promisiuni aprobate", async ({
 
 test("Hero-ul trece din dashboard în invitația Sarbato fără salt de layout", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await dismissCookieBanner(page);
 
   const showcase = page.getByTestId("product-showcase");
   await expect(showcase).toHaveAttribute("data-showcase-view", "dashboard");
@@ -508,13 +516,22 @@ test("Hero-ul trece din dashboard în invitația Sarbato fără salt de layout",
     timeout: 5_000,
   });
   await expect(
-    showcase.getByRole("heading", { name: "THE ASSEMBLY / 2026" }),
+    showcase.getByRole("heading", { name: "The Assembly" }),
   ).toBeVisible();
   await expect(showcase.locator("[data-hero-thread-charge]")).toBeHidden();
   const completeInvitation = showcase.getByTestId("hero-complete-invitation");
   await expect(completeInvitation).toContainText("Programul serii");
-  await expect(completeInvitation).toContainText("Locul tău este rezervat");
+  await expect(completeInvitation).toContainText("Mara, vii și tu?");
 
+  // The consent banner mounts after hydration, sometimes after page.goto in WebKit.
+  await dismissCookieBanner(page);
+  const screen = showcase.getByTestId("hero-invitation-screen");
+  const captureInvitation = async (step: string) => {
+    await screen.screenshot({
+      path: testInfo.outputPath(`invitation-${step}.png`),
+    });
+  };
+  await captureInvitation("cover");
   const invitationDocument = completeInvitation.locator(
     "[data-invitation-renderer]",
   );
@@ -526,14 +543,31 @@ test("Hero-ul trece din dashboard în invitația Sarbato fără salt de layout",
     invitationScroll.clientHeight,
   );
 
-  await invitationDocument.evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
-  });
+  await completeInvitation
+    .getByRole("button", { name: /Programul serii/i })
+    .click();
+  const program = completeInvitation.locator("[data-program]");
+  await expect(program).toBeFocused();
+  await expect(program.getByRole("listitem")).toHaveCount(4);
+  await expect(program.getByRole("heading")).toBeInViewport();
+  await captureInvitation("program");
+  await completeInvitation
+    .getByRole("button", { name: /Răspunde invitației/i })
+    .press("Enter");
+  await expect(
+    completeInvitation.getByRole("button", { name: "Da, vin" }),
+  ).toBeInViewport();
   await expect(
     completeInvitation.getByRole("heading", {
-      name: "Locul tău este rezervat",
+      name: "Mara, vii și tu?",
     }),
   ).toBeVisible();
+  await captureInvitation("reply");
+  await completeInvitation.getByRole("button", { name: "Da, vin" }).click();
+  await expect(
+    completeInvitation.getByRole("heading", { name: "Te așteptăm, Mara!" }),
+  ).toBeInViewport();
+  await captureInvitation("thanks");
   const after = await showcase.boundingBox();
 
   expect(before).not.toBeNull();
@@ -575,15 +609,29 @@ test("Dashboardul se transformă în telefon, iar invitația lasă controlul use
     timeout: 2_000,
   });
   const envelopeFlap = embeddedReveal.locator("[data-reveal-envelope-flap]");
-  await expect(envelopeFlap).toHaveCSS("animation-duration", "1.5s");
-  await expect(envelopeFlap).toHaveCSS("animation-delay", "0.35s");
-  await expect(
-    embeddedReveal.locator("[data-reveal-envelope-flap-back]"),
-  ).toHaveCSS("animation-duration", "0.75s");
-  await page.waitForTimeout(900);
-  await expect(embeddedReveal).toHaveAttribute("data-reveal-state", "opening");
+  const lining = embeddedReveal.locator("[data-reveal-envelope-flap-back]");
   const invitationLayer = showcase.locator("[data-reveal-invitation]");
-  await expect(invitationLayer).toHaveCSS("transform", "none");
+  await expect(invitationLayer).toHaveAttribute("inert", "");
+  // Both sides rotate around the same fold. The invitation itself must
+  // emerge from inside the pocket before it expands to the phone width.
+  await expect(envelopeFlap).toHaveCSS("transform-origin", /px 0px/);
+  await expect(lining).toHaveCSS("transform-origin", /px 0px/);
+  await expect
+    .poll(
+      () =>
+        invitationLayer.evaluate((card) => {
+          const rect = card.getBoundingClientRect();
+          const screen = card.parentElement!.getBoundingClientRect();
+          return (
+            getComputedStyle(card).opacity === "1" &&
+            rect.width < screen.width * 0.9 &&
+            rect.y > screen.y
+          );
+        }),
+      { intervals: [60], timeout: 2700 },
+    )
+    .toBe(true);
+  await expect(embeddedReveal).toHaveAttribute("data-reveal-state", "opening");
   const screenCenter = await phoneScreen.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
     return bounds.x + bounds.width / 2;
@@ -650,6 +698,9 @@ test("Dashboardul se transformă în telefon, iar invitația lasă controlul use
       timeout: 7_000,
     },
   );
+  await expect(invitationLayer).toHaveCSS("transform", "none");
+  await expect(invitationLayer).not.toHaveAttribute("inert", "");
+  await expect(envelopeFlap).toHaveCount(0);
   const invitationDocument = showcase.locator("[data-invitation-renderer]");
   const scrollBefore = await invitationDocument.evaluate(
     (element) => element.scrollTop,
@@ -672,9 +723,23 @@ test("Dashboardul se transformă în telefon, iar invitația lasă controlul use
   });
   await expect(
     showcase.getByRole("heading", {
-      name: "Locul tău este rezervat",
+      name: "Mara, vii și tu?",
     }),
   ).toBeVisible();
+  const confirm = showcase.getByRole("button", {
+    name: "Da, vin",
+  });
+  await confirm.click();
+  await expect(showcase.getByRole("status")).toContainText(
+    "Te așteptăm, Mara!",
+  );
+  await expect(completeInvitation).not.toContainText("Bilet de acces");
+  await expect(
+    completeInvitation.getByText(/Răspunsul nu se trimite/),
+  ).toBeInViewport();
+  await showcase.getByRole("button", { name: "Schimbă răspunsul" }).click();
+  await expect(showcase.getByRole("status")).toContainText("Mara, vii și tu?");
+  await expect(confirm).toBeEnabled();
   await expectNoHorizontalOverflow(page);
 });
 
@@ -696,6 +761,23 @@ test("Hero-ul reia la infinit dashboardul după prezentarea completă a invitaț
   });
 
   const completeInvitation = showcase.getByTestId("hero-complete-invitation");
+  const program = completeInvitation.locator("[data-program]");
+  await expect
+    .poll(
+      () =>
+        program.evaluate((el) => {
+          const parent = el.parentElement!;
+          return Math.abs(el.offsetTop - parent.scrollTop);
+        }),
+      { timeout: 12000 },
+    )
+    .toBeLessThan(2);
+  await page.waitForTimeout(600);
+  expect(
+    await program.evaluate((el) =>
+      Math.abs(el.offsetTop - el.parentElement!.scrollTop),
+    ),
+  ).toBeLessThan(2);
   await expect(completeInvitation).toHaveAttribute(
     "data-auto-scroll",
     "complete",
@@ -865,202 +947,266 @@ test("banda de servicii — rulează continuu și se închide fără gol", async
   await expectNoHorizontalOverflow(page);
 });
 
-test("planificarea — reproduce geometria și toolbarul conceptului", async ({
+test("planificarea — lista și calendarul păstrează sarcinile și termenele", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 864, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#planificare");
   await dismissCookieBanner(page);
+  const panel = page.locator("#planificare").getByRole("region");
+  const calendar = panel.getByRole("button", { name: "Calendar" });
+  const list = panel.getByRole("button", { name: "Listă" });
 
-  const section = page.locator("#planificare");
-  const panel = section.locator('[class*="planningPanel"]');
-  const toolbar = panel.locator('[class*="planningToolbar"]');
-  const table = panel.locator("table");
-  const scrollRegion = panel.getByRole("region", {
-    name: "Tabelul activităților",
-  });
-
-  await expect(toolbar).toContainText("ListăCalendarKanban");
-  await expect(toolbar).toContainText("Toate responsabilitățile");
-  await expect(panel.locator('[class*="responsibilityAvatar"]')).toHaveCount(5);
-
-  const panelBox = await panel.boundingBox();
-  const toolbarBox = await toolbar.boundingBox();
-  const tableBox = await table.boundingBox();
-  expect(panelBox).not.toBeNull();
-  expect(toolbarBox).not.toBeNull();
-  expect(tableBox).not.toBeNull();
-
-  expect(panelBox!.x).toBeGreaterThanOrEqual(271);
-  expect(panelBox!.x).toBeLessThanOrEqual(273);
-  expect(panelBox!.width).toBeGreaterThanOrEqual(551);
-  expect(panelBox!.width).toBeLessThanOrEqual(553);
-  expect(panelBox!.height).toBeGreaterThanOrEqual(317);
-  expect(panelBox!.height).toBeLessThanOrEqual(321);
-  expect(toolbarBox!.height).toBeGreaterThanOrEqual(24);
-  expect(toolbarBox!.height).toBeLessThanOrEqual(26);
-  expect(tableBox!.y - panelBox!.y).toBeGreaterThanOrEqual(93);
-  expect(tableBox!.y - panelBox!.y).toBeLessThanOrEqual(96);
-
-  const widths = await scrollRegion.evaluate((element) => ({
-    client: element.clientWidth,
-    scroll: element.scrollWidth,
-  }));
-  expect(widths.scroll).toBe(widths.client);
-  await expectNoHorizontalOverflow(page);
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  const mobileWidths = await scrollRegion.evaluate((element) => ({
-    client: element.clientWidth,
-    scroll: element.scrollWidth,
-  }));
-  expect(mobileWidths.scroll).toBe(mobileWidths.client);
-  await expect(panel.locator("tbody td[data-label]")).toHaveCount(20);
-  await expectNoHorizontalOverflow(page);
+  for (const width of [864, 390, 320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width === 864) {
+      const box = await panel.boundingBox();
+      expect(box!.x).toBeCloseTo(272, 0);
+      expect(box!.width).toBeCloseTo(552, 0);
+    }
+    await expect(list).toHaveAttribute("aria-pressed", "true");
+    const rows = panel.locator("tbody tr");
+    await expect(rows).toHaveCount(4);
+    await expect(rows.first()).toContainText("Trimite invitațiile");
+    await expect(rows.first()).toContainText("1 octombrie");
+    await expect(rows.first().getByText("Comunicare")).toBeVisible();
+    await expect(rows.first().getByText("Finalizată")).toBeVisible();
+    await calendar.press("Enter");
+    await expect(calendar).toHaveAttribute("aria-pressed", "true");
+    const dates = panel.getByRole("listitem");
+    await expect(dates).toHaveCount(4);
+    await expect(dates.first()).toContainText("Trimite invitațiile");
+    await expect(dates.first()).toContainText("Comunicare");
+    await expect(dates.first().locator("time")).toHaveText("1Octombrie");
+    await expectNoHorizontalOverflow(page);
+    await list.click();
+    await expect(rows.first()).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  }
 });
 
-test("invitații — reproduce tabelul, acțiunile și proporțiile conceptului", async ({
+for (const width of [390, 1280]) {
+  test(`invitația demonstrativă — confirmare, listă și revenire la ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: width === 390 ? 705 : 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/#invitatii");
+    await dismissCookieBanner(page);
+    const guests = page.locator("#invitatii");
+    const mara = guests.getByRole("row").filter({ hasText: "Mara" });
+    const hero = page.locator("#produs");
+    const result = hero.getByRole("link", { name: "Vezi răspunsul în listă" });
+    const mutations: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" && r.url().includes("/api/"))
+        mutations.push(r.url());
+    });
+    await expect(mara).toContainText("În așteptare");
+    await guests
+      .getByRole("link", { name: "Încearcă invitația Marei" })
+      .click();
+    await expect(page).toHaveURL(/#produs$/);
+    await expect(hero).toHaveAttribute("data-auto-cycle", "paused");
+    await expect(result).toHaveCount(0);
+    await hero.getByRole("button", { name: "Programul serii" }).click();
+    await hero.getByRole("button", { name: "Răspunde invitației" }).click();
+    await hero.getByRole("button", { name: "Da, vin" }).click();
+    await expect(result).toBeInViewport();
+    await expect(hero.getByRole("status")).toContainText("Te așteptăm, Mara!");
+    await expect(mara).toContainText("A confirmat");
+    await expect(hero).not.toContainText("Plan de mese");
+    await expect(hero.getByText(/Răspunsul nu se trimite/)).toBeInViewport();
+    await expect(
+      hero.getByRole("button", { name: "Schimbă răspunsul" }),
+    ).toBeInViewport();
+    await page.screenshot({ path: testInfo.outputPath("hero-confirmare.png") });
+    await result.click();
+    await expect(page).toHaveURL(/#invitatii$/);
+    await expect(mara).toBeInViewport();
+    await expect(guests.locator("tbody tr:visible")).toHaveCount(
+      width === 390 ? 1 : 4,
+    );
+    await page.screenshot({
+      path: testInfo.outputPath("lista-confirmare.png"),
+    });
+    await page.setViewportSize({
+      width: width === 390 ? 1280 : 390,
+      height: 900,
+    });
+    await guests.getByRole("link", { name: "Înapoi la invitație" }).click();
+    const reset = hero.getByRole("button", { name: "Schimbă răspunsul" });
+    await expect(reset).toBeInViewport();
+    await reset.click();
+    await expect(mara).toContainText("În așteptare");
+    await expect(result).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+    expect(mutations).toEqual([]);
+  });
+}
+
+test("panoul de produs deschide invitația în pagină și trimite la exemple", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 864, height: 1000 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await dismissCookieBanner(page);
-
-  const section = page.locator("#invitatii");
-  const panel = section.locator('[class*="guestsPanel"]');
-  const frame = panel.locator('[class*="guestTableFrame"]');
-  const scrollRegion = panel.getByRole("region", {
-    name: "Tabelul invitaților",
-  });
-
-  await expect(panel.locator("thead th")).toHaveCount(6);
-  await expect(panel.locator("thead")).toContainText(
-    "NumeEmailSegmentStatus RSVP",
-  );
-  await expect(panel.locator('[class*="guestIconCell"]')).toHaveCount(10);
-  await expect(panel.locator('[class*="guestIconCell"] svg')).toHaveCount(7);
-  await expect(panel.locator('[class*="panelActions"] svg')).toHaveCount(2);
-  await expect(panel.locator('[class*="panelFooter"]')).toContainText(
-    "+ Adaugă invitatExportă lista",
-  );
-  await expect(panel.locator("tbody tr").first()).toContainText(
-    "Maria Popescumaria.popescu@email.roEchipăA răspuns",
-  );
-  await expect(panel.locator("tbody tr").nth(3)).toContainText(
-    "Vlad Marinescuvlad.marinescu@email.roPresăNu a răspuns",
-  );
-  await expect(panel.locator('[class*="statusdanger"]')).toHaveCount(2);
-
-  const panelBox = await panel.boundingBox();
-  const frameBox = await frame.boundingBox();
-  expect(panelBox).not.toBeNull();
-  expect(frameBox).not.toBeNull();
-  expect(panelBox!.x).toBeGreaterThanOrEqual(271);
-  expect(panelBox!.x).toBeLessThanOrEqual(273);
-  expect(panelBox!.width).toBeGreaterThanOrEqual(551);
-  expect(panelBox!.width).toBeLessThanOrEqual(553);
-  expect(panelBox!.height).toBeGreaterThanOrEqual(298);
-  expect(panelBox!.height).toBeLessThanOrEqual(302);
-  expect(frameBox!.y - panelBox!.y).toBeGreaterThanOrEqual(81);
-  expect(frameBox!.y - panelBox!.y).toBeLessThanOrEqual(84);
-  expect(frameBox!.height).toBeGreaterThanOrEqual(199);
-  expect(frameBox!.height).toBeLessThanOrEqual(203);
-
-  const widths = await scrollRegion.evaluate((element) => ({
-    client: element.clientWidth,
-    scroll: element.scrollWidth,
-  }));
-  expect(widths.scroll).toBe(widths.client);
-  await expectNoHorizontalOverflow(page);
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  const mobileWidths = await scrollRegion.evaluate((element) => ({
-    client: element.clientWidth,
-    scroll: element.scrollWidth,
-  }));
-  expect(mobileWidths.scroll).toBe(mobileWidths.client);
-  await expect(panel.locator("tbody td[data-label]")).toHaveCount(20);
-  await expectNoHorizontalOverflow(page);
-});
-
-test("furnizori și buget — reproduce matricea și raportul unificat din concept", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 864, height: 1000 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await dismissCookieBanner(page);
-
-  const section = page.locator("#furnizori");
-  const panel = section.locator('[class*="commercePanel"]');
-  const vendorMatrix = panel.locator('table[class*="vendorMatrix"]');
-  const vendorRegion = panel.getByRole("region", {
-    name: "Comparație furnizori",
-  });
-  const budgetBreakdown = panel.locator('[class*="budgetBreakdown__"]');
-
-  await expect(panel).not.toContainText("Furnizori și buget");
-  await expect(vendorMatrix.locator("thead")).toContainText(
-    "Bright VisionFoto-VideoSoundProTehnicLightArtLighting",
-  );
-  await expect(vendorMatrix.locator("tbody tr").first()).toContainText(
-    "Preț total (RON)12.800Recomandat14.20011.900",
-  );
-  await expect(vendorMatrix.locator("tbody tr").nth(1)).toContainText(
-    "DisponibilitateDisponibilDisponibilParțial",
-  );
-  await expect(vendorMatrix.locator("tbody tr").last()).toContainText(
-    "Termen de plată30 zile30 zile15 zile",
-  );
-  await expect(vendorMatrix.locator('[class*="rating"] svg')).toHaveCount(15);
+  const dashboard = page.locator("#produs");
+  expect(
+    await dashboard
+      .locator("[data-metric-key] a")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+  ).toEqual(["#invitatii", "#furnizori", "#planificare", "#furnizori"]);
+  await dashboard.getByRole("link", { name: "Vezi invitația" }).click();
+  await expect(page).toHaveURL(/#produs$/);
+  await expect(dashboard).toHaveAttribute("data-showcase-view", "invitation");
   await expect(
-    vendorMatrix.locator('[class*="rating"] svg[data-active="true"]'),
-  ).toHaveCount(12);
-
-  await expect(panel).toContainText(
-    "BugetVezi raportTotal buget120.000 RONCheltuit81.600 RON (68%)",
+    dashboard.getByRole("heading", { name: "The Assembly" }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Vezi produsul", exact: true })
+    .first()
+    .click();
+  await expect(dashboard).toHaveAttribute("data-showcase-view", "dashboard");
+  await expect(
+    dashboard.getByRole("link", { name: "Vezi invitația" }),
+  ).toBeVisible();
+  await expect(page.locator("#solutii a[href='/create-account']")).toHaveCount(
+    0,
   );
-  await expect(budgetBreakdown).toContainText(
-    "CategorieCheltuitLocație36.000 RON90%Tehnic10.400 RON61%Catering16.800 RON70%Marketing6.900 RON46%Altele3.500 RON35%",
-  );
+});
 
-  const panelBox = await panel.boundingBox();
-  const matrixBox = await vendorMatrix.boundingBox();
-  const budgetBox = await budgetBreakdown.boundingBox();
-  expect(panelBox).not.toBeNull();
-  expect(matrixBox).not.toBeNull();
-  expect(budgetBox).not.toBeNull();
-  expect(panelBox!.x).toBeGreaterThanOrEqual(39);
-  expect(panelBox!.x).toBeLessThanOrEqual(41);
-  expect(panelBox!.width).toBeGreaterThanOrEqual(551);
-  expect(panelBox!.width).toBeLessThanOrEqual(553);
-  expect(panelBox!.height).toBeGreaterThanOrEqual(229);
-  expect(panelBox!.height).toBeLessThanOrEqual(233);
-  expect(matrixBox!.width).toBeGreaterThanOrEqual(265);
-  expect(matrixBox!.width).toBeLessThanOrEqual(268);
-  expect(matrixBox!.height).toBeGreaterThanOrEqual(155);
-  expect(matrixBox!.height).toBeLessThanOrEqual(159);
-  expect(budgetBox!.width).toBeGreaterThanOrEqual(231);
-  expect(budgetBox!.width).toBeLessThanOrEqual(234);
-  expect(budgetBox!.height).toBeGreaterThanOrEqual(120);
-  expect(budgetBox!.height).toBeLessThanOrEqual(124);
+test("furnizori — oferta și bugetul se schimbă împreună, plata rămâne directă", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#furnizori");
+  await dismissCookieBanner(page);
+  const section = page.locator("#furnizori");
+  await expect(section).not.toContainText("RON");
+  for (const width of [320, 390, 640, 641, 768, 864, 1440]) {
+    const mobile = width <= 640;
+    await page.setViewportSize({ width, height: 900 });
+    await expect(
+      section.getByText(
+        mobile
+          ? /Plătești direct furnizorului/
+          : /plata o faci direct către furnizor/,
+      ),
+    ).toBeVisible();
+    const status = section.locator("dd");
+    await expect(status.nth(0)).toHaveText("Acceptată");
+    await expect(status.nth(1)).toHaveText("Confirmată");
+    await expect(
+      status.nth(2).getByText(mobile ? "Adăugat" : "Asociat", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      section.getByText(mobile ? "Sumă rezervată" : "Sumă angajată"),
+    ).toBeVisible();
+    await section
+      .getByRole("button", {
+        name: mobile ? "Vezi oferta inițială" : "Înainte de acceptare",
+      })
+      .click();
+    await expect(status.nth(0)).toHaveText("În analiză");
+    await expect(status.nth(1)).toHaveText("Neconfirmată");
+    await expect(
+      status
+        .nth(2)
+        .getByText(mobile ? "În așteptare" : "Neasociat", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      section.getByText(mobile ? "Nimic rezervat" : "Fără angajament"),
+    ).toBeVisible();
+    await section
+      .getByRole("button", {
+        name: mobile ? "Vezi oferta acceptată" : "După acceptare",
+      })
+      .click();
+    for (const panel of await page
+      .locator("#solutii [data-demo-content]")
+      .all()) {
+      expect(
+        await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0);
+    }
+    await expectNoHorizontalOverflow(page);
+  }
+});
 
-  const widths = await vendorRegion.evaluate((element) => ({
-    client: element.clientWidth,
-    scroll: element.scrollWidth,
-  }));
-  expect(widths.scroll).toBe(widths.client);
-  await expectNoHorizontalOverflow(page);
-
+test("furnizori pe mobil — bugetul se extinde și urmărește oferta selectată", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(vendorRegion).toBeHidden();
-  const vendorCards = panel.locator('[class*="vendorCards"] [role="listitem"]');
-  await expect(vendorCards).toHaveCount(3);
-  await expect(vendorCards.first()).toContainText(
-    "Bright VisionFoto-VideoRecomandatPreț total12.800 RONDisponibilitateDisponibilEvaluare internăTermen de plată30 zile",
-  );
+  await page.goto("/#furnizori");
+  await dismissCookieBanner(page);
+  const section = page.locator("#furnizori");
+  const button = (name: string) =>
+    section.getByRole("button", { name, exact: true });
+  const rows = section.getByRole("listitem");
+  const selected = section.locator('li[data-selected="true"]');
+  await expect(rows).toHaveCount(1);
+  await expect(selected).toContainText("Foto-video");
+  await expect(button("Vezi toate")).toHaveAttribute("aria-expanded", "false");
+  await button("Vezi toate").press("Enter");
+  await expect(button("Restrânge")).toHaveAttribute("aria-expanded", "true");
+  await expect(rows).toHaveCount(4);
+  await button("Furnizorul următor").click();
+  await expect(selected).toContainText("Tehnic");
+  await expect(selected.getByText("Nimic rezervat")).toBeVisible();
+  await button("Vezi oferta acceptată").click();
+  await expect(selected.getByText("Sumă rezervată")).toBeVisible();
+  await button("Restrânge").click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Tehnic");
+  await button("Furnizorul anterior").click();
+  await expect(rows).toContainText("Foto-video");
+  await expect(selected.getByText("Sumă rezervată")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await expect(button("Vezi toate")).toBeHidden();
+  await expect(rows).toHaveCount(4);
+  await expect(section.getByRole("columnheader")).toHaveCount(3);
+  await expect(
+    rows.filter({ hasText: "Tehnic" }).getByText("Rezervat"),
+  ).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("furnizori — alegerea și starea fiecărei oferte se păstrează la schimbarea ecranului", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/#furnizori");
+  await dismissCookieBanner(page);
+  const section = page.locator("#furnizori");
+  const budgetLine = section.locator('li[data-selected="true"]');
+  const filter = section.getByRole("combobox", { name: "Categorie furnizori" });
+  await filter.selectOption({ label: "Lumini" });
+  await expect(section.getByRole("columnheader")).toHaveCount(1);
+  await expect(budgetLine).toContainText("Lumini");
+  await filter.selectOption({ label: "Toate" });
+  await expect(section.getByRole("columnheader")).toHaveCount(3);
+  const sound = section.getByRole("button", { name: /SoundPro/ });
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect(budgetLine).toContainText("Tehnic");
+  await expect(budgetLine).toContainText("Planificat");
+  await section.getByRole("button", { name: "După acceptare" }).click();
+  await expect(budgetLine).toContainText("Rezervat");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const advance = section.getByRole("button", { name: "Furnizorul următor" });
+  await advance.click();
+  await expect(section.getByText("LightArt", { exact: true })).toBeVisible();
+  await expect(budgetLine).toContainText("Lumini");
+  await expect(budgetLine.getByText("Nimic rezervat")).toBeVisible();
+  await advance.click();
+  await expect(budgetLine).toContainText("Foto-video");
+  await expect(budgetLine.getByText("Sumă rezervată")).toBeVisible();
+  await section.getByRole("button", { name: "Furnizorul anterior" }).click();
+  await expect(budgetLine).toContainText("Lumini");
+  await section.getByRole("button", { name: "Furnizorul anterior" }).click();
+  await expect(budgetLine).toContainText("Tehnic");
+  await expect(budgetLine.getByText("Sumă rezervată")).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
 
@@ -1112,85 +1258,50 @@ test("ultimele două capitole — inversează produsul și narațiunea doar pe e
   await expectNoHorizontalOverflow(page);
 });
 
-test("comanda evenimentului — reproduce programul, echipa și furnizorii din concept", async ({
+test("ziua evenimentului — parcurge și reia momentele din invitație", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 864, height: 1000 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#ziua-evenimentului");
   await dismissCookieBanner(page);
-
   const section = page.locator("#ziua-evenimentului");
-  const panel = section.locator('[class*="operationsPanel"]');
-  const grid = panel.locator('[class*="operationsGrid"]');
-  const scheduleRows = panel.locator('[class*="operationRow"]');
-  const alert = panel.locator('[class*="alertBar"]');
-
-  await expect(panel.getByText("Vezi tot", { exact: true })).toHaveCount(3);
-  await expect(scheduleRows).toHaveCount(6);
-  await expect(scheduleRows).toHaveText([
-    "08:00Sosire echipă tehnică",
-    "09:30Setup și testare",
-    "11:00Primirea invitaților",
-    "12:00Deschidere eveniment",
-    "13:00Sesiune 1",
-    "14:30Pauză de prânz",
-  ]);
-  await expect(panel.locator('[class*="operationRowActive"]')).toContainText(
-    "12:00Deschidere eveniment",
-  );
-
-  await expect(panel.locator('[class*="operationAvatar"]')).toHaveCount(10);
-  await expect(
-    panel.locator('section[aria-labelledby="team-preview-title"]'),
-  ).toContainText(
-    "Ioana PopescuProject ManagerOnlineRadu TomaLogisticăOnlineElena DinuCateringOnlineAndrei M.TehnicPe terenVlad M.HostPe teren",
-  );
-  await expect(
-    panel.locator('section[aria-labelledby="field-vendors-title"]'),
-  ).toContainText(
-    "Bright VisionFoto-VideoLa fața loculuiSoundProTehnicLa fața loculuiGastroPlusCateringLa fața loculuiCity EventsTransportPe drum",
-  );
-  await expect(
-    panel.locator('[class*="operationPresenceSuccess"]'),
-  ).toHaveCount(6);
-  await expect(
-    panel.locator('[class*="operationPresenceWarning"]'),
-  ).toHaveCount(2);
-  await expect(panel.locator('[class*="operationPresenceDanger"]')).toHaveCount(
-    1,
-  );
-  await expect(alert).toContainText(
-    "Alerte și actualizări11:42Livrarea echipamentelor a fost confirmată.Vezi toate",
-  );
-
-  const panelBox = await panel.boundingBox();
-  const gridBox = await grid.boundingBox();
-  const alertBox = await alert.boundingBox();
-  expect(panelBox).not.toBeNull();
-  expect(gridBox).not.toBeNull();
-  expect(alertBox).not.toBeNull();
-  expect(panelBox!.x).toBeGreaterThanOrEqual(39);
-  expect(panelBox!.x).toBeLessThanOrEqual(41);
-  expect(panelBox!.width).toBeGreaterThanOrEqual(551);
-  expect(panelBox!.width).toBeLessThanOrEqual(553);
-  expect(panelBox!.height).toBeGreaterThanOrEqual(257);
-  expect(panelBox!.height).toBeLessThanOrEqual(261);
-  expect(gridBox!.x - panelBox!.x).toBeGreaterThanOrEqual(16);
-  expect(gridBox!.x - panelBox!.x).toBeLessThanOrEqual(18);
-  expect(gridBox!.width).toBeGreaterThanOrEqual(523);
-  expect(gridBox!.width).toBeLessThanOrEqual(525);
-  expect(gridBox!.height).toBeGreaterThanOrEqual(159);
-  expect(gridBox!.height).toBeLessThanOrEqual(162);
-  expect(alertBox!.height).toBeGreaterThanOrEqual(39);
-  expect(alertBox!.height).toBeLessThanOrEqual(42);
-  await expectNoHorizontalOverflow(page);
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    panel.locator('[class*="operationAvatar"]').first(),
-  ).toBeVisible();
-  await expectNoHorizontalOverflow(page);
+  const schedule = section.locator("ol");
+  const current = schedule.locator('[aria-current="step"]');
+  const upcoming = schedule.locator('[aria-current="step"] + li');
+  const next = section.getByRole("button", { name: "Vezi următorul moment" });
+  for (const width of [1440, 864, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(schedule.locator("time")).toHaveText([
+      "18:00",
+      "19:00",
+      "20:30",
+      "22:00",
+    ]);
+    for (const [i, title] of ["Bun venit", "Conversații", "Cină"].entries()) {
+      if (i) await next.click();
+      await expect(current).toContainText(title);
+      await expect(current).toContainText("Acum");
+      await expect(upcoming).toContainText("Urmează");
+      await expect(upcoming).toContainText(
+        ["Conversații", "Cină", "Concert live"][i],
+      );
+    }
+    await section.getByRole("button", { name: "Reia programul" }).click();
+    await expect(current).toContainText("Bun venit");
+    for (const [name, member] of [
+      [/^Echipă/, "Vlad M."],
+      [/^Furnizori/, "City Events"],
+    ] as const) {
+      const toggle = section.getByRole("button", { name });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(section.getByText(member)).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await toggle.click();
+      await expect(section.getByText(member)).toBeHidden();
+    }
+    await expectNoHorizontalOverflow(page);
+  }
 });
 
 test("firul CTA final — unește bordura bannerului cu primul buton", async ({
@@ -1472,15 +1583,10 @@ test("cardurile de status din hero — urmează ordinea, iconografia și paleta 
     "Vezi lista",
     "Vezi furnizorii",
   ]);
-  await expect(cards.locator("strong")).toHaveText([
-    "128 / 240",
-    "68%",
-    "7",
-    "3",
-  ]);
+  await expect(cards.locator("strong")).toHaveText(["—", "—", "—", "—"]);
   await expect(cards.first().locator("xpath=..")).toHaveAttribute(
     "data-metric-source",
-    "demo",
+    "preview",
   );
 
   const geometry = await cards.evaluateAll((elements) =>
@@ -1720,4 +1826,193 @@ test("tranziția mobil-tabletă — nu lasă coloane fantomă sau salturi de lă
   const before = samples.find(({ viewport }) => viewport === 640)!;
   const after = samples.find(({ viewport }) => viewport === 641)!;
   expect(Math.abs(after.panelWidth - before.panelWidth)).toBeLessThan(2);
+});
+
+for (const width of [360, 1280]) {
+  test(`navigația publică revine la secțiunile de pe home inclusiv de pe paginile juridice la ${width}px`, async ({
+    page,
+  }) => {
+    const errors = collectBrowserErrors(page);
+    await page.setViewportSize({ width, height: 850 });
+    for (const route of [
+      "/termeni",
+      "/terms",
+      "/confidentialitate",
+      "/privacy",
+      "/rambursari",
+      "/cookies",
+      "/checkout",
+    ]) {
+      // Let Next finish the current page's prefetches before a hard
+      // navigation. WebKit reports interrupted fetches as page errors.
+      const response = await page.goto(route, { waitUntil: "networkidle" });
+      expect([200, 304], route).toContain(response?.status());
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await dismissCookieBanner(page);
+      await expectNoHorizontalOverflow(page);
+      if (width === 360) {
+        await page.getByRole("button", { name: "Deschide meniul" }).click();
+      }
+      const nav = page.getByRole("navigation", {
+        name: width === 360 ? "Navigație mobilă" : "Navigație principală",
+      });
+      const links = nav.locator("a[href*='#']");
+      await expect(links).toHaveCount(5);
+      expect(
+        await links.evaluateAll((items) =>
+          items.map((item) => item.getAttribute("href")),
+        ),
+      ).toEqual([
+        "/#produs",
+        "/#solutii",
+        "/#abonamente",
+        "/#intrebari",
+        "/#despre",
+      ]);
+      if (route === "/checkout") {
+        await nav.getByRole("link", { name: "Prețuri" }).click();
+        await expect(page).toHaveURL(/\/#abonamente$/);
+        await expect(page.locator("#abonamente")).toBeInViewport();
+        await page.waitForLoadState("networkidle");
+      } else if (width === 360) {
+        await page.keyboard.press("Escape");
+        await expect(nav).toBeHidden();
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("hero — firul pornește vizibil, iar animația nu mută focusul și se oprește în afara ecranului", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await dismissCookieBanner(page);
+  const cta = page.locator("[data-hero-thread-start]");
+  await cta.focus();
+  const showcase = page.getByTestId("product-showcase");
+  const thread = page.getByTestId("hero-thread");
+  const sample = await thread.evaluate(
+    (element) =>
+      new Promise<{ opacity: number; elapsed: number }>((resolve, reject) => {
+        const timeout = window.setTimeout(
+          () => reject(new Error("Firul nu s-a conectat")),
+          8000,
+        );
+        const svg = element.querySelectorAll("svg")[1];
+        const path = svg.querySelector("path")!;
+        const observer = new MutationObserver(() => {
+          if (element.dataset.charging !== "true") return;
+          observer.disconnect();
+          const start = performance.now();
+          const opacity = Number(getComputedStyle(svg).opacity);
+          const frame = () => {
+            if (parseFloat(path.style.strokeDashoffset) > 0)
+              requestAnimationFrame(frame);
+            else {
+              window.clearTimeout(timeout);
+              resolve({ opacity, elapsed: performance.now() - start });
+            }
+          };
+          requestAnimationFrame(frame);
+        });
+        observer.observe(element, {
+          attributes: true,
+          attributeFilter: ["data-charging"],
+        });
+      }),
+  );
+  expect(sample.opacity).toBe(1);
+  expect(sample.elapsed).toBeLessThan(700);
+  await testInfo.attach("thread-timing", {
+    body: JSON.stringify(sample),
+    contentType: "application/json",
+  });
+  const invitation = page.getByTestId("hero-complete-invitation");
+  await expect(invitation).toHaveAttribute("data-auto-scroll", "running");
+  await expect(cta).toBeFocused();
+  await expect(showcase).toHaveAttribute("data-auto-cycle", "running");
+  await expect
+    .poll(() =>
+      invitation
+        .locator("img")
+        .first()
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await page.screenshot({ path: testInfo.outputPath("hero-phone.png") });
+  await page.locator("#abonamente").scrollIntoViewIfNeeded();
+  await expect(showcase).toHaveAttribute("data-auto-cycle", "paused");
+  await expect(invitation).toHaveCount(0);
+  await showcase.scrollIntoViewIfNeeded();
+  await expect(showcase).toHaveAttribute("data-auto-cycle", "running");
+  await expect(showcase).toHaveAttribute("data-showcase-view", "dashboard");
+});
+
+test("meniul mobil eliberează pagina la rotire și restabilește focusul la Escape", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Deschide meniul" });
+  const drawer = page.getByRole("dialog");
+  await trigger.click();
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused({ timeout: 2000 });
+  await trigger.click();
+  await expect(drawer).toBeVisible();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(drawer).toBeHidden({ timeout: 2000 });
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+  await expect(
+    page.getByRole("navigation", { name: "Navigație principală" }),
+  ).toBeVisible();
+});
+
+test("paginile de acces public se încadrează pe telefon și desktop", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const route of [
+      "/sign-in",
+      "/create-account",
+      "/forgot-password",
+      "/reset-password",
+      "/magic-link",
+      "/verify-email",
+      "/invitation",
+      "/vendor-invitation",
+      "/beta-invitation",
+      "/expired-link",
+      "/session-expired",
+      "/access-denied",
+    ]) {
+      await test.step(route + " @ " + width, async () => {
+        // Let Next finish the current page's prefetches before a hard
+        // navigation. WebKit reports interrupted fetches as page errors.
+        const response = await page.goto(route, { waitUntil: "networkidle" });
+        // The production proxy intentionally hides the private beta route.
+        if (route === "/beta-invitation") {
+          expect(response?.status()).toBe(404);
+          return;
+        }
+        expect([200, 304], route).toContain(response?.status());
+        await expect(page.getByRole("main")).toBeVisible();
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        expect.soft(overflow, route + " @ " + width).toBe(0);
+      });
+    }
+  }
+  expect(pageErrors).toEqual([]);
 });

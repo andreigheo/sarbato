@@ -171,6 +171,12 @@ export function DistributionCenter({
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">
                       Parcurs real
                     </p>
+                    <div className="mb-2 text-xs text-muted">
+                     {Array.isArray(recipient.activeLinks)&&recipient.activeLinks.length?<>
+                       {recipient.activeLinks.map((link:{createdAt:string;channel:string})=><p key={link.channel+link.createdAt}>Link generat · {link.channel} · {new Date(link.createdAt).toLocaleString("ro-RO")}</p>)}
+                       <p>Generarea linkului sau deschiderea WhatsApp nu confirmă expedierea.</p>
+                     </>:"Fără linkuri active"}
+                    </div>
                     <div className="grid grid-cols-3 gap-1.5">
                       <JourneyStep
                         complete={Boolean(recipient.lastAccessedAt)}

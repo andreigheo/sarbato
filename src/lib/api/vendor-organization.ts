@@ -1,30 +1,43 @@
 "use client";
 
 import * as React from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { weddingOsApi, type OperationResource } from "./client";
 import type { CapabilityKey } from "@weddingos/contracts";
 import { useDeferredLoad } from "@/lib/hooks/use-deferred-load";
 
+// Discard drafts, detail panels and pending reads when changing organization.
+export function VendorOrganizationBoundary({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const id = useSearchParams().get("organization");
+  return React.createElement(React.Fragment, { key: id }, children);
+}
+
 export function useVendorOrganization() {
+  const router = useRouter();
+  const pathname = usePathname();
   const search = useSearchParams();
   const [organizations, setOrganizations] = React.useState<OperationResource[]>(
     [],
   );
-  const [organizationId, setOrganizationId] = React.useState<string | null>(
-    search.get("organization"),
-  );
+  const requested = search.get("organization");
+  const organizationId =
+    organizations.find((item) => item.id === requested)?.id ??
+    organizations[0]?.id ??
+    null;
+  const setOrganizationId = (id: string) => {
+    if (id !== organizationId && organizations.some((item) => item.id === id))
+      router.push(pathname + "?organization=" + encodeURIComponent(id));
+  };
   const [loading, setLoading] = React.useState(true);
   const refresh = React.useCallback(async () => {
     setLoading(true);
     try {
       const result = await weddingOsApi.vendorOrganizations();
       setOrganizations(result.items);
-      setOrganizationId((current) =>
-        current && result.items.some((item) => item.id === current)
-          ? current
-          : (result.items[0]?.id ?? null),
-      );
     } finally {
       setLoading(false);
     }

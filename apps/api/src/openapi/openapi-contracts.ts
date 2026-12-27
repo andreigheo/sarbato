@@ -1,3 +1,18 @@
+import {
+  retentionRunSchema,
+  deletionExecutionSchema,
+  backupScheduleSchema,
+} from "../platform/platform-operation.schemas";
+import {
+  updateWorkspaceCreativeStateSchema,
+  applyInvitationSyncSchema,
+  createInvitationVariantSchema,
+  saveInvitationVariantDraftSchema,
+  assignInvitationVariantSchema,
+  createRecipientAccessLinksSchema,
+  guestInvitationOpenSchema,
+  guestLinkAccessSchema,
+} from "@weddingos/contracts";
 import type { OpenAPIObject } from "@nestjs/swagger";
 import type {
   OperationObject,
@@ -14,6 +29,9 @@ import {
   createSessionRequestSchema,
   createTeamInvitationRequestSchema,
   createWorkspaceRequestSchema,
+  createWorkspaceSubscriptionCheckoutSchema,
+  createMessageCreditCheckoutSchema,
+  workspaceBillingOverviewSchema,
   currentUserSchema,
   emailVerificationRequestSchema,
   emailVerificationSchema,
@@ -345,7 +363,7 @@ import {
   triageBetaFeedbackSchema,
   betaProductEventSchema,
 } from "@weddingos/contracts";
-import { z, type ZodTypeAny } from "zod";
+import { z, type ZodTypeAny } from "zod/v3";
 import { zodToJsonSchema } from "zod-to-json-schema";
 
 const schemas: Record<string, ZodTypeAny> = {
@@ -460,6 +478,47 @@ const schemas: Record<string, ZodTypeAny> = {
   WorkspaceSummary: workspaceSummarySchema,
   WorkspaceMutation: workspaceMutationSchema,
   CreateWorkspaceRequest: createWorkspaceRequestSchema,
+  EmailWebhook: z.object({
+    eventId: z.string().min(1),
+    messageId: z.string().min(1),
+    type: z.enum(["delivered", "opened", "failed"]),
+    occurredAt: z.string().datetime().optional(),
+  }),
+  UpdateWorkspaceCreativeState: updateWorkspaceCreativeStateSchema,
+  ApplyInvitationSync: applyInvitationSyncSchema,
+  CreateInvitationVariant: createInvitationVariantSchema,
+  SaveInvitationVariantDraft: saveInvitationVariantDraftSchema,
+  AssignInvitationVariant: assignInvitationVariantSchema,
+  CreateRecipientAccessLinks: createRecipientAccessLinksSchema,
+  GuestInvitationOpen: guestInvitationOpenSchema,
+  GuestLinkAccess: guestLinkAccessSchema,
+  RetentionRun: retentionRunSchema,
+  DeletionExecution: deletionExecutionSchema,
+  BackupSchedule: backupScheduleSchema,
+  BillingCheckout: createWorkspaceSubscriptionCheckoutSchema,
+  CreditCheckout: createMessageCreditCheckoutSchema,
+  BillingOverview: workspaceBillingOverviewSchema.extend({
+    clientToken: z.string().nullable(),
+    paddleEnvironment: z.enum(["sandbox", "production"]),
+  }),
+  BillingCheckoutResult: z.object({
+    mode: z.enum(["checkout", "portal"]),
+    url: z.string().url(),
+    transactionId: z.string().optional(),
+    reused: z.boolean().optional(),
+  }),
+  BillingPortalResult: z.object({ url: z.string().url() }),
+  PaddleConfiguration: z.object({
+    enabled: z.boolean(),
+    clientToken: z.string().nullable(),
+    environment: z.enum(["sandbox", "production"]),
+  }),
+  PaddleNotification: z.object({
+    event_id: z.string(),
+    event_type: z.string(),
+    occurred_at: z.string().datetime(),
+    data: z.record(z.unknown()),
+  }),
   UpdateWorkspaceRequest: updateWorkspaceRequestSchema,
   WorkspaceBootstrap: workspaceBootstrapSchema,
   TeamMember: teamMemberSchema,
@@ -860,6 +919,60 @@ const schemas: Record<string, ZodTypeAny> = {
 };
 
 const requestByRoute: Array<[RegExp, string]> = [
+  [
+    /^PUT \/api\/v1\/workspaces\/\{workspaceId\}\/creative-state$/,
+    "UpdateWorkspaceCreativeState",
+  ],
+  [
+    /^POST \/api\/v1\/workspaces\/\{workspaceId\}\/invitation-site\/sync-apply$/,
+    "ApplyInvitationSync",
+  ],
+  [
+    /^POST \/api\/v1\/workspaces\/\{workspaceId\}\/invitation-site\/variants$/,
+    "CreateInvitationVariant",
+  ],
+  [
+    /^PUT \/api\/v1\/workspaces\/\{workspaceId\}\/invitation-site\/variants\/\{variantId\}\/draft$/,
+    "SaveInvitationVariantDraft",
+  ],
+  [
+    /^PUT \/api\/v1\/workspaces\/\{workspaceId\}\/invitation-recipients\/\{recipientId\}\/variant$/,
+    "AssignInvitationVariant",
+  ],
+  [
+    /^POST \/api\/v1\/workspaces\/\{workspaceId\}\/invitation-recipients\/\{recipientId\}\/access-links$/,
+    "CreateRecipientAccessLinks",
+  ],
+  [/^POST \/api\/v1\/guest\/invitation-open$/, "GuestInvitationOpen"],
+  [/^POST \/api\/v1\/guest\/link-access$/, "GuestLinkAccess"],
+  [/^POST \/api\/v1\/platform\/retention-runs$/, "RetentionRun"],
+  [
+    /^POST \/api\/v1\/platform\/deletion-requests\/\{requestId\}\/execute$/,
+    "DeletionExecution",
+  ],
+  [
+    /^PATCH \/api\/v1\/platform\/backup-schedules\/\{scheduleId\}$/,
+    "BackupSchedule",
+  ],
+  [
+    /^POST \/api\/v1\/platform\/backup-schedules\/\{scheduleId\}\/pause$/,
+    "PlatformReason",
+  ],
+  [
+    /^POST \/api\/v1\/platform\/backup-schedules\/\{scheduleId\}\/resume$/,
+    "PlatformReason",
+  ],
+  [/^POST \/api\/v1\/webhooks\/email\/\{provider\}$/, "EmailWebhook"],
+
+  [
+    /POST \/api\/v1\/workspaces\/\{workspaceId\}\/billing\/checkout$/,
+    "BillingCheckout",
+  ],
+  [
+    /POST \/api\/v1\/workspaces\/\{workspaceId\}\/billing\/message-credits\/checkout$/,
+    "CreditCheckout",
+  ],
+  [/POST \/api\/v1\/webhooks\/paddle$/, "PaddleNotification"],
   [/POST \/api\/v1\/platform\/beta\/programs$/, "CreateBetaProgram"],
   [/POST \/api\/v1\/platform\/beta\/cohorts$/, "CreateBetaCohort"],
   [/POST \/api\/v1\/platform\/beta\/invitations$/, "CreateBetaInvitation"],
@@ -1925,6 +2038,16 @@ const requestByRoute: Array<[RegExp, string]> = [
 ];
 
 const responseByRoute: Array<[RegExp, string]> = [
+  [
+    /POST \/api\/v1\/workspaces\/\{workspaceId\}\/billing\/(?:message-credits\/)?checkout$/,
+    "BillingCheckoutResult",
+  ],
+  [
+    /POST \/api\/v1\/workspaces\/\{workspaceId\}\/billing\/portal$/,
+    "BillingPortalResult",
+  ],
+  [/GET \/api\/v1\/public\/billing\/paddle$/, "PaddleConfiguration"],
+  [/GET \/api\/v1\/workspaces\/\{workspaceId\}\/billing$/, "BillingOverview"],
   [/(GET|POST|PATCH) \/api\/v1\/(?:platform\/)?beta(?:\/.*)?$/, "BetaResource"],
   [
     /(GET|POST|PATCH) \/api\/v1\/platform\/(dashboard|system-status|users|workspaces|vendor-organizations|support-cases|security-alerts|incidents|feature-flags|legal-documents|data-subject-requests|backups|restores|releases)(?:\/.*)?$/,
@@ -2429,6 +2552,20 @@ export function applyOpenApiContracts(document: OpenAPIObject): OpenAPIObject {
           },
         };
       } else operation.responses[successStatus] = { description: "No content" };
+      if (path === "/ready")
+        operation.responses["503"] = {
+          description: "Dependency unavailable or degraded",
+          content: {
+            "application/json": {
+              schema: {
+                oneOf: [
+                  { $ref: "#/components/schemas/Readiness" },
+                  { $ref: "#/components/schemas/ProblemDetails" },
+                ],
+              },
+            },
+          },
+        };
       operation.responses["400"] = problemResponse("Invalid request");
       operation.responses["401"] = problemResponse("Authentication required");
       operation.responses["403"] = problemResponse("Capability denied");
@@ -2470,6 +2607,7 @@ export function applyOpenApiContracts(document: OpenAPIObject): OpenAPIObject {
         };
       }
       const isPublic =
+        path === "/api/v1/public/billing/paddle" ||
         path === "/health" ||
         path === "/ready" ||
         path === "/api/v1/status" ||
@@ -2591,6 +2729,24 @@ export function applyOpenApiContracts(document: OpenAPIObject): OpenAPIObject {
           },
         };
       }
+      if (path === "/api/v1/webhooks/paddle") {
+        addRequiredHeader(operation, route, "Paddle-Signature", true);
+        operation.responses["401"] = problemResponse(
+          "Invalid Paddle signature",
+        );
+        operation.responses["200"] = {
+          description: "Notification acknowledged",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["accepted"],
+                properties: { accepted: { type: "boolean" } },
+              },
+            },
+          },
+        };
+      }
       const capability = requiredCapability(route);
       if (capability)
         (operation as OperationObject & Record<string, unknown>)[
@@ -2668,6 +2824,7 @@ function responseEnvelope(name: string): SchemaObject | ReferenceObject {
 }
 
 function successStatusFor(route: string, method: string): string {
+  if (route === "POST /api/v1/webhooks/paddle") return "200";
   if (route.startsWith("DELETE /api/v1/documents/")) return "200";
   if (
     method === "delete" &&
@@ -2686,6 +2843,8 @@ function successStatusFor(route: string, method: string): string {
 }
 
 function requiresIdempotencyKey(route: string): boolean {
+  if (route.includes("/workspaces/{workspaceId}/billing/"))
+    return route.endsWith("/checkout");
   return [
     "POST /api/v1/platform/beta/programs",
     "POST /api/v1/platform/beta/cohorts",
@@ -2952,6 +3111,10 @@ function requiresIfMatch(route: string): boolean {
 }
 
 function requiredCapability(route: string): string | undefined {
+  if (route.includes("/workspaces/{workspaceId}/billing"))
+    return route.startsWith("GET ")
+      ? "workspace.billing.read"
+      : "workspace.billing.manage";
   if (route.endsWith("/public-aggregate-consent"))
     return "workspace.manage_public_aggregation";
   if (!route.includes("/api/v1/workspaces/{workspaceId}/")) return undefined;
