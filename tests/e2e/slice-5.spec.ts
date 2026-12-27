@@ -219,7 +219,7 @@ test("E2E 2 — Publish vendor profile", async ({ page }) => {
         headers: mutationHeaders({
           "Idempotency-Key": `starter-before-publish-${crypto.randomUUID()}`,
         }),
-        data: { planKey: "STARTER" },
+        data: { planKey: "STARTER", simulate: true },
       },
     ),
   );
@@ -428,7 +428,7 @@ test("E2E 4 — Create RFQ", async () => {
         headers: mutationHeaders({
           "Idempotency-Key": `starter-b-before-publish-${crypto.randomUUID()}`,
         }),
-        data: { planKey: "STARTER" },
+        data: { planKey: "STARTER", simulate: true },
       },
     ),
   );
@@ -514,7 +514,10 @@ test("E2E 4B — A saved RFQ draft can be edited, verified and sent from UI", as
   await page.goto("/requests");
   await page.getByRole("button", { name: "Cerere nouă" }).click();
   let dialog = page.getByRole("dialog", { name: "Cerere de ofertă nouă" });
+  await dialog.getByLabel("Furnizor publicat").selectOption(organizationA);
+  await dialog.getByLabel("Adaugă destinatar").selectOption(organizationB);
   await dialog.getByLabel("Titlu").fill("Cerere draft UI E2E");
+  await dialog.getByLabel("Data evenimentului").fill("2027-09-12");
   await dialog.getByLabel("Categorie").selectOption("PHOTOGRAPHY");
   await dialog.getByLabel("Termen de răspuns").fill("2027-08-15");
   await dialog
@@ -522,19 +525,33 @@ test("E2E 4B — A saved RFQ draft can be edited, verified and sent from UI", as
     .fill("Brief inițial care va fi corectat înainte de trimitere.");
   await dialog.getByRole("button", { name: "Salvează ciorna" }).click();
   await expect(page.getByText("Ciornă salvată")).toBeVisible();
+  await page.reload();
+  const inbox = await apiData<{ items: { rfq: Resource }[] }>(
+    await vendorA.api.get(`/api/v1/vendor-organizations/${organizationA}/rfqs`),
+  );
+  expect(
+    inbox.items.some((entry) => entry.rfq.title === "Cerere draft UI E2E"),
+  ).toBe(false);
   await page.getByText("Cerere draft UI E2E", { exact: true }).click();
   await page.getByRole("button", { name: "Editează ciorna" }).click();
   dialog = page.getByRole("dialog", { name: "Editează cererea de ofertă" });
   await dialog
     .getByLabel("Brief")
     .fill("Brief final verificat și trimis din interfață.");
-  await dialog.getByLabel("Furnizor publicat").selectOption(organizationA);
+  await expect(dialog.getByLabel("Furnizor publicat")).toHaveValue(
+    organizationA,
+  );
+  await expect(
+    dialog.getByRole("button", { name: new RegExp(vendorBName) }),
+  ).toBeVisible();
   await dialog.getByRole("button", { name: "Verifică și trimite" }).click();
   await expect(page.getByText("Cerere pusă în coadă")).toBeVisible();
   const list = await apiData<{ items: Resource[] }>(
     await couple.api.get(`/api/v1/workspaces/${workspaceId}/rfqs`),
   );
   const sent = list.items.find((item) => item.title === "Cerere draft UI E2E");
+  expect(sent?.recipients).toHaveLength(2);
+  expect(sent?.responseDeadline).toBe("2027-08-15T15:00:00.000Z");
   expect(sent).toMatchObject({
     status: "SENT",
     description: "Brief final verificat și trimis din interfață.",
@@ -593,6 +610,21 @@ test("E2E 6 — Vendor submits offer", async () => {
       },
     ),
   );
+  const vendorOffers = await apiData<{ items: Resource[] }>(
+    await vendorA.api.get(
+      `/api/v1/vendor-organizations/${organizationA}/offers`,
+    ),
+  );
+  expect(vendorOffers.items.find((o) => o.id === offerA.id)).toMatchObject({
+    status: "DRAFT",
+  });
+  expect(
+    (
+      await couple.api.get(
+        `/api/v1/workspaces/${workspaceId}/offers/${offerA.id}`,
+      )
+    ).status(),
+  ).toBe(404);
   offerA = await apiData<Resource>(
     await vendorA.api.post(
       `/api/v1/vendor-organizations/${organizationA}/offers/${offerA.id}/submit`,
@@ -619,7 +651,7 @@ test("E2E 6 — Vendor submits offer", async () => {
   expect(immutable.status()).toBe(409);
 });
 
-test("E2E 7 — Compare offers", async () => {
+test("E2E 7 — Compare offers", async ({ page }) => {
   await apiData(
     await vendorB.api.post(
       `/api/v1/vendor-organizations/${organizationB}/rfqs/${rfq.id}/open`,
@@ -661,6 +693,15 @@ test("E2E 7 — Compare offers", async () => {
     ),
   );
   expect(comparison.items).toHaveLength(2);
+  await authorizePage(page, couple);
+  await page.goto("/offers");
+  await page.getByText(vendorAName, { exact: true }).first().click();
+  await page.getByRole("button", { name: "Compară ofertele cererii" }).click();
+  const table = page.getByRole("table");
+  await expect(table.getByText(vendorBName)).toBeVisible();
+  await expect(table.getByText("Album tipărit")).toHaveCount(2);
+  await expect(table.getByText("Avans", { exact: true })).toBeVisible();
+
   expect(comparison.items.every((item) => typeof item.score === "object")).toBe(
     true,
   );
@@ -673,7 +714,7 @@ test("E2E 7 — Compare offers", async () => {
   ).toBe(404);
 });
 
-test("E2E 8 — Request revision", async () => {
+test("E2E 8 — Request revision", async ({ page }) => {
   offerA = await apiData<{ offer: Resource }>(
     await couple.api.post(
       `/api/v1/workspaces/${workspaceId}/offers/${offerA.id}/transitions`,
@@ -701,6 +742,21 @@ test("E2E 8 — Request revision", async () => {
   expect(
     (offerA.currentVersion as Record<string, unknown>).contentHash,
   ).not.toBe(previousHash);
+  await authorizePage(page, vendorA);
+  await page.goto("/vendor/offers?organization=" + organizationA);
+  await page
+    .getByText("Oferta " + offerA.id.slice(0, 8), { exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Trimite oferta" }),
+  ).toBeVisible();
+  expect(
+    (
+      await couple.api.get(
+        `/api/v1/workspaces/${workspaceId}/offers/${offerA.id}`,
+      )
+    ).status(),
+  ).toBe(404);
   offerA = await apiData<Resource>(
     await vendorA.api.post(
       `/api/v1/vendor-organizations/${organizationA}/offers/${offerA.id}/submit`,
@@ -989,9 +1045,19 @@ test("E2E 16 — Record payment", async () => {
       headers: mutationHeaders({
         "Idempotency-Key": `payment-${crypto.randomUUID()}`,
       }),
-      data: paymentPayload(schedule, budgetItem, 50_000, "E2E-DEPOSIT-1"),
+      data: {
+        ...paymentPayload(schedule, budgetItem, 50_000, "E2E-DEPOSIT-1"),
+        bookingId: undefined,
+        contractId: undefined,
+        vendorOrganizationId: undefined,
+      },
     }),
   );
+  expect(payment).toMatchObject({
+    bookingId,
+    contractId: contract.id,
+    vendorOrganizationId: organizationA,
+  });
   payment = await transitionPayment(payment, "CONFIRM", "Extras verificat E2E");
   const summary = await apiData<Record<string, number>>(
     await couple.api.get(`/api/v1/workspaces/${workspaceId}/budget/summary`),
@@ -1497,11 +1563,19 @@ test("Slice 6 E2E 4 — Receipt", async () => {
       contentType: "application/pdf",
       fileName: "receipt-e2e.pdf",
       title: "Receipt E2E",
+      resourceType: "PAYMENT",
+      resourceId: payment.id,
       documentType: "EXPENSE_RECEIPT",
       classification: "FINANCIAL",
     },
   );
   await waitForDocument(couple.api, { workspaceId }, receipt.id, "AVAILABLE");
+  const ledger = await apiData<{ items: Resource[] }>(
+    await couple.api.get(`/api/v1/workspaces/${workspaceId}/payments`),
+  );
+  expect(ledger.items.find((p) => p.id === payment.id)?.evidenceIds).toContain(
+    receipt.id,
+  );
   expect(
     (
       await couple.api.post(
@@ -3202,7 +3276,7 @@ test("Slice 7 E2E 14 — Subscription checkout is provider-backed and idempotent
       `/api/v1/vendor-organizations/${organizationA}/subscription-checkouts`,
       {
         headers: mutationHeaders({ "Idempotency-Key": key }),
-        data: { planKey: "STARTER" },
+        data: { planKey: "STARTER", simulate: true },
       },
     ),
   );
@@ -3211,7 +3285,7 @@ test("Slice 7 E2E 14 — Subscription checkout is provider-backed and idempotent
       `/api/v1/vendor-organizations/${organizationA}/subscription-checkouts`,
       {
         headers: mutationHeaders({ "Idempotency-Key": key }),
-        data: { planKey: "STARTER" },
+        data: { planKey: "STARTER", simulate: true },
       },
     ),
   );
@@ -3663,6 +3737,22 @@ test("Slice 7 E2E 27 — FREE entitlement prevents a third active service", asyn
   );
   expect(blocked.status()).toBe(402);
   expect((await blocked.json()).code).toBe("USAGE_LIMIT_REACHED");
+  const servicesUrl =
+    "/api/v1/vendor-organizations/" + freeVendorOrganization + "/services";
+  const draft = await apiData<Resource>(
+    await vendorB.api.post(servicesUrl, {
+      headers: mutationHeaders({ "Idempotency-Key": crypto.randomUUID() }),
+      data: { ...vendorService("Serviciu inactiv"), active: false },
+    }),
+  );
+  expect(
+    (
+      await vendorB.api.patch(servicesUrl + "/" + draft.id, {
+        headers: mutationHeaders({ "If-Match": '"' + draft.version + '"' }),
+        data: { active: true },
+      })
+    ).status(),
+  ).toBe(402);
   expect(
     await ownerDatabase.vendorService.count({
       where: {
@@ -3682,7 +3772,7 @@ test("Slice 7 E2E 28 — Trial eligibility cannot be reset by a second checkout"
         headers: mutationHeaders({
           "Idempotency-Key": `second-trial-${crypto.randomUUID()}`,
         }),
-        data: { planKey: "STARTER" },
+        data: { planKey: "STARTER", simulate: true },
       },
     ),
   );
@@ -4177,3 +4267,580 @@ async function expectNoSeriousAxeViolations(page: Page) {
   });
   expect(violations).toEqual([]);
 }
+
+test("Marketplace — profilul și cererea 51, filtre înainte de paginare, ciornă cu serviciu", async ({
+  page,
+}) => {
+  const prefix = "Catalog-" + suiteKey;
+  const orgs = Array.from({ length: 51 }, (_, i) => ({
+    id: crypto.randomUUID(),
+    legalName: prefix + i,
+    displayName: prefix + i,
+    country: "RO",
+    contactEmail: vendorA.email,
+    createdById: vendorA.userId,
+    updatedById: vendorA.userId,
+    status: "ACTIVE" as const,
+  }));
+  await ownerDatabase.vendorOrganization.createMany({ data: orgs });
+  await ownerDatabase.vendorProfile.createMany({
+    data: orgs.map((o, i) => ({
+      ...vendorProfile("catalog-" + suiteKey + "-" + i, prefix + "-" + (i + 1)),
+      categories: ["PHOTOGRAPHY" as const],
+      pricingVisibility: "STARTING_FROM" as const,
+      vendorOrganizationId: o.id,
+      publicationStatus: "PUBLISHED" as const,
+      publishedAt: new Date(Date.now() + 60000 - i * 1000),
+      startingPriceMinor: i === 50 ? 50000 : 100000,
+      updatedById: vendorA.userId,
+    })),
+  });
+  const last = orgs[50]!.id;
+  await ownerDatabase.vendorServiceRegion.create({
+    data: { vendorOrganizationId: last, country: "RO", city: "Brașov" },
+  });
+  const query = async (params: string) =>
+    apiData<{ items: Resource[]; nextCursor: string | null }>(
+      await couple.api.get(
+        "/api/v1/marketplace/vendors?search=" + prefix + "&" + params,
+      ),
+    );
+  const first = await query("limit=50&priceMax=100000");
+  expect(first.items).toHaveLength(50);
+  expect(
+    (await query("limit=50&cursor=" + first.nextCursor)).items.map(
+      (item) => item.vendorOrganizationId,
+    ),
+  ).toEqual([last]);
+  for (const params of ["priceMax=50000", "city=Bra%C8%99ov&limit=1"]) {
+    const result = await query(params);
+    expect(result.items.map((item) => item.vendorOrganizationId)).toEqual([
+      last,
+    ]);
+    expect(result.nextCursor).toBeNull();
+  }
+  expect((await query("priceMax=49999")).items).toHaveLength(0);
+  expect(
+    (await couple.api.get("/api/v1/marketplace/vendors?priceMax=abc")).status(),
+  ).toBe(400);
+  const base = "/api/v1/workspaces/" + workspaceId;
+  const list = await apiData<Resource>(
+    await couple.api.post(base + "/vendor-shortlists", {
+      headers: mutationHeaders({ "Idempotency-Key": crypto.randomUUID() }),
+      data: { name: "Ultimul profil" },
+    }),
+  );
+  await apiData(
+    await couple.api.put(
+      base + "/vendor-shortlists/" + list.id + "/vendors/" + last,
+      { headers: mutationHeaders(), data: {} },
+    ),
+  );
+  await authorizePage(page, couple);
+  await page.goto("/shortlists");
+  await page.getByRole("button", { name: /Ultimul profil/ }).click();
+  await expect(page.getByText(prefix + "-51")).toBeVisible();
+  await page.goto("/marketplace");
+  await page.getByLabel("Caută în marketplace").fill(prefix);
+  await expect(page.getByText(prefix + "-1", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Mai mulți furnizori" }).click();
+  await expect(page.getByText(prefix + "-25", { exact: true })).toBeVisible();
+  const picks = page.getByRole("button", { name: "Adaugă la comparație" });
+  await picks.first().click();
+  await picks.nth(24).click();
+  await page.getByRole("button", { name: "Compară", exact: true }).click();
+  const comparison = page.getByRole("dialog", { name: "Compară furnizorii" });
+  for (const n of [1, 25])
+    await expect(
+      comparison.getByText(prefix + "-" + n, { exact: true }),
+    ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Golește", exact: true }).click();
+  await page.getByRole("button", { name: "În bugetul meu" }).click();
+  await page.getByLabel("Plafon (RON)").fill("500");
+  await expect(page.getByText(prefix + "-51", { exact: true })).toBeVisible();
+  await expect(page.getByText(prefix + "-1", { exact: true })).toHaveCount(0);
+  await apiData(
+    await couple.api.put(base + "/vendor-favorites/" + last, {
+      headers: mutationHeaders(),
+      data: {},
+    }),
+  );
+  await ownerDatabase.vendorProfile.update({
+    where: { vendorOrganizationId: last },
+    data: { startingPriceMinor: 73000 },
+  });
+  await ownerDatabase.vendorAvailabilityBlock.create({
+    data: {
+      vendorOrganizationId: last,
+      startAt: new Date("2027-09-12"),
+      endAt: new Date("2027-09-13"),
+      source: "MANUAL",
+      status: "AVAILABLE",
+      createdById: vendorA.userId,
+    },
+  });
+  const available = await query("date=2027-09-12&limit=1");
+  expect(available.items.map((row) => row.vendorOrganizationId)).toEqual([
+    last,
+  ]);
+  expect(available.items[0]?.availabilityStatus).toBe("AVAILABLE");
+  await page.goto("/favorites");
+  await expect(page.getByText(/La salvare · 500/)).toBeVisible();
+  await expect(
+    page.getByText(/La salvare · Disponibilitate necunoscută/),
+  ).toBeVisible();
+  await page.goto("/marketplace/" + vendorASlug);
+  await page.getByRole("tab", { name: "Servicii" }).click();
+  await page
+    .getByRole("button", { name: "Cere ofertă pentru serviciu" })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Titlu").fill("Cerere din profil 51");
+  await dialog.getByLabel("Brief").fill("Doresc serviciul publicat.");
+  await dialog.getByLabel("Termen de răspuns").fill("2027-08-05");
+  await expect(dialog.getByLabel("Furnizor publicat")).toHaveValue(
+    organizationA,
+  );
+  await dialog.getByRole("button", { name: "Salvează ciorna" }).click();
+  await expect(page.getByText("Ciornă salvată")).toBeVisible();
+  await ownerDatabase.requestForQuote.createMany({
+    data: orgs.slice(0, 50).map((_, i) => ({
+      workspaceId,
+      title: prefix + i,
+      category: "OTHER",
+      description: "Test paginare",
+      currency: "RON",
+      createdById: couple.userId,
+      responseDeadline: new Date("2027-08-06"),
+    })),
+  });
+  await page.goto("/requests");
+  await page.getByText("Cerere din profil 51", { exact: true }).click();
+  await page.getByRole("button", { name: "Editează ciorna" }).click();
+  await expect(dialog.getByLabel("Furnizor publicat")).toHaveValue(
+    organizationA,
+  );
+  await expect(
+    dialog.getByLabel("Serviciu").locator("option:checked"),
+  ).toHaveText("Fotografie documentară E2E");
+  await dialog.getByRole("button", { name: "Renunță" }).click();
+  await page.getByText("Cerere din profil 51", { exact: true }).click();
+  await page.getByRole("button", { name: "Duplică cererea" }).click();
+  await expect(dialog.getByLabel("Titlu")).toHaveValue(
+    "Copie · Cerere din profil 51",
+  );
+  await expect(dialog.getByLabel("Termen de răspuns")).toHaveValue("");
+  await dialog.getByLabel("Termen de răspuns").fill("2027-08-06");
+  await dialog.getByRole("button", { name: "Verifică și trimite" }).click();
+  await expect(page.getByText("Cerere pusă în coadă")).toBeVisible();
+  await ownerDatabase.vendorProfile.updateMany({
+    where: { vendorOrganizationId: { in: orgs.map((o) => o.id) } },
+    data: { publicationStatus: "DRAFT" },
+  });
+  await page.goto("/shortlists");
+  await page.getByRole("button", { name: /Ultimul profil/ }).click();
+  await expect(page.getByText("Profil indisponibil")).toBeVisible();
+});
+
+test("Marketplace — al doilea furnizor, acord, avans și anulare cu păstrarea plății", async ({
+  page,
+}) => {
+  const w = "/api/v1/workspaces/" + workspaceId,
+    v = "/api/v1/vendor-organizations/" + organizationB;
+  const inbox = await apiData<{ items: { rfq: Resource }[] }>(
+    await vendorB.api.get(v + "/rfqs"),
+  );
+  const req = inbox.items.find(
+    (item) => item.rfq.title === "Cerere draft UI E2E",
+  )!.rfq;
+  const post = async (
+    api: APIRequestContext,
+    url: string,
+    data: unknown,
+    row?: Resource,
+  ) =>
+    apiData<Resource>(
+      await api.post(url, {
+        headers: mutationHeaders({
+          "Idempotency-Key": crypto.randomUUID(),
+          ...(row ? { "If-Match": '"' + row.version + '"' } : {}),
+        }),
+        data,
+      }),
+    );
+  await post(vendorB.api, v + "/rfqs/" + req.id + "/open", {});
+  let offer = await post(vendorB.api, v + "/rfqs/" + req.id + "/offers", {
+    ...offerPayload(130000, ""),
+    answers: [],
+  });
+  offer = await post(
+    vendorB.api,
+    v + "/offers/" + offer.id + "/submit",
+    {},
+    offer,
+  );
+  const initial = (await currentBudget()).summary;
+  const accepted = await post(
+    couple.api,
+    w + "/offers/" + offer.id + "/transitions",
+    { transition: "ACCEPT" },
+    offer,
+  );
+  const booking = accepted.booking as Resource;
+  let agreement = await contractDetail(
+    couple.api,
+    workspaceId,
+    (accepted.contract as Resource).id,
+  );
+  agreement = await transitionContract(
+    couple.api,
+    w,
+    agreement,
+    "SUBMIT_FOR_REVIEW",
+  );
+  agreement = await transitionContract(vendorB.api, v, agreement, "MARK_READY");
+  const hash = String((agreement.currentVersion as Resource).contentHash);
+  agreement = await acknowledge(couple.api, w, agreement, "Ana Test", hash);
+  agreement = await acknowledge(vendorB.api, v, agreement, "Cadru Clar", hash);
+  const items = (await currentBudget()).items.filter(
+    (item) => item.sourceChainKey === "offer:" + offer.id,
+  );
+  expect(items).toHaveLength(1);
+  const schedules = async () =>
+    (
+      await apiData<{ items: Resource[] }>(
+        await couple.api.get(w + "/payment-schedules"),
+      )
+    ).items.filter((s) => s.bookingId === booking.id);
+  const due = (await schedules())[0]!;
+  const deposit = await post(couple.api, w + "/payments", {
+    paymentScheduleEntryId: due.id,
+    budgetItemId: items[0]!.id,
+    amountMinor: 50000,
+    paidAt: new Date().toISOString(),
+    method: "BANK_TRANSFER",
+  });
+  await transitionPayment(deposit, "CONFIRM", "Extras bancar");
+  const calendar = () =>
+    ownerDatabase.vendorAvailabilityBlock.findFirst({
+      where: { bookingId: booking.id, deletedAt: null },
+    });
+  expect(await calendar()).toBeTruthy();
+  const linked = (await calendar())!;
+  const linkedUrl = v + "/availability/" + linked.id;
+  const linkedHeaders = mutationHeaders({
+    "If-Match": '"' + linked.version + '"',
+  });
+  expect(
+    (
+      await vendorB.api.patch(linkedUrl, {
+        headers: linkedHeaders,
+        data: { status: "AVAILABLE" },
+      })
+    ).status(),
+  ).toBe(409);
+  expect(
+    (await vendorB.api.delete(linkedUrl, { headers: linkedHeaders })).status(),
+  ).toBe(409);
+  const bookingPath = w + "/bookings/" + booking.id;
+  const confirmed = await apiData<Resource>(await couple.api.get(bookingPath));
+  const serviceStartAt = "2027-09-12T11:00:00.000Z";
+  const serviceEndAt = "2027-09-12T15:00:00.000Z";
+  const headers = mutationHeaders({
+    "If-Match": '"' + confirmed.version + '"',
+  });
+  expect(
+    (
+      await couple.api.patch(bookingPath, {
+        headers,
+        data: { serviceStartAt, serviceEndAt: serviceStartAt },
+      })
+    ).status(),
+  ).toBe(400);
+  await ownerDatabase.vendorAvailabilityBlock.create({
+    data: {
+      vendorOrganizationId: organizationB,
+      startAt: new Date("2027-09-12T16:00:00Z"),
+      endAt: new Date("2027-09-12T19:00:00Z"),
+      source: "MANUAL",
+      status: "UNAVAILABLE",
+      createdById: vendorB.userId,
+    },
+  });
+  expect(
+    (
+      await couple.api.patch(bookingPath, {
+        headers,
+        data: { serviceStartAt, serviceEndAt: "2027-09-12T18:00:00Z" },
+      })
+    ).status(),
+  ).toBe(409);
+  await apiData(
+    await couple.api.patch(bookingPath, {
+      headers,
+      data: { serviceStartAt, serviceEndAt },
+    }),
+  );
+  expect((await calendar())?.startAt.toISOString()).toBe(serviceStartAt);
+  await authorizePage(page, couple);
+  await page.goto("/bookings");
+  await page.getByText("Cerere draft UI E2E", { exact: true }).click();
+  await page.getByRole("button", { name: "Anulează", exact: true }).click();
+  await expect(page.getByText(/Nu se restituie bani automat/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Anulează rezervarea", exact: true })
+    .click();
+  await expect(page.getByText("Anulată", { exact: true })).toBeVisible();
+  expect(await calendar()).toBeNull();
+  const final = await currentBudget();
+  expect(final.items.find((i) => i.id === items[0]!.id)).toMatchObject({
+    status: "CANCELLED",
+    committedMinor: 0,
+    paidMinor: 50000,
+  });
+  expect(final.summary.committedMinor).toBe(initial.committedMinor);
+  expect(final.summary.paidMinor).toBe(Number(initial.paidMinor) + 50000);
+  expect(final.summary.outstandingMinor).toBe(initial.outstandingMinor);
+  expect((await schedules()).every((row) => Number(row.paidMinor) > 0)).toBe(
+    true,
+  );
+  expect(
+    (await contractDetail(couple.api, workspaceId, agreement.id)).status,
+  ).toBe("ACKNOWLEDGED");
+});
+
+test("S6 · abandon, eroare, expirare și confirmare semnată o singură dată", async ({
+  page,
+}) => {
+  const org = freeVendorOrganization;
+  const root = "/api/v1/vendor-organizations/" + org;
+  const before = await apiData<Resource>(
+    await vendorB.api.get(root + "/subscription"),
+  );
+  const start = async () =>
+    apiData<{ checkout: Resource; subscription: Resource }>(
+      await vendorB.api.post(root + "/subscription-checkouts", {
+        headers: mutationHeaders({ "Idempotency-Key": crypto.randomUUID() }),
+        data: { planKey: "STARTER" },
+      }),
+    );
+  const abandoned = await start();
+  expect(abandoned.checkout.status).toBe("OPEN");
+  expect(abandoned.subscription.planId).toBe(before.planId);
+  expect(abandoned.subscription.providerSubscriptionId).toBeNull();
+  await authorizePage(page, vendorB);
+  await page.goto("/vendor/billing?organization=" + org);
+  await expect(page.getByText(/Simulare locală/)).toBeVisible();
+  await expect(page.getByText(/În așteptare\. Dacă/)).toBeVisible();
+  const subscriptionId = "sub-" + crypto.randomUUID();
+  const event = (type: string, checkout: Resource) => ({
+    id: crypto.randomUUID(),
+    type,
+    occurredAt: new Date().toISOString(),
+    data: {
+      checkoutId: checkout.id,
+      customerId: abandoned.subscription.providerCustomerId,
+      subscriptionId,
+    },
+  });
+  const send = async (payload: Record<string, unknown>) =>
+    apiData<{ replay: boolean }>(
+      await postSignedCommercialWebhook("subscriptions", payload),
+    );
+  for (const [type, expected] of [
+    ["checkout.failed", "FAILED"],
+    ["checkout.cancelled", "CANCELLED"],
+    ["checkout.expired", "EXPIRED"],
+  ] as const) {
+    const { checkout } = await start();
+    await send(event(type, checkout));
+    expect(
+      (
+        await ownerDatabase.subscriptionCheckout.findUniqueOrThrow({
+          where: { id: checkout.id },
+        })
+      ).status,
+    ).toBe(expected);
+  }
+  await send(event("checkout.completed", abandoned.checkout));
+  expect(
+    (await apiData<Resource>(await vendorB.api.get(root + "/subscription")))
+      .planId,
+  ).toBe(before.planId);
+  const { checkout } = await start();
+  const payload = event("checkout.completed", checkout);
+  expect((await send(payload)).replay).toBe(false);
+  expect((await send(payload)).replay).toBe(true);
+  const current = await apiData<Resource>(
+    await vendorB.api.get(root + "/subscription"),
+  );
+  expect(current.planId).toBe(checkout.planId);
+  expect(current.providerSubscriptionId).toBe(subscriptionId);
+  expect(
+    await ownerDatabase.vendorSubscriptionHistory.count({
+      where: { subscriptionId: current.id, sourceId: payload.id },
+    }),
+  ).toBe(1);
+  await page.reload();
+  await expect(
+    page.getByText("Ultima simulare a fost confirmată."),
+  ).toBeVisible();
+});
+
+test("S6 · catalog, pachete, versiuni, intervale și ștergere", async ({
+  page,
+}) => {
+  const org = freeVendorOrganization;
+  const root = "/api/v1/vendor-organizations/" + org;
+  const api = vendorB.api;
+  const post = (path: string, data: unknown) =>
+    api.post(root + path, {
+      data,
+      headers: mutationHeaders({ "Idempotency-Key": crypto.randomUUID() }),
+    });
+  const versioned = (row: Resource) =>
+    mutationHeaders({ "If-Match": '"' + row.version + '"' });
+  const service = await apiData<Resource>(
+    await post("/services", vendorService("Serviciu temporar")),
+  );
+  const path = "/services/" + service.id;
+  const pack = await apiData<Resource>(
+    await post(path + "/packages", {
+      name: "Studio",
+      description: "O zi completă",
+      currency: "RON",
+      basePriceMinor: 5000,
+    }),
+  );
+  expect(
+    (await api.delete(root + path, { headers: versioned(service) })).status(),
+  ).toBe(409);
+  const packageUrl = root + "/packages/" + pack.id;
+  const updated = await apiData<Resource>(
+    await api.patch(packageUrl, {
+      headers: versioned(pack),
+      data: { name: "Studio nou" },
+    }),
+  );
+  expect(
+    (await api.delete(packageUrl, { headers: versioned(pack) })).ok(),
+  ).toBe(false);
+  await apiData(await api.delete(packageUrl, { headers: versioned(updated) }));
+  const block = await apiData<Resource>(
+    await post("/availability", {
+      startAt: "2028-08-03T08:00:00Z",
+      endAt: "2028-08-03T10:00:00Z",
+      status: "AVAILABLE",
+      source: "MANUAL",
+    }),
+  );
+  const url = root + "/availability/" + block.id;
+  expect(
+    (
+      await api.patch(url, {
+        headers: versioned(block),
+        data: { endAt: "2028-08-03T07:00:00Z" },
+      })
+    ).status(),
+  ).toBe(400);
+  expect(
+    (
+      await api.patch(url, {
+        headers: versioned(block),
+        data: { status: "BOOKED" },
+      })
+    ).status(),
+  ).toBe(400);
+  const saved = await apiData<Resource>(
+    await api.patch(url, {
+      headers: versioned(block),
+      data: { status: "TENTATIVE" },
+    }),
+  );
+  await apiData(await api.delete(url, { headers: versioned(saved) }));
+  await authorizePage(page, vendorB);
+  await page.goto("/vendor/services?organization=" + org);
+  const card = page
+    .getByText("Serviciu temporar", { exact: true })
+    .locator("xpath=ancestor::*[.//button[normalize-space()='Editează']][1]");
+  await card.getByRole("button", { name: "Editează" }).first().click();
+  await page
+    .locator('input[value="Serviciu temporar"]')
+    .fill("Serviciu corectat");
+  await page.getByRole("button", { name: "Salvează", exact: true }).click();
+  await expect(
+    page.getByText("Serviciu corectat", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  const renamed = page
+    .getByText("Serviciu corectat", { exact: true })
+    .locator("xpath=ancestor::*[.//button[normalize-space()='Șterge']][1]");
+  await renamed.getByRole("button", { name: "Șterge" }).first().click();
+  await page.getByRole("button", { name: "Confirmă ștergerea" }).click();
+  await expect(
+    page.getByText("Serviciu corectat", { exact: true }),
+  ).toHaveCount(0);
+  expect(
+    (
+      await ownerDatabase.vendorService.findUniqueOrThrow({
+        where: { id: service.id },
+      })
+    ).deletedAt,
+  ).not.toBeNull();
+});
+
+test("S6 · decizia de moderare închide contestația", async () => {
+  const row = await ownerDatabase.vendorReviewModerationCase.findFirstOrThrow({
+    where: { reviewId: verifiedReview.id, sourceType: "DISPUTE" },
+  });
+  await apiData(
+    await vendorA.api.post(
+      "/api/v1/platform/review-moderation/" + row.id + "/decisions",
+      {
+        headers: mutationHeaders({
+          "If-Match": '"' + row.version + '"',
+          "Idempotency-Key": crypto.randomUUID(),
+        }),
+        data: {
+          decision: "NO_ACTION",
+          reason: "Recenzia rămâne publicată după verificare.",
+        },
+      },
+    ),
+  );
+  expect(
+    (
+      await ownerDatabase.vendorReviewDispute.findUniqueOrThrow({
+        where: { id: row.sourceId },
+      })
+    ).status,
+  ).toBe("REJECTED");
+});
+
+test("Audit final · schimbarea organizației izolează profilul și persistă după reîncărcare", async ({
+  page,
+}) => {
+  await authorizePage(page, vendorB);
+  await page.goto("/vendor/profile?organization=" + organizationB);
+  const select = page.getByLabel("Organizația activă");
+  const title = page.getByLabel("Titlu public");
+  await expect(title).toHaveValue(vendorBName);
+  await title.fill("Ciornă locală pentru prima organizație");
+  await select.selectOption(freeVendorOrganization);
+  await expect(page).toHaveURL(
+    "/vendor/profile?organization=" + freeVendorOrganization,
+  );
+  await expect(select).toHaveValue(freeVendorOrganization);
+  await expect(title).toHaveValue("");
+  await page.reload();
+  await expect(select).toHaveValue(freeVendorOrganization);
+  await expect(title).toHaveValue("");
+  await select.selectOption(organizationB);
+  await expect(title).toHaveValue(vendorBName);
+  await page.getByRole("link", { name: "Zona profesională" }).click();
+  await expect(page.getByLabel("Alege profilul profesional")).toHaveValue(
+    organizationB,
+  );
+});

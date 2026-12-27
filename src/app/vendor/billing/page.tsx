@@ -31,6 +31,7 @@ export default function VendorBillingPage() {
     Record<string, unknown>
   >({});
   const [busy, setBusy] = React.useState(false);
+  const [checkedAt, setCheckedAt] = React.useState(0);
   const load = React.useCallback(async () => {
     if (!organizationId || loading || !organization) return;
     if (!can("vendor.subscription.read")) {
@@ -48,6 +49,7 @@ export default function VendorBillingPage() {
         weddingOsApi.vendorEntitlements(organizationId),
       ]);
       setSubscription(current);
+      setCheckedAt(Date.now());
       setPlans(catalog.items);
       setUsage(counters);
       setEntitlements(access);
@@ -60,20 +62,36 @@ export default function VendorBillingPage() {
     }
   }, [organizationId, organization, loading, can, toast]);
   useDeferredLoad(load);
-  const choose = async (plan: OperationResource) => {
+  const demo = subscription?.checkoutMode === "fake";
+  const recent = subscription?.lastCheckout as OperationResource | undefined;
+  const pending =
+    recent?.status === "OPEN" &&
+    Date.parse(String(recent.expiresAt)) > checkedAt;
+  const choose = async (plan: OperationResource, priceId: string) => {
     if (!context.organizationId) return;
     setBusy(true);
     try {
-      await weddingOsApi.createVendorSubscriptionCheckout(
+      const result = await weddingOsApi.createVendorSubscriptionCheckout(
         context.organizationId,
         String(plan.key),
+        priceId,
+        demo,
       );
+      const checkout = result.checkout as OperationResource;
+      if (
+        !demo &&
+        checkout.status === "OPEN" &&
+        new URL(String(checkout.hostedUrl)).protocol === "https:"
+      ) {
+        window.location.assign(String(checkout.hostedUrl));
+        return;
+      }
       await load();
       toast({
-        title: "Plan activat",
-        description:
-          "În mediul local providerul fake a confirmat checkout-ul; în producție se folosește URL-ul hosted al providerului.",
-        variant: "success",
+        title:
+          demo && checkout.status === "COMPLETED"
+            ? "Simulare finalizată"
+            : "Așteptăm confirmarea plății",
       });
     } catch (error) {
       toast({
@@ -98,7 +116,7 @@ export default function VendorBillingPage() {
             context.organizationId,
             subscription.version,
           );
-      setSubscription(row);
+      await load();
       toast({
         title: row.cancelAtPeriodEnd
           ? "Anulare programată"
@@ -124,9 +142,8 @@ export default function VendorBillingPage() {
       );
       const url = String(session.url ?? "");
       if (
-        !url.startsWith("/") &&
-        !url.startsWith("http://") &&
-        !url.startsWith("https://")
+        new URL(url, window.location.href).origin !== window.location.origin &&
+        new URL(url, window.location.href).protocol !== "https:"
       )
         throw new Error("Providerul nu a întors un URL sigur");
       window.location.assign(url);
@@ -143,7 +160,7 @@ export default function VendorBillingPage() {
   return (
     <VendorPage
       title="Abonament Vendor OS"
-      description="Plan, trial, entitlement-uri și utilizare calculate din starea providerului."
+      description="Abonamentul organizației este separat de planul Paddle al organizatorului."
       organizationId={context.organizationId}
       organizations={context.organizations}
       onOrganizationChange={context.setOrganizationId}
@@ -151,11 +168,41 @@ export default function VendorBillingPage() {
       {!subscription ? (
         <EmptyState
           icon={CreditCard}
-          title="Selectează o organizație"
+          title={
+            organizationId && !can("vendor.subscription.read")
+              ? "Rolul tău nu permite consultarea abonamentului"
+              : "Selectează o organizație"
+          }
           description="Abonamentul gratuit este creat când organizația este încărcată."
         />
       ) : (
         <>
+          <div
+            role="status"
+            className="rounded-xl border border-border p-4 text-sm"
+          >
+            <strong>
+              {demo
+                ? "Simulare locală · fără plăți reale"
+                : subscription.checkoutMode === "configured"
+                  ? "Plata se confirmă prin procesator"
+                  : "Plățile sunt indisponibile"}
+            </strong>
+            {recent && (
+              <p>
+                {pending
+                  ? "În așteptare. Dacă ai închis pagina de plată, poți începe din nou."
+                  : recent.status === "COMPLETED"
+                    ? demo
+                      ? "Ultima simulare a fost confirmată."
+                      : "Plată confirmată."
+                    : "Sesiune încheiată fără activare. Poți încerca din nou."}
+              </p>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => void load()}>
+              Actualizează starea
+            </Button>
+          </div>
           <Card>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
               <div>
@@ -237,7 +284,7 @@ export default function VendorBillingPage() {
                     </p>
                     <p className="mt-4 text-xl font-semibold text-ink">
                       {prices[0]
-                        ? `${(Number(prices[0].amountMinor) / 100).toFixed(0)} ${String(prices[0].currency)}/lună`
+                        ? `${(Number(prices[0].amountMinor) / 100).toFixed(2)} ${String(prices[0].currency)} / ${Number(prices[0].billingIntervalCount ?? 1) > 1 ? String(prices[0].billingIntervalCount) + (prices[0].billingInterval === "YEAR" ? " ani" : " luni") : prices[0].billingInterval === "YEAR" ? "an" : "lună"}`
                         : "Gratuit"}
                     </p>
                     <div className="my-4 space-y-2">
@@ -257,10 +304,21 @@ export default function VendorBillingPage() {
                     {context.can("vendor.subscription.checkout") ? (
                       <Button
                         className="mt-auto"
-                        disabled={busy}
-                        onClick={() => void choose(plan)}
+                        disabled={
+                          busy ||
+                          !prices[0] ||
+                          (!demo &&
+                            subscription.checkoutMode !== "configured") ||
+                          plan.id === effectivePlan?.id
+                        }
+                        onClick={() => void choose(plan, prices[0].id)}
                       >
-                        Alege {String(plan.name)}
+                        {plan.id === effectivePlan?.id
+                          ? "Plan curent"
+                          : demo
+                            ? "Simulează"
+                            : "Alege"}{" "}
+                        {String(plan.name)}
                       </Button>
                     ) : null}
                   </CardContent>

@@ -43,7 +43,16 @@ function CommandPaletteContent() {
   const { currentWorkspace, demoMode, bootstrap } = useWorkspace();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
-  const [remote, setRemote] = React.useState<Action[]>([]);
+  const [response, setResponse] = React.useState<{
+    key: string;
+    items: Action[];
+    failed?: boolean;
+  } | null>(null);
+  const remoteKey =
+    !demoMode && currentWorkspace && query.trim().length >= 2
+      ? currentWorkspace.id + ":" + query.trim()
+      : null;
+  const remote = response?.key === remoteKey ? response : null;
   const [activeIndex, setActiveIndex] = React.useState(0);
   const close = React.useCallback(
     () => setPaletteOpen(false),
@@ -162,28 +171,35 @@ function CommandPaletteContent() {
 
   React.useEffect(() => {
     const normalized = query.trim();
-    if (!normalized || !currentWorkspace || demoMode) {
-      const resetTimer = window.setTimeout(() => setRemote([]), 0);
-      return () => window.clearTimeout(resetTimer);
-    }
+    if (!remoteKey || !currentWorkspace) return;
+    let cancelled = false;
     const timer = window.setTimeout(() => {
       void weddingOsApi
         .search(currentWorkspace.id, normalized)
-        .then((result) =>
-          setRemote(
-            result.items.map((item) => ({
+        .then((result) => {
+          if (cancelled) return;
+          setActiveIndex(0);
+          setResponse({
+            key: remoteKey,
+            items: result.items.map((item) => ({
               id: `resource-${item.type}-${item.id}`,
               label: item.title,
               hint: item.subtitle ?? item.type,
               group: "Rezultate",
               run: () => router.push(item.href),
             })),
-          ),
-        )
-        .catch(() => setRemote([]));
+          });
+        })
+        .catch(() => {
+          if (!cancelled)
+            setResponse({ key: remoteKey, items: [], failed: true });
+        });
     }, 250);
-    return () => window.clearTimeout(timer);
-  }, [currentWorkspace, demoMode, query, router]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [currentWorkspace, remoteKey, query, router]);
 
   const actions = React.useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -192,7 +208,7 @@ function CommandPaletteContent() {
           `${item.label} ${item.hint ?? ""}`.toLowerCase().includes(normalized),
         )
       : base.slice(0, 12);
-    return [...remote, ...local];
+    return [...(remote?.items ?? []), ...local];
   }, [base, query, remote]);
   const grouped = React.useMemo(
     () =>
@@ -227,7 +243,9 @@ function CommandPaletteContent() {
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") {
             event.preventDefault();
-            setActiveIndex((index) => Math.min(index + 1, flat.length - 1));
+            setActiveIndex((index) =>
+              Math.max(0, Math.min(index + 1, flat.length - 1)),
+            );
           } else if (event.key === "ArrowUp") {
             event.preventDefault();
             setActiveIndex((index) => Math.max(index - 1, 0));
@@ -244,6 +262,7 @@ function CommandPaletteContent() {
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
+              setResponse(null);
               setActiveIndex(0);
             }}
             placeholder="Caută taskuri, riscuri, Planuri B, automatizări sau pagini…"
@@ -254,7 +273,17 @@ function CommandPaletteContent() {
           </kbd>
         </div>
         <div className="max-h-[52vh] overflow-y-auto p-2">
-          {flat.length === 0 && (
+          {remoteKey && !remote && (
+            <p role="status" className="p-3 text-sm text-muted">
+              Se caută…
+            </p>
+          )}
+          {remote?.failed && (
+            <p role="alert" className="p-3 text-sm text-danger">
+              Căutarea în eveniment a eșuat. Încearcă din nou.
+            </p>
+          )}
+          {flat.length === 0 && (!remoteKey || (remote && !remote.failed)) && (
             <div className="px-3 py-10 text-center">
               <p className="text-sm text-muted">
                 Niciun rezultat autorizat pentru „{query}”.

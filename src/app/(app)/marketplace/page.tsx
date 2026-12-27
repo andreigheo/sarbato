@@ -8,7 +8,6 @@ import {
   GitCompareArrows,
   Heart,
   MapPin,
-  MessageSquare,
   Search,
   SlidersHorizontal,
   Star,
@@ -38,20 +37,6 @@ import {
   useToast,
 } from "@/components/ui";
 
-const categories = [
-  "Toate categoriile",
-  "Fotograf",
-  "Videograf",
-  "DJ & Muzică",
-  "Florist",
-  "Catering",
-  "Locație",
-  "Decor",
-  "Tort & Dulciuri",
-  "Foto cabină",
-  "Transport",
-];
-
 const filterDefs = [
   { id: "available", label: "Disponibil la data evenimentului" },
   { id: "verified", label: "Verificat" },
@@ -71,21 +56,41 @@ const gradients = [
   "from-warning to-brand",
 ];
 
-type MarketplaceVendor = Vendor & { slug: string };
+type MarketplaceVendor = Omit<Vendor, "category"> & {
+  category: string;
+  slug: string;
+  price?: string;
+  code?: string;
+};
+function price(v: MarketplaceVendor) {
+  return v.price ?? formatRON(v.startingPrice);
+}
 
-const categoryLabels: Record<string, Vendor["category"]> = {
+const categoryLabels: Record<string, string> = {
   VENUE: "Locație",
   PHOTOGRAPHY: "Fotograf",
   VIDEOGRAPHY: "Videograf",
   CATERING: "Catering",
-  ENTERTAINMENT: "DJ & Muzică",
   MUSIC: "DJ & Muzică",
+  ENTERTAINMENT: "DJ & Muzică",
   DECOR: "Decor",
   FLOWERS: "Florist",
   TRANSPORT: "Transport",
   CAKE: "Tort & Dulciuri",
-  OTHER: "Decor",
+  PLANNING: "Organizare",
+  ATTIRE: "Ținute",
+  BEAUTY: "Machiaj și coafură",
+  ACCOMMODATION: "Cazare",
+  INVITATIONS: "Invitații",
+  RENTALS: "Închirieri",
+  LIGHTING: "Lumini",
+  CEREMONY: "Ceremonie",
+  OTHER: "Altele",
 };
+const categories = [
+  "Toate categoriile",
+  ...new Set(Object.values(categoryLabels)),
+];
 
 function categoryCode(label: string) {
   return (
@@ -133,8 +138,17 @@ function toMarketplaceVendor(item: OperationResource): MarketplaceVendor {
   return {
     id: String(item.vendorOrganizationId),
     slug: String(item.slug),
+    code: categories[0],
+    price:
+      item.startingPriceMinor == null ||
+      ["HIDDEN", "REQUEST_QUOTE"].includes(String(item.pricingVisibility))
+        ? "Preț la cerere"
+        : new Intl.NumberFormat("ro-RO", {
+            style: "currency",
+            currency: String(item.currency ?? "RON"),
+          }).format(Number(item.startingPriceMinor) / 100),
     name: String(item.headline ?? "Furnizor Sarbato"),
-    category: categoryLabels[categories[0] ?? "OTHER"] ?? "Decor",
+    category: categoryLabels[categories[0] ?? "OTHER"] ?? "Altele",
     city: String(
       regions[0]?.city ??
         regions[0]?.region ??
@@ -167,17 +181,83 @@ export default function MarketplacePage() {
   const [vendors, setVendors] = React.useState<MarketplaceVendor[]>([]);
   const [favorites, setFavorites] = React.useState<string[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [compare, setCompare] = React.useState<string[]>([]);
-  const [quoteVendor, setQuoteVendor] = React.useState<Vendor | null>(null);
+  const [compare, setCompare] = React.useState<MarketplaceVendor[]>([]);
+  const [comparing, setComparing] = React.useState(false);
+  const [budget, setBudget] = React.useState("");
+  const [sending, setSending] = React.useState(false);
+  const [more, setMore] = React.useState<string | null>(null);
+  const [appending, setAppending] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  const currency = bootstrap?.workspace.currency ?? "RON";
+  const limit =
+    filters.includes("budget") && budget !== ""
+      ? Math.round(Number(budget) * 100)
+      : undefined;
+  const [quoteVendor, setQuoteVendor] =
+    React.useState<MarketplaceVendor | null>(null);
   const workspaceEventDate = currentWorkspace?.eventDate?.slice(0, 10) ?? "";
   const [quoteDate, setQuoteDate] = React.useState("");
   const [quoteGuestCount, setQuoteGuestCount] = React.useState("");
   const [quoteBudget, setQuoteBudget] = React.useState("");
   const [quoteMessage, setQuoteMessage] = React.useState("");
 
+  const params = React.useMemo(
+    () => ({
+      search: query || undefined,
+      category:
+        category === "Toate categoriile" ? undefined : categoryCode(category),
+      date:
+        filters.includes("available") && workspaceEventDate
+          ? workspaceEventDate
+          : undefined,
+      verified: filters.includes("verified") || undefined,
+      priceMax: limit,
+      currency,
+      reviewed: filters.includes("top") || undefined,
+      fast: filters.includes("fast") || undefined,
+    }),
+    [category, currency, filters, limit, query, workspaceEventDate],
+  );
+  const generation = React.useRef(0);
+  async function loadMore() {
+    if (!more || appending) return;
+    const request = generation.current;
+    setAppending(true);
+    try {
+      const result = await weddingOsApi.marketplaceVendors({
+        ...params,
+        cursor: more,
+      });
+      if (request !== generation.current) return;
+      setVendors((rows) =>
+        Array.from(
+          new Map(
+            [...rows, ...result.items.map(toMarketplaceVendor)].map((v) => [
+              v.id,
+              v,
+            ]),
+          ).values(),
+        ),
+      );
+      setMore(result.nextCursor);
+    } catch (error) {
+      if (request === generation.current)
+        toast({
+          title: "Pagina nu a putut fi încărcată",
+          description: apiErrorMessage(error),
+          variant: "error",
+        });
+    } finally {
+      if (request === generation.current) setAppending(false);
+    }
+  }
   React.useEffect(() => {
+    const request = ++generation.current;
     const timer = window.setTimeout(
       () => {
+        setMore(null);
+        setAppending(false);
+        setFailed(false);
         if (!currentWorkspace || demoMode) {
           setVendors(
             demoMode
@@ -196,86 +276,79 @@ export default function MarketplacePage() {
         }
         setLoading(true);
         void Promise.all([
-          weddingOsApi.marketplaceVendors({
-            search: query || undefined,
-            category:
-              category === "Toate categoriile"
-                ? undefined
-                : categoryCode(category),
-            date:
-              filters.includes("available") && workspaceEventDate
-                ? workspaceEventDate
-                : undefined,
-            verified: filters.includes("verified") || undefined,
-            priceMax: filters.includes("budget") ? 1_500_000 : undefined,
-          }),
+          weddingOsApi.marketplaceVendors(params),
           weddingOsApi.vendorFavorites(currentWorkspace.id),
         ])
           .then(([result, saved]) => {
+            if (request !== generation.current) return;
+            setMore(result.nextCursor);
             setVendors(result.items.map((item) => toMarketplaceVendor(item)));
             setFavorites(
               saved.items.map((item) => String(item.vendorOrganizationId)),
             );
           })
-          .catch((error) =>
+          .catch((error) => {
+            if (request !== generation.current) return;
+            setFailed(true);
+            setVendors([]);
             toast({
               title: "Marketplace-ul nu a putut fi încărcat",
               description: apiErrorMessage(error),
               variant: "error",
-            }),
-          )
-          .finally(() => setLoading(false));
+            });
+          })
+          .finally(() => {
+            if (request === generation.current) setLoading(false);
+          });
       },
       !currentWorkspace || demoMode ? 0 : 200,
     );
-    return () => window.clearTimeout(timer);
-  }, [
-    category,
-    currentWorkspace,
-    demoMode,
-    filters,
-    query,
-    toast,
-    workspaceEventDate,
-  ]);
+    return () => {
+      generation.current = request + 1;
+      window.clearTimeout(timer);
+    };
+  }, [params, currentWorkspace, demoMode, toast]);
 
   const toggleFilter = (f: FilterId) =>
     setFilters((prev) =>
       prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f],
     );
 
-  const filtered = vendors.filter((v) => {
-    if (category !== "Toate categoriile" && v.category !== category)
-      return false;
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      if (
-        !`${v.name} ${v.category} ${v.city} ${v.styles.join(" ")}`
-          .toLowerCase()
-          .includes(q)
-      )
-        return false;
-    }
-    if (
-      filters.includes("available") &&
-      v.availabilityStatus === "UNAVAILABLE"
-    )
-      return false;
-    if (filters.includes("verified") && !v.verified) return false;
-    if (filters.includes("top") && v.reviews === 0) return false;
-    if (
-      filters.includes("fast") &&
-      !v.responseTime.includes("oră") &&
-      !v.responseTime.includes("ore")
-    )
-      return false;
-    if (filters.includes("budget") && v.startingPrice > 15000) return false;
-    return true;
-  });
+  const filtered = !demoMode
+    ? vendors
+    : vendors.filter((v) => {
+        if (category !== "Toate categoriile" && v.category !== category)
+          return false;
+        if (query.trim()) {
+          const q = query.toLowerCase();
+          if (
+            !`${v.name} ${v.category} ${v.city} ${v.styles.join(" ")}`
+              .toLowerCase()
+              .includes(q)
+          )
+            return false;
+        }
+        if (
+          filters.includes("available") &&
+          v.availabilityStatus === "UNAVAILABLE"
+        )
+          return false;
+        if (filters.includes("verified") && !v.verified) return false;
+        if (filters.includes("top") && v.reviews === 0) return false;
+        if (
+          filters.includes("fast") &&
+          !v.responseTime.includes("oră") &&
+          !v.responseTime.includes("ore")
+        )
+          return false;
+        if (limit !== undefined && v.startingPrice * 100 > limit) return false;
+        return true;
+      });
 
-  const toggleCompare = (id: string) => {
+  const toggleCompare = (vendor: MarketplaceVendor) => {
     setCompare((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.some((x) => x.id === vendor.id))
+        return prev.filter((x) => x.id !== vendor.id);
       if (prev.length >= 3) {
         toast({
           title: "Maximum 3 furnizori în comparație",
@@ -283,7 +356,7 @@ export default function MarketplacePage() {
         });
         return prev;
       }
-      return [...prev, id];
+      return [...prev, vendor];
     });
   };
 
@@ -323,14 +396,17 @@ export default function MarketplacePage() {
 
   const sendQuoteRequest = async () => {
     if (!currentWorkspace || !quoteVendor || demoMode) return;
+    let draftId = "";
     if (!quoteDate) {
       toast({ title: "Completează data evenimentului", variant: "warning" });
       return;
     }
     try {
+      setSending(true);
       const created = await weddingOsApi.createRfq(currentWorkspace.id, {
-        title: `Cerere ofertă: ${quoteVendor.name}`,
-        category: categoryCode(quoteVendor.category),
+        title: `Cerere ofertă: ${quoteVendor.name}`.slice(0, 180),
+        category: quoteVendor.code ?? categoryCode(quoteVendor.category),
+        vendorOrganizationIds: [quoteVendor.id],
         description:
           quoteMessage.trim() ||
           `Solicităm o ofertă structurată pentru serviciile ${quoteVendor.name}.`,
@@ -347,16 +423,11 @@ export default function MarketplacePage() {
         requirements: [],
         questions: [],
       });
-      const recipients = await weddingOsApi.replaceRfqRecipients(
-        currentWorkspace.id,
-        created.id,
-        created.version,
-        [quoteVendor.id],
-      );
+      draftId = created.id;
       const ready = await weddingOsApi.transitionRfq(
         currentWorkspace.id,
         created.id,
-        Number(recipients.version),
+        created.version,
         "MARK_READY",
       );
       await weddingOsApi.transitionRfq(
@@ -371,16 +442,23 @@ export default function MarketplacePage() {
       setQuoteMessage("");
       toast({
         title: "Cerere pusă în coadă",
-        description:
-          "Starea RFQ și intenția durabilă de livrare au fost salvate.",
+        description: "Urmărește livrarea în Cererile mele.",
         variant: "success",
       });
     } catch (error) {
+      if (draftId) {
+        setQuoteVendor(null);
+        router.push("/requests?rfq=" + draftId);
+      }
       toast({
-        title: "Cererea nu a fost trimisă",
+        title: draftId
+          ? "Cererea a rămas în Cererile mele. Verifică starea înainte de a reîncerca."
+          : "Cererea nu a fost trimisă",
         description: apiErrorMessage(error),
         variant: "error",
       });
+    } finally {
+      setSending(false);
     }
   };
 
@@ -388,7 +466,7 @@ export default function MarketplacePage() {
     <div className="mx-auto max-w-7xl space-y-4">
       <PageHeader
         title="Marketplace furnizori"
-        description="Profiluri publicate de furnizori, filtrate după categorie, zonă și disponibilitate."
+        description="Filtrează după categorie, preț și disponibilitate. Compară până la trei furnizori."
         actions={
           <>
             <Button
@@ -416,7 +494,7 @@ export default function MarketplacePage() {
           <div>
             <Input
               icon={<Search className="size-4" />}
-              placeholder="Caută furnizori, stiluri…"
+              placeholder="Caută după nume sau descriere…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Caută în marketplace"
@@ -437,6 +515,14 @@ export default function MarketplacePage() {
           {filterDefs.map((f) => (
             <button
               key={f.id}
+              disabled={
+                f.id === "available" && !workspaceEventDate && !demoMode
+              }
+              title={
+                f.id === "available" && !workspaceEventDate
+                  ? "Adaugă data evenimentului pentru a verifica disponibilitatea"
+                  : undefined
+              }
               onClick={() => toggleFilter(f.id)}
               aria-pressed={filters.includes(f.id)}
               className={cn(
@@ -449,6 +535,26 @@ export default function MarketplacePage() {
               {f.label}
             </button>
           ))}
+          {filters.includes("budget") ? (
+            <label className="inline-flex items-center gap-2 text-xs">
+              Plafon ({currency})
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                className="w-32"
+                placeholder="Fără limită"
+                value={budget}
+                onChange={(e) =>
+                  setBudget(
+                    e.target.value === ""
+                      ? ""
+                      : String(Math.max(0, Number(e.target.value))),
+                  )
+                }
+              />
+            </label>
+          ) : null}
           <span className="ml-auto text-xs text-faint">
             {filtered.length} rezultate
           </span>
@@ -456,7 +562,12 @@ export default function MarketplacePage() {
       </Card>
 
       {/* Content */}
-      {loading ? (
+      {failed ? (
+        <Card className="p-5">
+          Catalog indisponibil.{" "}
+          <Button onClick={() => setFilters([...filters])}>Reîncearcă</Button>
+        </Card>
+      ) : loading ? (
         <Card className="p-8 text-center text-sm text-muted">
           Se încarcă furnizorii publicați…
         </Card>
@@ -468,6 +579,7 @@ export default function MarketplacePage() {
           action={{
             label: "Resetează filtrele",
             onClick: () => {
+              setBudget("");
               setFilters([]);
               setQuery("");
               setCategory("Toate categoriile");
@@ -482,27 +594,56 @@ export default function MarketplacePage() {
               vendor={v}
               gradient={gradients[i % gradients.length]}
               favorite={favorites.includes(v.id)}
-              inCompare={compare.includes(v.id)}
+              inCompare={compare.some((x) => x.id === v.id)}
               onFavorite={() => void toggleFavorite(v.id)}
               onOpen={() => router.push(`/marketplace/${v.slug}`)}
               onQuote={() => {
                 setQuoteDate(workspaceEventDate);
                 setQuoteVendor(v);
               }}
-              onCompare={() => toggleCompare(v.id)}
-              onMessage={() =>
-                toast({
-                  title: "Mesaj direct planificat",
-                  description:
-                    "Folosește o cerere de ofertă pentru comunicarea comercială din acest slice.",
-                  variant: "info",
-                })
-              }
+              onCompare={() => toggleCompare(v)}
             />
           ))}
         </div>
       )}
 
+      {!loading && more ? (
+        <div className="flex justify-center pb-24">
+          <Button loading={appending} onClick={() => void loadMore()}>
+            Mai mulți furnizori
+          </Button>
+        </div>
+      ) : null}
+      <Modal
+        open={comparing}
+        onClose={() => setComparing(false)}
+        size="xl"
+        title="Compară furnizorii"
+      >
+        <div className="grid gap-3 sm:grid-cols-3">
+          {compare.map((v) => (
+            <Card key={v.id} className="space-y-2 p-3 text-sm">
+              <strong>{v.name}</strong>
+              <p>
+                {v.category} · {v.city}
+              </p>
+              <p>{price(v)}</p>
+              <p>{v.responseTime}</p>
+              <p>
+                {v.reviews
+                  ? v.rating + " / 5 · " + v.reviews + " recenzii"
+                  : "Fără recenzii"}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => router.push("/marketplace/" + v.slug)}
+              >
+                Profil
+              </Button>
+            </Card>
+          ))}
+        </div>
+      </Modal>
       {/* Compare tray */}
       {compare.length > 0 && (
         <div className="fixed inset-x-4 bottom-20 z-40 mx-auto max-w-xl animate-slide-up rounded-2xl border border-line bg-elevated p-3 shadow-overlay lg:bottom-6">
@@ -513,17 +654,14 @@ export default function MarketplacePage() {
             />
             <p className="min-w-0 flex-1 truncate text-sm text-muted">
               <span className="font-semibold text-ink">{compare.length}</span>{" "}
-              în comparație:{" "}
-              {compare
-                .map((id) => vendors.find((v) => v.id === id)?.name)
-                .join(", ")}
+              în comparație: {compare.map((v) => v.name).join(", ")}
             </p>
             <Button variant="ghost" size="sm" onClick={() => setCompare([])}>
               Golește
             </Button>
             <Button
               size="sm"
-              onClick={() => router.push("/shortlists")}
+              onClick={() => setComparing(true)}
               disabled={compare.length < 2}
             >
               Compară
@@ -537,14 +675,21 @@ export default function MarketplacePage() {
         open={!!quoteVendor}
         onClose={() => setQuoteVendor(null)}
         title={`Cerere de ofertă: ${quoteVendor?.name}`}
-        description="Furnizorul primește detaliile evenimentului și răspunde în medie în 24h"
+        description="Furnizorul primește detaliile evenimentului. Urmărește răspunsul în Oferte."
         footer={
           <>
             <Button variant="ghost" onClick={() => setQuoteVendor(null)}>
               Renunță
             </Button>
             <Button
-              disabled={demoMode || !quoteDate}
+              loading={sending}
+              disabled={
+                demoMode ||
+                !quoteDate ||
+                !bootstrap?.membership.capabilities.includes("rfq.write") ||
+                sending ||
+                !bootstrap?.membership.capabilities.includes("rfq.send")
+              }
               title={
                 demoMode
                   ? "Trimiterea este dezactivată în mediul demo local"
@@ -572,14 +717,12 @@ export default function MarketplacePage() {
               onChange={(event) => setQuoteGuestCount(event.target.value)}
             />
           </Field>
-          <Field label="Buget țintă (RON)">
+          <Field label={`Buget țintă (${currency})`}>
             <Input
               inputMode="numeric"
               value={quoteBudget}
               onChange={(event) => setQuoteBudget(event.target.value)}
-              placeholder={
-                quoteVendor ? `de la ${quoteVendor.startingPrice}` : ""
-              }
+              placeholder={quoteVendor ? price(quoteVendor) : ""}
             />
           </Field>
           <Field label="Mesaj pentru furnizor" className="sm:col-span-2">
@@ -604,9 +747,8 @@ function VendorCard({
   onOpen,
   onQuote,
   onCompare,
-  onMessage,
 }: {
-  vendor: Vendor;
+  vendor: MarketplaceVendor;
   gradient: string;
   favorite: boolean;
   inCompare: boolean;
@@ -614,7 +756,6 @@ function VendorCard({
   onOpen: () => void;
   onQuote: () => void;
   onCompare: () => void;
-  onMessage: () => void;
 }) {
   return (
     <Card className="overflow-hidden">
@@ -713,9 +854,9 @@ function VendorCard({
 
         <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
           <p className="text-[13px] text-faint">
-            de la{" "}
+            {v.price === "Preț la cerere" ? "" : "de la "}
             <span className="text-[15px] font-semibold text-ink tabular-nums">
-              {formatRON(v.startingPrice)}
+              {price(v)}
             </span>
           </p>
         </div>
@@ -732,18 +873,10 @@ function VendorCard({
               variant={inCompare ? "secondary" : "outline"}
               className="flex-1 px-1"
               onClick={onCompare}
+              aria-pressed={inCompare}
               aria-label="Adaugă la comparație"
             >
               <GitCompareArrows className="size-4" aria-hidden />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="flex-1 px-1"
-              onClick={onMessage}
-              aria-label="Mesaj"
-            >
-              <MessageSquare className="size-4" aria-hidden />
             </Button>
           </div>
         </div>

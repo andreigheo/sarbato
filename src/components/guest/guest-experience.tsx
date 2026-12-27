@@ -74,6 +74,8 @@ export default function GuestRsvpPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [summary,setSummary]=React.useState<string[]>([]);
+  const [refreshFailed,setRefreshFailed]=React.useState(false);
   const [saved, setSaved] = React.useState(false);
   const [attendance, setAttendance] = React.useState<
     Record<string, "CONFIRMED" | "DECLINED" | "UNSURE">
@@ -204,6 +206,7 @@ export default function GuestRsvpPage() {
   const plusOneAllowed =
     data?.rsvpConfig.plusOneQuestion !== false &&
     members.some((member) => member.plusOneAllowed);
+  const attending=(id:string)=>rsvpEvents.some(e=>attendance[`${id}:${e.id}`]==="CONFIRMED");
   const submit = async () => {
     if (!data || !token || !data.allowEdits || !attendanceCollection) return;
     const missing = members.some((member) =>
@@ -241,7 +244,7 @@ export default function GuestRsvpPage() {
             eventId: event.id,
             attendance: attendance[`${member.id}:${event.id}`],
           })),
-          ...(menuSelection && menus[member.id]
+          ...(attending(member.id) && menuSelection && menus[member.id]
             ? { menuId: menus[member.id] }
             : {}),
           ...(allergyCollection
@@ -255,10 +258,10 @@ export default function GuestRsvpPage() {
               }
             : {}),
           ...(transportQuestion
-            ? { needsTransport: Boolean(transport[member.id]) }
+            ? { needsTransport: attending(member.id)&&Boolean(transport[member.id]) }
             : {}),
           ...(accommodationQuestion
-            ? { needsAccommodation: Boolean(accommodation[member.id]) }
+            ? { needsAccommodation: attending(member.id)&&Boolean(accommodation[member.id]) }
             : {}),
         })),
         ...(plusOneAllowed
@@ -279,6 +282,26 @@ export default function GuestRsvpPage() {
           : {}),
         ...(guestMessage ? { message } : {}),
       });
+      const previous=Array.isArray(rsvp.responses)?rsvp.responses:[];
+      const choices=Array.isArray(rsvp.selections)?rsvp.selections:[];
+      setSummary(members.map(member=>{
+        const id=member.id;
+        const changes=rsvpEvents.flatMap(event=>{
+          const before=previous.find(r=>r.guestId===id&&r.eventId===event.id);
+          const answer=attendance[`${id}:${event.id}`];
+          return before?.attendance?.toUpperCase()===answer?[]:[(event.title??"Eveniment")+" – "+({CONFIRMED:"participă",DECLINED:"nu participă",UNSURE:"indecis"}[answer])];
+        });
+        if(menuSelection&&(choices.find(m=>m.guestId===id)?.menuId??"")!==(attending(id)?menus[id]??"":""))changes.push("meniu");
+        if(transportQuestion&&Boolean(member.needsTransport)!==(attending(id)&&Boolean(transport[id])))changes.push("transport");
+        if(accommodationQuestion&&Boolean(member.needsAccommodation)!==(attending(id)&&Boolean(accommodation[id])))changes.push("cazare");
+        if(allergyCollection&&(member.allergies??[]).join(",")!==(allergies[id]??"").split(",").map(a=>a.trim()).filter(Boolean).join(","))changes.push("alergii");
+        return (member.displayName||member.firstName||"Invitat")+" · "+(changes.join(", ")||"participare neschimbată");
+      }));
+      for(const {id} of members.filter(m=>!attending(m.id))){
+        setMenus(current=>({...current,[id]:""}));
+        setTransport(current=>({...current,[id]:false}));
+        setAccommodation(current=>({...current,[id]:false}));
+      }
       setSaved(true);
       toast({
         title: "Răspuns salvat",
@@ -286,7 +309,8 @@ export default function GuestRsvpPage() {
           "Organizatorii au primit actualizarea. Reîncărcarea paginii păstrează datele.",
         variant: "success",
       });
-      setData(await weddingOsApi.guestRsvpBootstrap(token));
+      try {setData(await weddingOsApi.guestRsvpBootstrap(token));}
+      catch {setRefreshFailed(true);}
     } catch (caught) {
       toast({
         title: "Răspunsul nu a fost salvat",
@@ -333,7 +357,7 @@ export default function GuestRsvpPage() {
               Detaliile evenimentului
             </Link>
           </nav>
-          <section id="confirmare-rsvp" className="mx-auto max-w-3xl scroll-mt-6 space-y-6">
+          <section inert={saving} onChangeCapture={()=>setSaved(false)} id="confirmare-rsvp" className="mx-auto max-w-3xl scroll-mt-6 space-y-6">
             <Card>
               <CardHeader>
                 <div>
@@ -446,21 +470,21 @@ export default function GuestRsvpPage() {
                         {(transportQuestion || accommodationQuestion) && <div className="grid gap-3 sm:grid-cols-2">
                           {transportQuestion && <Checkbox
                             checked={Boolean(transport[member.id])}
-                            onCheckedChange={(value) =>
+                            onCheckedChange={(value) => {setSaved(false);
                               setTransport((current) => ({
                                 ...current,
                                 [member.id]: value,
-                              }))
+                              }))}
                             }
                             label="Am nevoie de transport"
                           />}
                           {accommodationQuestion && <Checkbox
                             checked={Boolean(accommodation[member.id])}
-                            onCheckedChange={(value) =>
+                            onCheckedChange={(value) => {setSaved(false);
                               setAccommodation((current) => ({
                                 ...current,
                                 [member.id]: value,
-                              }))
+                              }))}
                             }
                             label="Am nevoie de cazare"
                           />}
@@ -474,6 +498,11 @@ export default function GuestRsvpPage() {
                       onChange={(event) => setMessage(event.target.value)}
                     />
                   </Field>}
+                  {saved&&<div role="status" className="rounded-xl bg-success-soft p-3 text-sm">
+                    {summary.map((line,i)=><p key={i}>{line}</p>)}
+                    <Link className="underline" href={`/guest?token=${encodeURIComponent(token)}`}>Revino la invitație</Link>
+                  </div>}
+                  {refreshFailed&&<p role="alert">Salvarea a reușit. Reîncarcă pagina înainte de o nouă modificare.</p>}
                   {!data.allowEdits && (
                     <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">
                       {data.closedMessage}
@@ -481,7 +510,7 @@ export default function GuestRsvpPage() {
                   )}
                   <Button
                     className="w-full sm:w-auto"
-                    disabled={!data.allowEdits || saving}
+                    disabled={!data.allowEdits || saving || refreshFailed}
                     onClick={() => void submit()}
                   >
                     {saved ? (
@@ -502,13 +531,13 @@ export default function GuestRsvpPage() {
                   <CardHeader>
                     <div>
                       <CardTitle>Însoțitorul tău</CardTitle>
-                      <CardDescription>Adaugă detaliile persoanei care vine cu tine.</CardDescription>
+                      <CardDescription>Însoțitorul urmează programul persoanei care îl invită.</CardDescription>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <Checkbox
                       checked={plusOneAttending}
-                      onCheckedChange={setPlusOneAttending}
+                      onCheckedChange={value=>{setSaved(false);setPlusOneAttending(value)}}
                       label="Vin cu un însoțitor"
                     />
                     {plusOneAttending && (
@@ -590,16 +619,23 @@ export function GuestEventDayPanel({
   const load = React.useCallback(async () => {
     try {
       const [nextLive, nextCredential, nextMoments, nextGallery] =
-        await Promise.all([
+        await Promise.allSettled([
           weddingOsApi.guestEventDayLive(token),
           weddingOsApi.guestCheckInCredential(token),
           weddingOsApi.guestMoments(token),
           weddingOsApi.guestGallery(token),
         ]);
-      setLive(nextLive);
-      setCredential(nextCredential);
-      setMoments(nextMoments.items);
-      setGallery(nextGallery.items);
+      setLive(nextLive.status === "fulfilled" ? nextLive.value : null);
+      setCredential(
+        nextCredential.status === "fulfilled" ? nextCredential.value : null,
+      );
+      setMoments(
+        nextMoments.status === "fulfilled" ? nextMoments.value.items : [],
+      );
+      setGallery(
+        nextGallery.status === "fulfilled" ? nextGallery.value.items : [],
+      );
+      if (nextGallery.status === "rejected") throw nextGallery.reason;
     } catch (caught) {
       toast({
         title: "Datele live nu sunt disponibile",
@@ -703,7 +739,8 @@ export function GuestEventDayPanel({
           În ziua evenimentului
         </h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-          Aici găsești accesul la check-in, anunțurile organizatorilor și momentele împărtășite de invitați.
+          Aici găsești accesul la check-in, anunțurile organizatorilor și
+          momentele împărtășite de invitați.
         </p>
       </header>
       <Card>
@@ -827,6 +864,31 @@ export function GuestEventDayPanel({
               </div>
             ))}
           </div>
+          {gallery.map((collection) => (
+            <section className="mt-4" key={String(collection.id)}>
+              <h3 className="font-semibold">{String(collection.name)}</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {(Array.isArray(collection.items) ? collection.items : []).map(
+                  ({ moment }) => (
+                    <figure key={moment.id}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- authorized derivative redirect scoped to the guest */}
+                      <img
+                        loading="lazy"
+                        className="aspect-square w-full rounded-lg object-cover"
+                        alt={moment.caption || "Fotografie din galerie"}
+                        src={`/api/v1/guest/moments/${moment.id}/preview?token=${encodeURIComponent(token)}`}
+                      />
+                      {moment.caption && (
+                        <figcaption className="text-sm">
+                          {moment.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  ),
+                )}
+              </div>
+            </section>
+          ))}
           <p className="mt-3 text-xs text-faint">
             {gallery.reduce(
               (total, collection) =>
@@ -847,7 +909,7 @@ export function GuestOperationsCards({ operations }: { operations: GuestOperatio
   const transport = operations.transport ?? [];
   const accommodation = operations.accommodation ?? [];
   if (!seating.length && !transport.length && !accommodation.length)
-    return null;
+    return <p className="text-sm text-muted">Nu sunt încă publicate alocări pentru familia ta.</p>;
   return (
     <Card data-testid="guest-operations">
       <CardHeader>

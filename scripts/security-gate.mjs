@@ -37,13 +37,19 @@ async function checksum(path) {
 
 const auditBody = await capture(["audit", "--json"], true);
 const audit = JSON.parse(auditBody);
+if (
+  !["critical", "high", "moderate", "low"].every((level) =>
+    Number.isInteger(audit.metadata?.vulnerabilities?.[level]),
+  )
+)
+  throw new Error("Dependency audit did not return valid counts");
 await writeFile(
   resolve(output, "pnpm-audit.json"),
   `${JSON.stringify(audit, null, 2)}\n`,
 );
 
 const inventory = JSON.parse(
-  await capture(["list", "--json", "--depth", "Infinity"]),
+  await capture(["-r", "list", "--json", "--depth", "Infinity"]),
 );
 const components = new Map();
 function collect(node) {
@@ -100,6 +106,8 @@ const excluded = [
   "node_modules",
   ".next",
   ".next-e2e",
+  ".local-dev",
+  ".next-landing",
   ".next-sarbato-design-unified",
   ".git",
   "ops/release-evidence",
@@ -117,6 +125,7 @@ async function scan(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const absolute = resolve(directory, entry.name);
     const name = relative(root, absolute).replaceAll("\\", "/");
+    if (entry.isDirectory() && entry.name === "node_modules") continue;
     if (
       excluded.some(
         (prefix) => name === prefix || name.startsWith(`${prefix}/`),

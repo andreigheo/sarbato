@@ -248,6 +248,7 @@ export interface AppNotification {
 }
 
 export interface ActivityItem {
+  actorMembershipId?: string | null;
   id: ID;
   user: string;
   action: string;

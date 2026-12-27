@@ -17,7 +17,7 @@ import {
   accommodationRecommendationResourceSchema,
 } from "@weddingos/contracts";
 import { Prisma } from "@weddingos/database";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { DatabaseService } from "../common/database.service";
 import { problem } from "../common/problem";
 import { SafeOutboundHttpClient } from "../common/safe-outbound-http.client";

@@ -1,0 +1,309 @@
+.stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff1da;
+  background:
+    radial-gradient(ellipse at 30% 23%, #993f434d, transparent 56%),
+    linear-gradient(145deg, #371528 10%, #571e30 42%, #2c0f22 76%, #190d19);
+}
+
+.stage:not([data-reveal-state="open"])::before,
+.stage:not([data-reveal-state="open"])::after {
+  content: "";
+  position: absolute;
+  width: 40%;
+  aspect-ratio: 1;
+  background: url("/invitation-art/olive-sprig.svg") center / contain no-repeat;
+  opacity: 0.73;
+  pointer-events: none;
+}
+
+.stage:not([data-reveal-state="open"])::before {
+  top: -3%;
+  right: -3%;
+  transform: rotate(180deg);
+}
+
+.stage:not([data-reveal-state="open"])::after {
+  left: -3%;
+  bottom: -3%;
+}
+
+.caption,
+.trigger {
+  position: absolute;
+  z-index: 6;
+  width: 100%;
+  text-align: center;
+}
+
+.caption {
+  top: 20%;
+  font:
+    italic 12.5cqi/1.1 Georgia,
+    serif;
+}
+
+.caption span,
+.prompt {
+  display: block;
+  font:
+    550 3.7cqi/1.3 var(--font-sans),
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.caption span {
+  color: #ffd79f;
+  margin-bottom: 4cqi;
+}
+
+.back,
+.flap,
+.pocket {
+  position: absolute;
+  inset: 39% 8% 33%;
+  border-radius: 1.4cqi;
+}
+
+.back {
+  z-index: 1;
+  background: linear-gradient(#a56d51, #f8d7b6);
+  box-shadow: 0 7cqi 10cqi #0e020680;
+}
+
+/* The two faces share a hinge. The lining unfolds behind the letter. */
+.flap,
+.lining {
+  height: 17%;
+  transform-origin: center top;
+}
+
+.flap {
+  z-index: 5;
+  filter: drop-shadow(0 1.3cqi 1.3cqi #562a204d);
+}
+
+.flap span,
+.lining {
+  display: block;
+  height: 100%;
+  clip-path: polygon(0 0, 100% 0, 54% 97%, 52% 99%, 50% 100%, 48% 99%, 46% 97%);
+  background:
+    repeating-linear-gradient(105deg, #893d1706 0 1px, transparent 1px 3px),
+    linear-gradient(168deg, #fff8e9, #f5dbbd 73%, #daa778);
+}
+
+.flap span::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    #ad732e,
+    #fff8bb,
+    #bd812a,
+    #ffe9a8,
+    #ad732e
+  );
+  clip-path: polygon(0 0, 4% 0, 50% 88%, 96% 0, 100% 0, 50% 91%);
+}
+
+.lining {
+  height: calc(100% * 17 / 28);
+  transform: rotateX(90deg);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 2cqi,
+      #ffdb9c45 2cqi calc(2cqi + 1px)
+    ),
+    linear-gradient(135deg, #692126, #c85138 48%, #963229);
+}
+
+.pocket {
+  z-index: 4;
+  overflow: hidden;
+  clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(105deg, #f6ddbc, #d5a580 49%, #f5d6b3);
+}
+
+.pocket span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(170deg, #fff5e0, #eac6a0);
+  clip-path: polygon(0 100%, 50% 38%, 100% 100%);
+}
+
+.trigger {
+  inset: 39% 0 20%;
+  cursor: pointer;
+  color: inherit;
+}
+
+.seal {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: 37%;
+  width: 26%;
+  aspect-ratio: 1;
+  top: 41%;
+  transform: translateY(-50%) rotate(-7deg);
+  border-radius: 48% 52% 47% 54% / 54% 46% 52% 46%;
+  background: conic-gradient(
+    from 25deg,
+    #a72119,
+    #ff9266,
+    #a12616 18%,
+    #6f0f15 30%,
+    #c73621,
+    #711016,
+    #e85630 68%,
+    #ff9165 80%,
+    #a72119
+  );
+  box-shadow:
+    inset 0 0.6cqi 0.6cqi #ffb07899,
+    inset 0 -0.8cqi 0.8cqi #570c11aa,
+    0.4cqi 1cqi 0 #781613,
+    0.7cqi 2cqi 2.4cqi #4b150f88;
+}
+
+.seal span {
+  display: grid;
+  place-items: center;
+  width: 81%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.5cqi solid #ff9963;
+  background: linear-gradient(151deg, #721319, #b52419 45%, #e9502c);
+  box-shadow:
+    inset 0 0.9cqi 1.4cqi #510910,
+    0 0.6cqi 0.6cqi #590f11;
+  font:
+    650 14cqi/1 var(--font-brand),
+    sans-serif;
+  color: #ffe2a5;
+  text-shadow:
+    0 0.5cqi 0 #96361e,
+    0.4cqi 1cqi 0.6cqi #5b0d0a;
+}
+
+.seal::after {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  border: 1px dotted #ffc689;
+}
+
+.prompt {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  left: 0;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  transform-origin: center top;
+}
+
+.stage[data-reveal-state="closed"] .card {
+  visibility: hidden;
+}
+
+.stage[data-reveal-state="opening"] {
+  .trigger {
+    animation: unseal 420ms ease-in both;
+  }
+  .caption {
+    animation: lift 400ms ease-in both;
+  }
+  .flap {
+    animation: fold 650ms 220ms cubic-bezier(0.45, 0, 0.8, 0.7) both;
+  }
+  .lining {
+    animation: unfold 550ms 870ms cubic-bezier(0.2, 0.65, 0.25, 1) both;
+  }
+  .card {
+    animation: draw 2900ms both;
+  }
+  .back,
+  .pocket {
+    animation: drop 820ms 1660ms cubic-bezier(0.55, 0, 0.75, 0.5) both;
+  }
+}
+
+@keyframes unseal {
+  to {
+    opacity: 0;
+    transform: translateY(6%) rotate(-9deg) scale(1.13);
+  }
+}
+
+@keyframes lift {
+  to {
+    opacity: 0;
+    transform: translateY(-32%);
+  }
+}
+
+@keyframes fold {
+  from {
+    transform: perspective(140cqi) rotateX(0deg);
+  }
+  to {
+    transform: perspective(140cqi) rotateX(90deg);
+  }
+}
+
+@keyframes unfold {
+  from {
+    transform: perspective(140cqi) rotateX(90deg);
+  }
+  to {
+    transform: perspective(140cqi) rotateX(180deg);
+  }
+}
+
+@keyframes drop {
+  to {
+    transform: translateY(240%);
+  }
+}
+
+@keyframes draw {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  31%,
+  39% {
+    opacity: 1;
+    transform: translateY(40%) scale(0.76);
+    clip-path: inset(0 0 66% round 2cqi);
+    animation-timing-function: cubic-bezier(0.22, 0.65, 0.25, 1);
+  }
+  68% {
+    transform: translateY(12%) scale(0.76);
+    clip-path: inset(0 0 50% round 2cqi);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.14, 1);
+  }
+  100% {
+    transform: none;
+    clip-path: inset(0 round 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage * {
+    animation: none !important;
+  }
+}

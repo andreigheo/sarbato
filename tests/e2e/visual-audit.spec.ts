@@ -378,6 +378,20 @@ async function captureGuidedSurface(page: Page, filename: string) {
 async function expectNoSeriousAxeViolations(page: Page) {
   await page.addScriptTag({ content: axeSource });
   const violations = await page.evaluate(async () => {
+    // Measure final colors, not the transparent frames of a modal opening.
+    const transitions = Array.from(
+      document.querySelectorAll('[role="dialog"]'),
+    ).flatMap((dialog) => [
+      ...dialog.getAnimations(),
+      ...(dialog.previousElementSibling?.getAnimations() ?? []),
+    ]);
+    await Promise.allSettled(
+      transitions
+        .filter((animation) =>
+          Number.isFinite(animation.effect?.getComputedTiming().endTime),
+        )
+        .map((animation) => animation.finished),
+    );
     const result = await (
       window as unknown as {
         axe: {

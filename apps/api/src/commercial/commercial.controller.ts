@@ -470,6 +470,20 @@ export class CommercialController {
     @Req() request: WeddingOsRequest,
   ) {
     const input = parseWithSchema(offerReviewTransitionSchema, body);
+    const permission =
+      input.transition === "ACCEPT"
+        ? "offer.accept"
+        : input.transition === "REJECT"
+          ? "offer.reject"
+          : input.transition === "REQUEST_REVISION"
+            ? "offer.request_revision"
+            : "offer.review";
+    if (!request.membership?.capabilities.includes(permission))
+      problem(
+        "FORBIDDEN",
+        HttpStatus.FORBIDDEN,
+        "Nu ai permisiunea pentru această decizie.",
+      );
     return apiResponse(
       request,
       await this.commercial.transitionOffer(

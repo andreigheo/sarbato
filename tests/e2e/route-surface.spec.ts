@@ -295,3 +295,105 @@ async function auditRoute(page: Page, route: string) {
     page.off("response", onResponse);
   }
 }
+
+for (const [role, email, routes] of [
+  ["organizator", "owner@weddingos.local", organizerRoutes],
+  ["furnizor", "vendor-owner@weddingos.local", vendorRoutes],
+  ["administrator", "admin@weddingos.local", adminRoutes],
+] as const) {
+  test("Audit final · mobil 390 px · " + role, async ({ browser }) => {
+    test.setTimeout(12 * 60_000);
+    const context = await signedInContext(browser, email);
+    try {
+      for (const route of routes) {
+        await test.step(route, async () => {
+          const page = await context.newPage();
+          try {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await auditRoute(page, route);
+            await page.waitForLoadState("load");
+            await expect(page.locator("main").first(), route).toBeVisible();
+            await expect(page, route).not.toHaveURL(
+              /\/sign-in|\/access-denied/,
+            );
+            await expect
+              .poll(
+                () =>
+                  page.evaluate(
+                    () =>
+                      document.documentElement.scrollWidth - window.innerWidth,
+                  ),
+                { message: "Depășire după încărcare pe " + route },
+              )
+              .toBeLessThanOrEqual(1);
+          } finally {
+            await page.close();
+          }
+        });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("Account navigation — validate invitation destinations and clear the session on logout", async ({
+  browser,
+}) => {
+  const context = await signedInContext(browser, "owner@weddingos.local");
+  try {
+    const page = await context.newPage();
+    await page.goto("/start");
+    const link = page.getByPlaceholder("https://sarbato.space/invitation?token=...");
+    const open = page.getByRole("button", { name: "Deschide invitația" });
+    for (const invalid of [
+      "https://example.invalid/invitation?token=test",
+      origin + "/admin?token=test",
+      origin + "/invitation?token=",
+    ]) {
+      await link.fill(invalid);
+      await open.click();
+      await expect(page.getByText("Lipește linkul complet primit în invitația Sarbato.")).toBeVisible();
+      await expect(page).toHaveURL(origin + "/start");
+    }
+    for (const path of ["/invitation", "/vendor-invitation"]) {
+      const destination = origin + path + "?token=test%2Binvite";
+      await link.fill(destination);
+      await open.click();
+      await expect(page).toHaveURL(destination);
+      await page.goBack();
+      await expect(link).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Deconectare", exact: true }).click();
+    await expect(page).toHaveURL(origin + "/sign-in?switch=1");
+    await expect.poll(async () =>
+      (await context.cookies()).some(({ name }) => name === "weddingos_session"),
+    ).toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Account navigation — sign-in switch clears a stale cookie if logout fails", async ({
+  browser,
+}) => {
+  const context = await signedInContext(browser, "owner@weddingos.local");
+  try {
+    const page = await context.newPage();
+    await page.goto("/start");
+    let failedLogout = false;
+    await page.route("**/auth/session", async (route) => {
+      if (route.request().method() !== "DELETE") return route.continue();
+      failedLogout = true;
+      await route.abort();
+    });
+    await page.getByRole("button", { name: "Deconectare", exact: true }).click();
+    await expect(page).toHaveURL(origin + "/sign-in?switch=1");
+    expect(failedLogout).toBe(true);
+    await expect.poll(async () =>
+      (await context.cookies()).some(({ name }) => name === "weddingos_session"),
+    ).toBe(false);
+  } finally {
+    await context.close();
+  }
+});

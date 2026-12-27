@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const planningGenerationModeSchema = z.enum([
   "deterministic",
@@ -648,6 +648,29 @@ export const searchResultSchema = z.object({
     "transport_stop",
     "accommodation_property",
     "accommodation_room",
+    "vendor",
+    "rfq",
+    "offer",
+    "booking",
+    "contract",
+    "budget_item",
+    "payment_schedule",
+    "review",
+    "copilot_conversation",
+    "copilot_proposal",
+    "risk_mitigation",
+    "risk",
+    "contingency_plan",
+    "automation_rule",
+    "wedding_day_plan",
+    "run_of_show_item",
+    "wedding_day_checklist_item",
+    "wedding_day_incident",
+    "wedding_day_decision",
+    "wedding_day_announcement",
+    "check_in_session",
+    "guest_moment",
+    "gallery",
     "shortcut",
   ]),
   title: z.string(),
@@ -663,3 +686,5 @@ export const planningExportRequestSchema = z.object({
   priority: taskPrioritySchema.optional(),
   phaseId: z.string().uuid().optional(),
 });
+
+export type SearchResult = z.infer<typeof searchResultSchema>;

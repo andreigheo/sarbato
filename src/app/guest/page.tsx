@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadBlob } from "@/lib/download-blob";
 import * as React from "react";
 import { MailWarning } from "lucide-react";
 import type { GuestInvitationBootstrapResource } from "@weddingos/contracts";
@@ -172,7 +173,7 @@ export default function PublicInvitationPage() {
             Invitația nu este disponibilă
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted">
-            {error ?? "Tokenul este invalid sau a expirat."}
+            {error ?? "Tokenul este invalid sau a expirat."} Cere organizatorului un nou link personal pentru familia ta.
           </p>
         </section>
       </main>
@@ -218,13 +219,4 @@ function icsEscape(value: string) {
     .replace(/\n/g, "\\n")
     .replace(/,/g, "\\,")
     .replace(/;/g, "\\;");
-}
-
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }

@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import type {
   ApplyPlanProposalResponse,
+  CapabilityKey,
+  SearchResult,
   CreateCalendarEvent,
   CreateTask,
   TaskTransitionRequest,
@@ -3097,7 +3099,7 @@ export class PlanningService {
     );
   }
 
-  async search(userId: string, workspaceId: string, query: string) {
+  async search(userId: string, workspaceId: string, query: string, capabilities: readonly CapabilityKey[]) {
     return this.database.withContext(
       { userId, workspaceId },
       async (transaction) => {
@@ -3470,6 +3472,7 @@ export class PlanningService {
           transaction.copilotConversation.findMany({
             where: {
               workspaceId,
+              createdById: userId,
               status: "ACTIVE",
               title: { contains: q, mode: "insensitive" },
             },
@@ -3567,14 +3570,14 @@ export class PlanningService {
               type: "wedding_day_decision" as const,
               title: item.title,
               subtitle: "Decizie operațională",
-              href: `/event-day?decision=${item.id}`,
+              href: `/event-day?decision=${item.id}&incident=${item.incidentId ?? ""}`,
             })),
             ...announcements.map((item) => ({
               id: item.id,
               type: "wedding_day_announcement" as const,
               title: item.title,
               subtitle: `Anunț · ${lower(item.status)}`,
-              href: `/event-day?announcement=${item.id}`,
+              href: `/event-day?announcement=${item.id}&plan=${item.planId}`,
             })),
             ...checkInSessions.map((item) => ({
               id: item.id,
@@ -3632,7 +3635,7 @@ export class PlanningService {
                 `${item.user.profile?.firstName ?? ""} ${item.user.profile?.lastName ?? ""}`.trim() ||
                 item.user.email,
               subtitle: "Membru",
-              href: "/team",
+              href: `/team?member=${item.id}`,
             })),
             ...vendors.map((vendor) => ({
               id: vendor.vendorOrganizationId,
@@ -3790,7 +3793,9 @@ export class PlanningService {
               href: `/accommodation?property=${item.propertyId}&room=${item.id}`,
             })),
             ...shortcuts(q),
-          ].slice(0, 50),
+          ].filter((item) => capabilities.includes(searchPermissions[item.type]))
+            .sort((a, b) => Number(b.title.toLocaleLowerCase("ro") === q.toLocaleLowerCase("ro")) - Number(a.title.toLocaleLowerCase("ro") === q.toLocaleLowerCase("ro")))
+            .slice(0, 50),
         };
       },
     );
@@ -5205,6 +5210,50 @@ function calendarRange(query: Record<string, string | undefined>) {
     );
   return { from, to };
 }
+
+const searchPermissions: Record<SearchResult["type"], CapabilityKey> = {
+  task: "task.read",
+  milestone: "timeline.read",
+  phase: "timeline.read",
+  calendar_event: "calendar.read",
+  member: "team.read",
+  guest: "guest.read",
+  household: "guest.read",
+  campaign: "campaign.read",
+  invitation: "invitation.read",
+  menu: "menu.read",
+  allergy_issue: "menu.read_allergies",
+  seating_plan: "seating.read",
+  seating_table: "seating.read",
+  transport_route: "transport.read",
+  transport_stop: "transport.read",
+  accommodation_property: "accommodation.read",
+  accommodation_room: "accommodation.read",
+  vendor: "marketplace.read",
+  rfq: "rfq.read",
+  offer: "offer.read",
+  booking: "booking.read",
+  contract: "contract.read",
+  budget_item: "budget.read",
+  payment_schedule: "payment.read",
+  review: "review.read",
+  copilot_conversation: "copilot.read",
+  copilot_proposal: "copilot.read",
+  risk_mitigation: "risk.read",
+  risk: "risk.read",
+  contingency_plan: "contingency.read",
+  automation_rule: "automation.read",
+  wedding_day_plan: "wedding_day.read",
+  run_of_show_item: "wedding_day.read",
+  wedding_day_checklist_item: "wedding_day.read",
+  wedding_day_incident: "incident.read",
+  wedding_day_decision: "incident.read",
+  wedding_day_announcement: "announcement.read",
+  check_in_session: "check_in.read",
+  guest_moment: "guest_moment.read",
+  gallery: "gallery.read",
+  shortcut: "planning.read",
+};
 
 function shortcuts(query: string) {
   const items = [

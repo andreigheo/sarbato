@@ -14,11 +14,27 @@ import { CtaLink } from "./section";
 export function MobileMenu() {
   const [open, setOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!open) return;
+    // The drawer is rendered in a portal outside the responsive header.
+    const desktop = window.matchMedia("(min-width: 821px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [open]);
+
   return (
     <div className="min-[821px]:hidden">
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          // WebKit does not always focus a button when it is tapped.
+          event.currentTarget.focus({ preventScroll: true });
+          setOpen(true);
+        }}
+        aria-haspopup="dialog"
         aria-label="Deschide meniul"
         aria-expanded={open}
         className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-subtle hover:text-ink"
@@ -30,6 +46,7 @@ export function MobileMenu() {
         open={open}
         onClose={() => setOpen(false)}
         width="sm"
+        className="marketing-light"
         title={<BrandMark compact />}
       >
         <nav aria-label="Navigație mobilă" className="flex flex-col gap-1 p-4">

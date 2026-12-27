@@ -39,6 +39,7 @@ let guestToken = "";
 let menuId = "";
 let campaignId = "";
 let importId = "";
+const importEmail = uniqueEmail("rusu");
 
 test.describe.configure({ mode: "serial" });
 
@@ -198,6 +199,11 @@ test("E2E 1 — Add household and guests", async ({ page }) => {
     (item) => item.name === "Familia Pop E2E",
   )!.id;
 
+  await page.goto("/guests?household=" + householdId);
+  await expect(
+    page.getByRole("dialog").locator('input[name="name"]'),
+  ).toHaveValue("Familia Pop E2E");
+  await page.goto("/guests");
   const addGuestButton = page.getByRole("button", {
     name: "Invitat",
     exact: true,
@@ -215,7 +221,14 @@ test("E2E 1 — Add household and guests", async ({ page }) => {
   await expect(desktopGuest).toBeVisible();
 
   primaryGuest = (await guestList("Ana")).items[0]!;
-  await desktopGuest.click();
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Paleta de comenzi" });
+  await palette.getByRole("textbox").fill("Ana");
+  await palette
+    .getByRole("button", { name: /Ana Pop/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(primaryGuest.id));
   await page.getByLabel("Permite plus-unu").check();
   await page
     .getByRole("button", { name: "Salvează profilul", exact: true })
@@ -335,7 +348,7 @@ test("E2E 2 — Import", async ({ page }) => {
     name: "invitati-e2e.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      `firstName,lastName,email,household\nIon,Rusu,ion-${Date.now()}@example.test,Familia Rusu\nAna,Pop,${owner.email},Familia Pop E2E\n`,
+      `firstName,lastName,email,household\nIon,Rusu,${importEmail},Familia Rusu\nAna,Pop,${owner.email},Familia Pop E2E\nElena,Rusu,,Familia Rusu\n`,
     ),
   });
   const upload = await responsePromise;
@@ -585,6 +598,8 @@ test("E2E 5 — Send campaign", async ({ page }) => {
     items: Array<{ id: string; name: string }>;
   }>(await owner.api.get(`/api/v1/workspaces/${workspaceId}/campaigns`));
   campaignId = campaigns.items.find((campaign) => campaign.name === name)!.id;
+  await page.goto("/invitations?campaign=" + campaignId);
+  await expect(page.locator("[data-search-match=true]")).toContainText(name);
   const audience = await apiData<{ valid: number }>(
     await owner.api.get(
       `/api/v1/workspaces/${workspaceId}/campaigns/${campaignId}/audience-preview`,
@@ -730,6 +745,12 @@ test("E2E 7 — Household RSVP", async ({ page }) => {
       }),
     )
   ).id;
+  await authorizePage(page, owner);
+  await page.goto("/menus?menu=" + menuId);
+  await expect(page.locator("[data-search-match=true]")).toContainText(
+    "Meniu clasic E2E",
+  );
+  await page.context().clearCookies();
   await page.goto(`/guest/rsvp?token=${encodeURIComponent(guestToken)}`);
   await enterRsvpPage(page);
   const selects = page.getByRole("combobox");
@@ -842,6 +863,12 @@ test("E2E 9 — Modify RSVP", async ({ page }) => {
   await select.selectOption("UNSURE");
   await page.getByRole("button", { name: "Salvează RSVP" }).click();
   await expect(page.getByText("Răspuns salvat")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Revino la invitație" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "indecis" }),
+  ).toBeVisible();
   await page.reload();
   await expect(
     page
@@ -937,6 +964,11 @@ test("E2E 12 — Menu and allergy", async ({ page }) => {
   await expect(
     page.getByText("Meniu clasic E2E", { exact: true }),
   ).toBeVisible();
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export locație" }).click();
+  expect((await downloaded).suggestedFilename()).toContain("catering");
+  await page.reload();
+  await expect(page.getByText(/aceleași cantități/)).toBeVisible();
 });
 
 test("E2E 13 — Guest export", async () => {
@@ -1129,10 +1161,12 @@ test("E2E 19 — Demo", async ({ page }) => {
     },
   ]);
   await page.goto("/guests?demo=1");
+  await expect(page.getByText("Familia Pop · exemplu demo")).toBeVisible();
   await expect(page.getByRole("button", { name: "Import" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Export" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Gospodărie" })).toBeDisabled();
   await page.goto("/invitations?demo=1");
+  await expect(page.getByText("Familia Pop · exemplu demo")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Pregătește destinatari" }),
   ).toBeDisabled();
@@ -1140,8 +1174,359 @@ test("E2E 19 — Demo", async ({ page }) => {
     page.getByRole("button", { name: "Publică invitația" }),
   ).toBeDisabled();
   await page.goto("/menus?demo=1");
+  await expect(page.getByText("Familia Pop · exemplu demo")).toBeVisible();
   await expect(page.getByText("Meniurile sunt izolate în demo")).toBeVisible();
+  await page.goto("/rsvp?demo=1");
+  await expect(page.getByText("Familia Pop · exemplu demo")).toBeVisible();
   expect(apiRequests).toEqual([]);
+});
+
+test("E2E 20 — Studio saves, previews and applies only to the draft", async ({
+  page,
+}) => {
+  await authorizePage(page, owner);
+  const read = async () =>
+    apiData<{
+      draft: {
+        settings: {
+          colors: { accent: string };
+          editorStyle: { palette: string[] };
+        };
+        document: { sections: { id: string }[] };
+      };
+      published: { id: string; settings: unknown };
+    }>(
+      await owner.api.get(`/api/v1/workspaces/${workspaceId}/invitation-site`),
+    );
+  const before = await read();
+  await page.goto("/design-studio");
+  await page.getByLabel("Numele conceptului").fill("Prună și salvie");
+  const add = page.getByRole("button", { name: "Adaugă o culoare" });
+  await add.click();
+  await add.click();
+  await page.locator('input[type="color"]').nth(1).fill("#123456");
+  await page
+    .getByRole("button", { name: "Salvează și previzualizează" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Paleta din Studio" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Renunță" }).click();
+  expect((await read()).draft).toEqual(before.draft);
+  await page.getByRole("button", { name: "Importă paleta din Studio" }).click();
+  await dialog.getByRole("button", { name: "#123456" }).click();
+  await dialog.getByRole("button", { name: "Aplică în ciornă" }).click();
+  await expect
+    .poll(async () => (await read()).draft.settings.colors.accent)
+    .toBe("#123456");
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Importă paleta din Studio" }),
+  ).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  const after = await read();
+  expect(after.draft.settings.editorStyle.palette).toEqual([
+    "#6F4B73",
+    "#123456",
+  ]);
+  expect(after.published).toEqual(before.published);
+});
+
+test("E2E 21 — Two variants, separate links, email and household responses", async () => {
+  const root = `/api/v1/workspaces/${workspaceId}`;
+  const family = (await guestList("Rusu")).items.filter(
+    (g) => g.lastName === "Rusu",
+  );
+  expect(family).toHaveLength(2);
+  expect(family[0].householdId).toBe(family[1].householdId);
+  const groups = [householdId, family[0].householdId];
+  const site = await apiData<{
+    draft: { document: { sections: { id: string }[] } };
+  }>(await owner.api.get(root + "/invitation-site"));
+  const section = site.draft.document.sections[0].id;
+  const variants = [];
+  for (const code of ["pop", "rusu"]) {
+    variants.push(
+      await apiData<{ id: string }>(
+        await owner.api.post(root + "/invitation-site/variants", {
+          headers: mutationHeaders({ "Idempotency-Key": crypto.randomUUID() }),
+          data: {
+            name: "Familia " + code,
+            code,
+            overrides: {
+              document: {
+                sections: [{ id: section, content: { variantMarker: code } }],
+              },
+            },
+          },
+        }),
+      ),
+    );
+  }
+  const current = await invitationSite();
+  await apiData(
+    await owner.api.post(root + "/invitation-site/publish", {
+      headers: mutationHeaders({
+        "If-Match": `"${current.version}"`,
+        "Idempotency-Key": crypto.randomUUID(),
+      }),
+    }),
+  );
+  invitationVersionId = (await invitationSite()).published!.id;
+  const tokens: string[] = [];
+  const check = async (token: string, index: number) => {
+    const boot = await publicJson<{
+      household: { id: string };
+      invitation: {
+        document: { sections: { content: { variantMarker: string } }[] };
+      };
+    }>(`/api/v1/guest/bootstrap?token=${encodeURIComponent(token)}`);
+    expect(boot.household.id).toBe(groups[index]);
+    expect(boot.invitation.document.sections[0].content.variantMarker).toBe(
+      ["pop", "rusu"][index],
+    );
+  };
+  for (const [index, id] of groups.entries()) {
+    const recipient = await ownerDatabase.invitationRecipient.findFirstOrThrow({
+      where: { workspaceId, householdId: id, revokedAt: null },
+    });
+    const path = root + "/invitation-recipients/" + recipient.id;
+    await apiData(
+      await owner.api.put(path + "/variant", {
+        headers: mutationHeaders({ "If-Match": `"${recipient.version}"` }),
+        data: { variantId: variants[index].id },
+      }),
+    );
+    const links = await apiData<{ items: { url: string }[] }>(
+      await owner.api.post(path + "/access-links", {
+        headers: mutationHeaders(),
+        data: { channels: ["MANUAL", "WHATSAPP"] },
+      }),
+    );
+    expect(links.items).toHaveLength(2);
+    for (const link of links.items) {
+      const token = new URL(link.url).searchParams.get("token")!;
+      await check(token, index);
+      tokens.push(token);
+    }
+  }
+  expect(new Set(tokens).size).toBe(4);
+  const subject = "Invitații personalizate " + Date.now();
+  const campaign = await createCampaign(subject, "INVITATION");
+  await sendCampaign(campaign.id, campaign.version);
+  await waitForCampaign(campaign.id, "completed");
+  for (const [index, address] of [owner.email, importEmail].entries()) {
+    const message = await waitForCampaignEmail(subject, address);
+    await check(message.token, index);
+    const payload = {
+      eventId: crypto.randomUUID(),
+      messageId: message.messageId,
+      type: "delivered",
+      occurredAt: new Date().toISOString(),
+    };
+    const response = await owner.api.post("/api/v1/webhooks/email/smtp", {
+      headers: {
+        "x-weddingos-signature": createHmac("sha256", webhookSecret)
+          .update(JSON.stringify(payload))
+          .digest("hex"),
+      },
+      data: payload,
+    });
+    expect(response.status()).toBe(201);
+  }
+  const deliveries = await apiData<{ items: { status: string }[] }>(
+    await owner.api.get(root + "/campaigns/" + campaign.id + "/recipients"),
+  );
+  expect(deliveries.items.filter((d) => d.status === "delivered")).toHaveLength(
+    2,
+  );
+  const previous = await publicJson<{ rsvp: unknown }>(
+    "/api/v1/guest/rsvp/bootstrap?token=" + tokens[0],
+  );
+  const extra = await ownerDatabase.weddingEvent.create({
+    data: {
+      workspaceId,
+      type: "BRUNCH",
+      title: "Brunch",
+      timezone: "Europe/Bucharest",
+      guestVisible: true,
+      rsvpEnabled: true,
+      status: "CONFIRMED",
+    },
+  });
+  const events = await ownerDatabase.weddingEvent.findMany({
+    where: {
+      workspaceId,
+      guestVisible: true,
+      rsvpEnabled: true,
+      deletedAt: null,
+      status: { not: "CANCELLED" },
+    },
+  });
+  const weddingEventId = events.find((e) => e.id !== extra.id)!.id;
+  const guestId = family[0].id;
+  const response = await (
+    await newApiContext()
+  ).put("/api/v1/guest/rsvp", {
+    data: {
+      token: tokens[2],
+      version: 1,
+      idempotencyKey: crypto.randomUUID(),
+      members: family.map((g) => ({
+        guestId: g.id,
+        events: events.map((e) => ({
+          eventId: e.id,
+          attendance: e.id === weddingEventId ? "CONFIRMED" : "DECLINED",
+        })),
+        needsAccommodation: true,
+        needsTransport: true,
+        menuId,
+        allergies: ["susan"],
+      })),
+    },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  const other = await publicJson<{ rsvp: unknown }>(
+    "/api/v1/guest/rsvp/bootstrap?token=" + tokens[0],
+  );
+  expect(other.rsvp).toEqual(previous.rsvp);
+  const requests = async () => [
+    (
+      await ownerDatabase.transportRequest.findFirst({
+        where: { workspaceId, guestId, weddingEventId },
+      })
+    )?.requested,
+    (
+      await ownerDatabase.transportRequest.findFirst({
+        where: { workspaceId, guestId, weddingEventId: extra.id },
+      })
+    )?.requested,
+    (
+      await ownerDatabase.accommodationRequest.findFirst({
+        where: { workspaceId, guestId },
+      })
+    )?.requested,
+  ];
+  await expect.poll(requests, { timeout: 30000 }).toEqual([true, false, true]);
+  const room = await ownerDatabase.accommodationRequest.update({
+    where: { guestId },
+    data: { status: "ASSIGNED" },
+  });
+  await apiData(await owner.api.get(root + "/accommodation-requests"));
+  await apiData(await owner.api.get(root + "/transport-requests"));
+  expect(
+    await ownerDatabase.accommodationRequest.findUnique({ where: { guestId } }),
+  ).toEqual(room);
+  const venue = await ownerDatabase.venueSpace.create({
+    data: {
+      workspaceId,
+      weddingEventId,
+      name: "Sala",
+      widthUnits: 20,
+      heightUnits: 20,
+    },
+  });
+  const plan = await ownerDatabase.seatingPlan.create({
+    data: {
+      workspaceId,
+      weddingEventId,
+      venueSpaceId: venue.id,
+      name: "Plan",
+      createdById: owner.userId,
+    },
+  });
+  const table = await ownerDatabase.seatingTable.create({
+    data: {
+      workspaceId,
+      seatingPlanId: plan.id,
+      name: "Familie",
+      label: "1",
+      capacity: 6,
+      x: 2,
+      y: 2,
+      width: 2,
+      height: 2,
+    },
+  });
+  const seat = await ownerDatabase.guestSeatingAssignment.create({
+    data: {
+      workspaceId,
+      guestId,
+      weddingEventId,
+      seatingPlanId: plan.id,
+      seatingTableId: table.id,
+    },
+  });
+  const submission = await ownerDatabase.rsvpSubmission.findFirstOrThrow({
+    where: { workspaceId, householdId: groups[1] },
+  });
+  const verifyConsumer = async (version: number) => {
+    const event = await ownerDatabase.outboxMessage.findFirstOrThrow({
+      where: {
+        workspaceId,
+        aggregateId: submission.id,
+        aggregateVersion: version,
+      },
+    });
+    await expect
+      .poll(
+        async () =>
+          (
+            await ownerDatabase.outboxConsumerExecution.findFirst({
+              where: {
+                outboxMessageId: event.id,
+                consumerName: "guest_operations_projection",
+              },
+            })
+          )?.status,
+        { timeout: 30000 },
+      )
+      .toBe("COMPLETED");
+  };
+  await verifyConsumer(submission.version);
+  expect(
+    await ownerDatabase.guestMenuSelection.count({
+      where: { guestId, active: true },
+    }),
+  ).toBe(1);
+  await apiData(
+    await owner.api.patch(root + "/rsvp-submissions/" + submission.id, {
+      headers: mutationHeaders({
+        "If-Match": `"${submission.version}"`,
+        "Idempotency-Key": crypto.randomUUID(),
+      }),
+      data: {
+        reason: "Familia a anunțat retragerea",
+        members: family.map((g) => ({
+          guestId: g.id,
+          events: events.map((e) => ({
+            eventId: e.id,
+            attendance: "DECLINED",
+          })),
+        })),
+      },
+    }),
+  );
+  await expect
+    .poll(requests, { timeout: 30000 })
+    .toEqual([false, false, false]);
+  await verifyConsumer(submission.version + 1);
+  expect(
+    (
+      await ownerDatabase.guestSeatingAssignment.findUniqueOrThrow({
+        where: { id: seat.id },
+      })
+    ).status,
+  ).toBe("CONFLICT");
+  expect(
+    await ownerDatabase.guestMenuSelection.count({
+      where: { guestId, active: true },
+    }),
+  ).toBe(0);
+  expect(
+    await ownerDatabase.guestAllergy.count({
+      where: { guestId, active: true, label: "susan" },
+    }),
+  ).toBe(1);
 });
 
 async function authorizePage(page: Page, account: Account) {

@@ -4,6 +4,7 @@ import "./telemetry";
 import { Logger } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { json } from "express";
 import cookieParser from "cookie-parser";
 import type { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
@@ -32,6 +33,8 @@ async function bootstrap() {
   application.useLogger(new StructuredLogger());
   application.use(helmet());
   application.use(cookieParser());
+  // Up to 10,000 UUIDs for an exact snapshot of filtered activity.
+  application.use("/api/v1/workspaces/:workspaceId/activity-exports", json({ limit: "420kb" }));
   application.use(
     (_request: Request, response: Response, next: NextFunction) => {
       response.setHeader("Cache-Control", "no-store");

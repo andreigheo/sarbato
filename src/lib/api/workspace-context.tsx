@@ -231,9 +231,10 @@ export function WorkspaceProvider({
       // cannot complete.
     } finally {
       document.cookie = "weddingos_demo=; Path=/; Max-Age=0; SameSite=Lax";
-      window.location.assign("/sign-in?switch=1");
+      router.replace("/sign-in?switch=1");
+      router.refresh();
     }
-  }, [demoMode]);
+  }, [demoMode, router]);
 
   return (
     <WorkspaceContext.Provider

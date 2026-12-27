@@ -1,4 +1,9 @@
 "use client";
+import { downloadBlob } from "@/lib/download-blob";
+import { clearSearchTarget } from "@/lib/search-target";
+import { useSearchParams } from "next/navigation";
+
+import { collectPages } from "@/lib/api/collect-pages";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -59,7 +64,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { BoardView, boardColumns } from "@/components/plan/board-view";
-import { ProposalReview } from "@/components/plan/proposal-review";
+import { ProposalReview, countItems } from "@/components/plan/proposal-review";
 import { TaskDrawer } from "@/components/plan/task-drawer";
 import { TaskModal } from "@/components/plan/task-modal";
 
@@ -184,16 +189,13 @@ export default function PlanPage() {
         return;
       }
       const [taskList, proposalList] = await Promise.all([
-        weddingOsApi.tasks(currentWorkspace.id, {
-          includeSubtasks: true,
-          sort: "due_at",
-        }),
+        loadAllTasks(currentWorkspace.id),
         weddingOsApi.planProposals(currentWorkspace.id),
       ]);
       const team = bootstrap?.membership.capabilities.includes("team.read")
         ? await weddingOsApi.team(currentWorkspace.id)
         : { members: [] };
-      setTasks(taskList.items.map(taskFromApi));
+      setTasks(taskList.map(taskFromApi));
       setMembers(
         team.members
           .filter((item) => item.status === "active")
@@ -232,25 +234,23 @@ export default function PlanPage() {
       window.removeEventListener("weddingos:planning-changed", refresh);
   }, [load]);
 
+  const requestedTaskId = useSearchParams().get("task");
+  const openedTask = React.useRef<string | null>(null);
   React.useEffect(() => {
+    if (!requestedTaskId) { openedTask.current = null; return; }
+    if (loading || error || openedTask.current === requestedTaskId) return;
     const timer = window.setTimeout(() => {
-      const requestedTaskId = new URLSearchParams(window.location.search).get(
-        "task",
-      );
-      if (!requestedTaskId) return;
-      const requestedTask = tasks.find((task) => task.id === requestedTaskId);
-      if (requestedTask) setSelected(requestedTask);
+      openedTask.current = requestedTaskId;
+      const requested = tasks.find((task) => task.id === requestedTaskId);
+      setSelected(requested ?? null);
+      if (!requested) toast({ title: "Sarcina nu mai este disponibilă.", variant: "warning" });
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [tasks]);
+  }, [tasks, requestedTaskId, loading, error, toast]);
 
   const refreshTasks = React.useCallback(async () => {
     if (!currentWorkspace || demoMode) return;
-    const list = await weddingOsApi.tasks(currentWorkspace.id, {
-      includeSubtasks: true,
-      sort: "due_at",
-    });
-    const next = list.items.map(taskFromApi);
+    const next = (await loadAllTasks(currentWorkspace.id)).map(taskFromApi);
     setTasks(next);
     setSelected((current) =>
       current ? (next.find((item) => item.id === current.id) ?? null) : null,
@@ -536,7 +536,7 @@ export default function PlanPage() {
     const normalized = query.trim().toLowerCase();
     if (normalized)
       list = list.filter((task) =>
-        `${task.title} ${task.category} ${task.owner}`
+        `${task.title} ${task.category} ${task.owner} ${task.description ?? ""}`
           .toLowerCase()
           .includes(normalized),
       );
@@ -647,12 +647,7 @@ export default function PlanPage() {
                       const blob = await weddingOsApi.downloadJobArtifact(
                         job.id,
                       );
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement("a");
-                      link.href = url;
-                      link.download = "weddingos-planning.csv";
-                      link.click();
-                      URL.revokeObjectURL(url);
+                      downloadBlob(blob, "weddingos-planning.csv");
                       toast({
                         title: "Export CSV descărcat",
                         variant: "success",
@@ -1266,7 +1261,7 @@ export default function PlanPage() {
         task={selected}
         availableTasks={tasks}
         members={members}
-        onClose={() => setSelected(null)}
+        onClose={() => { setSelected(null); clearSearchTarget("task"); }}
         onTransition={async (task, name) => run(() => transition(task, name))}
         onUpdate={async (task, patch) => run(() => updateTask(task, patch))}
         onDuplicate={async (task) =>
@@ -1336,6 +1331,7 @@ export default function PlanPage() {
         }
       />
       <ProposalReview
+        currentTasks={tasks}
         proposal={proposal}
         open={proposalOpen}
         busy={busy}
@@ -1371,10 +1367,10 @@ export default function PlanPage() {
         onApply={async () =>
           run(async () => {
             if (!proposal || demoMode) return;
-            const counts = proposal.items.length;
+            const counts = countItems(proposal.items);
             if (
               !window.confirm(
-                `Aplici această propunere? Vor fi create fazele, reperele și sarcinile incluse (${counts} grupuri principale).`,
+                `Aplici această propunere? Se adaugă ${counts.phases} faze, ${counts.milestones} repere și ${counts.tasks} sarcini. Cele ${tasks.length} sarcini existente se păstrează.`,
               )
             )
               return;
@@ -1396,4 +1392,10 @@ export default function PlanPage() {
       />
     </div>
   );
+}
+
+function loadAllTasks(workspaceId: string) {
+  return collectPages((cursor) => weddingOsApi.tasks(workspaceId, {
+    includeSubtasks: true, sort: "due_at", cursor,
+  }));
 }

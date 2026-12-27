@@ -72,25 +72,41 @@ export class MessageCreditService {
     return this.database.withContext(
       { userId, workspaceId },
       async (transaction) => {
-        await this.lock(transaction, workspaceId);
         const subscription = await transaction.workspaceSubscription.upsert({
           where: { workspaceId },
           create: { workspaceId, createdById: userId, updatedById: userId },
           update: {},
         });
+        await this.lock(transaction, workspaceId);
         const account = await this.syncLocked(
           transaction,
           workspaceId,
           subscription,
         );
-        const previous =
-          await transaction.workspaceMessageCreditEntry.findFirst({
+        const previous = await transaction.workspaceMessageCreditEntry.findMany(
+          {
             where: {
               workspaceId,
-              idempotencyKey: { startsWith: `${idempotencyKey}:` },
+              type: "CONSUMPTION",
+              idempotencyKey: {
+                in: [
+                  `${idempotencyKey}:included`,
+                  `${idempotencyKey}:purchased`,
+                ],
+              },
             },
-          });
-        if (previous)
+          },
+        );
+        if (
+          previous.length &&
+          previous.reduce((total, row) => total - row.quantity, 0) !== quantity
+        )
+          problem(
+            "IDEMPOTENCY_CONFLICT",
+            HttpStatus.CONFLICT,
+            "Cheia a fost utilizată pentru o altă cantitate.",
+          );
+        if (previous.length)
           return {
             included: account.includedBalance,
             purchased: account.purchasedBalance,
@@ -113,7 +129,9 @@ export class MessageCreditService {
         const updated = await transaction.workspaceMessageCreditAccount.update({
           where: { id: account.id },
           data: {
-            includedBalance: allocation.includedAfter,
+            ...(allocation.includedUsed
+              ? { includedBalance: allocation.includedAfter }
+              : {}),
             purchasedBalance: allocation.purchasedAfter,
             version: { increment: 1 },
           },
@@ -145,9 +163,9 @@ export class MessageCreditService {
           data: entries,
         });
         return {
-          included: updated.includedBalance,
+          included: allocation.includedAfter,
           purchased: updated.purchasedBalance,
-          available: updated.includedBalance + updated.purchasedBalance,
+          available: allocation.includedAfter + updated.purchasedBalance,
           reused: false,
         };
       },
@@ -164,11 +182,6 @@ export class MessageCreditService {
       packKey: string;
     },
   ) {
-    await this.lock(transaction, input.workspaceId);
-    const existing = await transaction.workspaceMessageCreditEntry.findFirst({
-      where: { providerTransactionId: input.providerTransactionId },
-    });
-    if (existing) return { granted: false };
     const subscription = await transaction.workspaceSubscription.upsert({
       where: { workspaceId: input.workspaceId },
       create: {
@@ -178,6 +191,11 @@ export class MessageCreditService {
       },
       update: {},
     });
+    await this.lock(transaction, input.workspaceId);
+    const existing = await transaction.workspaceMessageCreditEntry.findFirst({
+      where: { providerTransactionId: input.providerTransactionId },
+    });
+    if (existing) return { granted: false };
     const account = await this.syncLocked(
       transaction,
       input.workspaceId,
@@ -208,7 +226,7 @@ export class MessageCreditService {
     transaction: Prisma.TransactionClient,
     workspaceId: string,
   ) {
-    await transaction.$queryRaw`SELECT pg_advisory_xact_lock(
+    await transaction.$executeRaw`SELECT pg_advisory_xact_lock(
       hashtextextended(${`sarbato-message-credits:${workspaceId}`}, 0)
     )`;
   }
@@ -229,7 +247,7 @@ export class MessageCreditService {
       where: { workspaceId },
     });
     if (!account) {
-      return transaction.workspaceMessageCreditAccount.create({
+      const created = await transaction.workspaceMessageCreditAccount.create({
         data: {
           workspaceId,
           includedBalance: allowance,
@@ -248,8 +266,14 @@ export class MessageCreditService {
           },
         },
       });
+      return subscription.status === "PAUSED"
+        ? { ...created, includedBalance: 0 }
+        : created;
     }
 
+    // A pause suspends the included allowance without granting it again on resume.
+    if (subscription.status === "PAUSED")
+      return { ...account, includedBalance: 0 };
     const planChanged = account.allowancePlanKey !== planKey;
     const periodChanged =
       planKey !== "FREE" &&
@@ -276,7 +300,11 @@ export class MessageCreditService {
             type: delta > 0 ? "PLAN_GRANT" : "ADJUSTMENT",
             quantity: delta,
             balanceAfter: updated.includedBalance,
-            idempotencyKey: allowanceKey(planKey, periodStart, "reset"),
+            idempotencyKey: allowanceKey(
+              planKey,
+              periodStart,
+              `reset:${updated.version}`,
+            ),
             metadata: { planKey },
           },
         });

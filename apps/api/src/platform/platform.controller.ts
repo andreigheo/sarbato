@@ -1,4 +1,9 @@
 import {
+  retentionRunSchema,
+  deletionExecutionSchema,
+  backupScheduleSchema,
+} from "../platform/platform-operation.schemas";
+import {
   Body,
   Controller,
   Get,
@@ -11,7 +16,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
-import { z } from "zod";
+import { z } from "zod/v3";
 import {
   createBackupSchema,
   createFeatureFlagSchema,
@@ -50,28 +55,6 @@ const maintenanceWindowSchema = z.object({
 const maintenanceTransitionSchema = z.object({
   version: z.number().int().positive(),
   reason: z.string().trim().min(8).max(1000),
-});
-
-const retentionRunSchema = z.object({
-  policyId: z.string().uuid(),
-  mode: z.enum(["DRY_RUN", "EXECUTE"]),
-  limit: z.number().int().min(1).max(1000).default(250),
-  confirmation: z.literal("EXECUTE_RETENTION").optional(),
-  reason: z.string().trim().min(8).max(2000),
-});
-
-const deletionExecutionSchema = z.object({
-  confirmation: z.literal("EXECUTE_DELETION"),
-  reason: z.string().trim().min(8).max(2000),
-});
-
-const backupScheduleSchema = z.object({
-  cronExpression: z.string().trim().min(5).max(80),
-  timezone: z.string().trim().min(3).max(80),
-  retentionDays: z.number().int().min(2).max(3650),
-  minimumVerified: z.number().int().min(2).max(100),
-  reason: z.string().trim().min(8).max(2000),
-  version: z.number().int().positive(),
 });
 
 @ApiTags("platform-admin")
@@ -444,7 +427,20 @@ export class PlatformController {
         parseUuid(caseId),
         input.body,
         input.private,
+        request.correlationId,
       ),
+    );
+  }
+
+  @Get("operation-history/:section")
+  async operationHistory(
+    @CurrentAuth() auth: AuthenticatedSession,
+    @Param("section") section: string,
+    @Req() request: WeddingOsRequest,
+  ) {
+    return apiResponse(
+      request,
+      await this.service.operationHistory(auth.userId, section),
     );
   }
 

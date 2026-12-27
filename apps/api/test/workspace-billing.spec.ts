@@ -136,6 +136,24 @@ describe("Sarbato workspace subscriptions", () => {
     expect(new PaddleService(environment()).enabled).toBe(true);
   });
 
+  it("uses the Paddle checkout parameter and keeps the configured URL", () => {
+    const service = new PaddleService({
+      ...environment(),
+      PADDLE_CHECKOUT_URL: "https://example.test/checkout?lang=ro",
+    });
+    expect(service.checkoutUrl("txn_123")).toBe(
+      "https://example.test/checkout?lang=ro&_ptxn=txn_123",
+    );
+  });
+
+  it("only offers test credit packs until delivery is available", () => {
+    expect(new PaddleService(environment()).messageCreditsEnabled).toBe(true);
+    expect(
+      new PaddleService({ ...environment(), PADDLE_ENVIRONMENT: "production" })
+        .messageCreditsEnabled,
+    ).toBe(false);
+  });
+
   it("maps every workspace role without granting billing management beyond the owner", () => {
     expect(
       WORKSPACE_SUBSCRIPTION_ROLE_POLICY.map((policy) => policy.role),

@@ -1,4 +1,5 @@
 "use client";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import * as React from "react";
 import {
@@ -36,15 +37,27 @@ import type { CapabilityKey } from "@weddingos/contracts";
 
 export default function VendorPortalPage() {
   const { user, workspaces, demoMode, logout } = useWorkspace();
+  const router = useRouter();
   const { toast } = useToast();
-  const [organizations, setOrganizations] = React.useState<OperationResource[]>([]);
-  const [activeId, setActiveId] = React.useState<string | null>(null);
+  const [organizations, setOrganizations] = React.useState<OperationResource[]>(
+    [],
+  );
+  const requested = useSearchParams().get("organization");
+  const activeId =
+    organizations.find((org) => org.id === requested)?.id ??
+    organizations[0]?.id ??
+    null;
+  const selectOrganization = (id: string) =>
+    router.push("/vendor?organization=" + encodeURIComponent(id));
   const [loaded, setLoaded] = React.useState(false);
+  const [missing, setMissing] = React.useState<string[]>([]);
   const [rfqs, setRfqs] = React.useState<OperationResource[]>([]);
   const [services, setServices] = React.useState<OperationResource[]>([]);
   const [bookings, setBookings] = React.useState<OperationResource[]>([]);
   const [contracts, setContracts] = React.useState<OperationResource[]>([]);
-  const [monetization, setMonetization] = React.useState<Record<string, unknown>>({});
+  const [monetization, setMonetization] = React.useState<
+    Record<string, unknown>
+  >({});
   const [open, setOpen] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [form, setForm] = React.useState({
@@ -62,7 +75,7 @@ export default function VendorPortalPage() {
     try {
       const result = await weddingOsApi.vendorOrganizations();
       setOrganizations(result.items);
-      setActiveId((current) => current ?? result.items[0]?.id ?? null);
+
       if (
         result.items.length === 0 &&
         new URLSearchParams(window.location.search).get("setup") === "1"
@@ -98,25 +111,49 @@ export default function VendorPortalPage() {
           : [],
       );
       const can = (capability: CapabilityKey) => capabilities.has(capability);
+      const unavailable: string[] = [];
       const [requestRows, serviceRows, bookingRows, contractRows, trustRows] =
         await Promise.all([
           can("vendor.rfq.read")
-            ? weddingOsApi.vendorRfqs(activeId)
+            ? weddingOsApi.vendorRfqs(activeId).catch(() => {
+                unavailable.push("cereri");
+                return { items: [] };
+              })
             : Promise.resolve({ items: [] }),
           can("vendor.services.read")
-            ? weddingOsApi.vendorServices(activeId)
+            ? weddingOsApi.vendorServices(activeId).catch(() => {
+                unavailable.push("servicii");
+                return { items: [] };
+              })
             : Promise.resolve({ items: [] }),
           can("vendor.booking.read")
-            ? weddingOsApi.vendorBookings(activeId)
+            ? weddingOsApi.vendorBookings(activeId).catch(() => {
+                unavailable.push("rezervări");
+                return { items: [] };
+              })
             : Promise.resolve({ items: [] }),
           can("vendor.contract.read")
-            ? weddingOsApi.vendorContracts(activeId)
+            ? weddingOsApi.vendorContracts(activeId).catch(() => {
+                unavailable.push("contracte");
+                return { items: [] };
+              })
             : Promise.resolve({ items: [] }),
           can("vendor.subscription.read")
-            ? weddingOsApi.vendorMonetizationOverview(activeId)
+            ? weddingOsApi.vendorMonetizationOverview(activeId).catch(() => {
+                unavailable.push("abonament");
+                return {};
+              })
             : Promise.resolve({}),
         ]);
-      setRfqs(requestRows.items);
+      setMissing(unavailable);
+      setRfqs(
+        requestRows.items.map((x) => ({
+          ...(x.rfq as OperationResource),
+          recipientStatus: record(x.recipient).status,
+          overdue:
+            Date.parse(String(record(x.rfq).responseDeadline)) < Date.now(),
+        })),
+      );
       setServices(serviceRows.items);
       setBookings(bookingRows.items);
       setContracts(contractRows.items);
@@ -142,8 +179,7 @@ export default function VendorPortalPage() {
         contactEmail: (form.contactEmail || user?.user.email || "").trim(),
       });
       setOpen(false);
-      await loadOrganizations();
-      setActiveId(organization.id);
+      selectOrganization(organization.id);
       toast({
         title: "Profil profesional creat",
         description:
@@ -164,12 +200,9 @@ export default function VendorPortalPage() {
   const active =
     organizations.find((organization) => organization.id === activeId) ?? null;
   const activeCapabilities = new Set(
-    Array.isArray(active?.capabilities)
-      ? active.capabilities.map(String)
-      : [],
+    Array.isArray(active?.capabilities) ? active.capabilities.map(String) : [],
   );
-  const can = (capability: CapabilityKey) =>
-    activeCapabilities.has(capability);
+  const can = (capability: CapabilityKey) => activeCapabilities.has(capability);
   const contactEmail = (form.contactEmail || user?.user.email || "").trim();
   const vendorFormValid =
     form.legalName.trim().length >= 2 &&
@@ -200,7 +233,7 @@ export default function VendorPortalPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => window.location.assign("/settings?tab=security")}
+                onClick={() => router.push("/settings?tab=security")}
               >
                 <Settings2 className="size-4" />
                 Cont
@@ -213,7 +246,7 @@ export default function VendorPortalPage() {
                 <select
                   className="h-9 rounded-lg border border-line bg-surface px-3 text-sm"
                   value={activeId ?? ""}
-                  onChange={(event) => setActiveId(event.target.value)}
+                  onChange={(event) => selectOrganization(event.target.value)}
                   aria-label="Alege profilul profesional"
                 >
                   {organizations.map((organization) => (
@@ -223,11 +256,7 @@ export default function VendorPortalPage() {
                   ))}
                 </select>
               ) : null}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => void logout()}
-              >
+              <Button variant="ghost" size="sm" onClick={() => void logout()}>
                 <LogOut className="size-4" />
                 Deconectare
               </Button>
@@ -242,18 +271,136 @@ export default function VendorPortalPage() {
             icon={Building2}
             title="Nu ai încă un profil profesional"
             description="Poți lucra ca persoană fizică sau ca organizație. Numele legal este folosit intern, iar numele public apare clienților."
-            action={{ label: "Configurează profilul", onClick: () => setOpen(true) }}
+            action={{
+              label: "Configurează profilul",
+              onClick: () => setOpen(true),
+            }}
           />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {can("vendor.profile.read") ? <Metric icon={Store} label="Profil public" value={record(active.profile).publicationStatus ? String(record(active.profile).publicationStatus).toLowerCase() : "neconfigurat"} href={`/vendor/profile?organization=${active.id}`} /> : null}
-            {can("vendor.services.read") ? <Metric icon={Star} label="Servicii" value={services.length} href={`/vendor/services?organization=${active.id}`} /> : null}
-            {can("vendor.rfq.read") ? <Metric icon={Inbox} label="Cereri primite" value={rfqs.length} href={`/vendor/requests?organization=${active.id}`} /> : null}
-            {can("vendor.booking.read") ? <Metric icon={CalendarClock} label="Rezervări" value={bookings.length} href={`/vendor/bookings?organization=${active.id}`} /> : null}
-            {can("vendor.contract.read") ? <Metric icon={FileSignature} label="Contracte" value={contracts.length} href={`/vendor/contracts?organization=${active.id}`} /> : null}
-            {can("vendor.review.read") ? <Metric icon={Star} label="Rating verificat" value={record(monetization.reviews).averageScaled ? (Number(record(monetization.reviews).averageScaled) / 100).toFixed(1) : "Nicio evaluare"} href={`/vendor/reviews?organization=${active.id}`} /> : null}
-            {can("vendor.subscription.read") ? <Metric icon={CreditCard} label="Abonament" value={String(record(monetization.subscription).planKey ?? "FREE")} href={`/vendor/billing?organization=${active.id}`} /> : null}
-          </div>
+          <>
+            <div className="space-y-2 text-sm">
+              {missing.length > 0 && (
+                <p role="status">Date indisponibile · {missing.join(", ")}</p>
+              )}
+              {can("vendor.rfq.read") &&
+                rfqs
+                  .filter(
+                    (x) =>
+                      !x.existingOfferId &&
+                      ["SENT", "OPENED"].includes(String(x.recipientStatus)) &&
+                      ![
+                        "DECLINED",
+                        "EXPIRED",
+                        "CANCELLED",
+                        "CLOSED",
+                        "ACCEPTED",
+                        "OFFERED",
+                      ].includes(String(x.status)) &&
+                      x.responseDeadline,
+                  )
+                  .sort(
+                    (a, b) =>
+                      Date.parse(String(a.responseDeadline)) -
+                      Date.parse(String(b.responseDeadline)),
+                  )
+                  .slice(0, 3)
+                  .map((x) => (
+                    <a
+                      className="block rounded-xl bg-subtle p-3"
+                      key={x.id}
+                      href={
+                        "/vendor/requests?organization=" +
+                        active.id +
+                        "&rfq=" +
+                        x.id
+                      }
+                    >
+                      {String(x.title)} ·{" "}
+                      {x.overdue ? "Termen depășit" : "Răspunde până la"}{" "}
+                      {new Date(String(x.responseDeadline)).toLocaleString(
+                        "ro-RO",
+                      )}
+                    </a>
+                  ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {can("vendor.profile.read") ? (
+                <Metric
+                  icon={Store}
+                  label="Profil public"
+                  value={
+                    record(active.profile).publicationStatus
+                      ? String(
+                          record(active.profile).publicationStatus,
+                        ).toLowerCase()
+                      : "neconfigurat"
+                  }
+                  href={`/vendor/profile?organization=${active.id}`}
+                />
+              ) : null}
+              {can("vendor.services.read") ? (
+                <Metric
+                  icon={Star}
+                  label="Servicii"
+                  value={missing.includes("servicii") ? "—" : services.length}
+                  href={`/vendor/services?organization=${active.id}`}
+                />
+              ) : null}
+              {can("vendor.rfq.read") ? (
+                <Metric
+                  icon={Inbox}
+                  label="Cereri primite"
+                  value={missing.includes("cereri") ? "—" : rfqs.length}
+                  href={`/vendor/requests?organization=${active.id}`}
+                />
+              ) : null}
+              {can("vendor.booking.read") ? (
+                <Metric
+                  icon={CalendarClock}
+                  label="Rezervări"
+                  value={missing.includes("rezervări") ? "—" : bookings.length}
+                  href={`/vendor/bookings?organization=${active.id}`}
+                />
+              ) : null}
+              {can("vendor.contract.read") ? (
+                <Metric
+                  icon={FileSignature}
+                  label="Contracte"
+                  value={missing.includes("contracte") ? "—" : contracts.length}
+                  href={`/vendor/contracts?organization=${active.id}`}
+                />
+              ) : null}
+              {can("vendor.review.read") ? (
+                <Metric
+                  icon={Star}
+                  label="Rating verificat"
+                  value={
+                    record(monetization.reviews).averageScaled
+                      ? (
+                          Number(record(monetization.reviews).averageScaled) /
+                          100
+                        ).toFixed(1)
+                      : "Nicio evaluare"
+                  }
+                  href={`/vendor/reviews?organization=${active.id}`}
+                />
+              ) : null}
+              {can("vendor.subscription.read") ? (
+                <Metric
+                  icon={CreditCard}
+                  label="Abonament"
+                  value={
+                    missing.includes("abonament")
+                      ? "—"
+                      : String(
+                          record(monetization.subscription).planKey ?? "FREE",
+                        )
+                  }
+                  href={`/vendor/billing?organization=${active.id}`}
+                />
+              ) : null}
+            </div>
+          </>
         )}
 
         <Modal
@@ -264,7 +411,11 @@ export default function VendorPortalPage() {
           title="Profil pentru servicii de evenimente"
           footer={
             <>
-              <Button variant="ghost" disabled={creating} onClick={() => setOpen(false)}>
+              <Button
+                variant="ghost"
+                disabled={creating}
+                onClick={() => setOpen(false)}
+              >
                 Renunță
               </Button>
               <Button

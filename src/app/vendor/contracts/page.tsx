@@ -38,7 +38,10 @@ export default function VendorContractsPage() {
       return;
     }
     try {
-      setItems((await weddingOsApi.vendorContracts(organizationId)).items);
+      const rows = (await weddingOsApi.vendorContracts(organizationId)).items;
+      setItems(rows);
+      const id = new URLSearchParams(window.location.search).get("contract");
+      if (id) setSelected(rows.find((row) => row.id === id) ?? null);
     } catch (error) {
       toast({
         title: "Contractele nu au putut fi încărcate",
@@ -100,7 +103,7 @@ export default function VendorContractsPage() {
   return (
     <VendorPage
       title="Contracte Vendor OS"
-      description="Versiuni comune, confirmări duale și disclaimer juridic explicit."
+      description="Confirmarea acordului operațional nu înlocuiește semnarea documentului. Plățile se fac direct între părți."
       organizationId={context.organizationId}
       organizations={context.organizations}
       onOrganizationChange={context.setOrganizationId}
@@ -146,7 +149,7 @@ export default function VendorContractsPage() {
         title="Contract operațional"
         description={
           selected
-            ? `${String(selected.status).toLowerCase()} · versiunea ${selected.version}`
+            ? `${String(selected.status).toLowerCase()} · versiunea ${selected.currentVersionNumber}`
             : undefined
         }
         width="xl"
@@ -156,6 +159,17 @@ export default function VendorContractsPage() {
             <p className="rounded bg-warning-soft p-3 text-sm text-warning-strong">
               {String(selected.disclaimer)}
             </p>
+            <details>
+              <summary>Istoricul versiunilor</summary>
+              {Array.isArray(selected.versions) &&
+                selected.versions.map((v) => (
+                  <p key={v.id}>
+                    v{v.versionNumber} ·{" "}
+                    {new Date(v.createdAt).toLocaleString("ro-RO")} ·{" "}
+                    {v.acknowledgements.length} confirmări
+                  </p>
+                ))}
+            </details>
             <pre className="overflow-auto rounded bg-subtle p-3 text-xs text-muted">
               {JSON.stringify(
                 record(selected.currentVersion).document ?? {},

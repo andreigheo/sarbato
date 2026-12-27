@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 
 import * as React from "react";
 import {
@@ -41,6 +42,10 @@ import {
 export function ManagedAccommodationTab() {
   const { currentWorkspace, bootstrap } = useWorkspace();
   const { toast } = useToast();
+  const params = useSearchParams();
+  const targetProperty = params.get("property");
+  const targetRoom = params.get("room");
+  const [roomResult, setRoomResult] = React.useState<OperationResource | null>(null);
   const [properties, setProperties] = React.useState<OperationResource[]>([]);
   const [stays, setStays] = React.useState<OperationResource[]>([]);
   const [stay, setStay] = React.useState<AccommodationStayResource | null>(null);
@@ -107,10 +112,15 @@ export function ManagedAccommodationTab() {
       setProperties(propertyList.items);
       setStays(stayList.items);
       setRequests(requestList.items);
-      setPropertyId((current) => current || propertyList.items[0]?.id || "");
+      const property = propertyList.items.find((item) => item.id === targetProperty);
+      setPropertyId((current) => current || property?.id || propertyList.items[0]?.id || "");
+      if (property && targetRoom) {
+        const detail = await weddingOsApi.accommodationProperty(currentWorkspace.id, property.id);
+        setRoomResult(detail.rooms.find((room) => room.id === targetRoom) ?? null);
+      }
       const selected =
         stayList.items.find((item) => item.id === activeStayId.current) ??
-        stayList.items[0];
+        stayList.items.find((item) => item.propertyId === targetProperty) ?? stayList.items[0];
       if (selected) await loadStay(selected.id);
       else setStay(null);
       setError(null);
@@ -119,7 +129,7 @@ export function ManagedAccommodationTab() {
     } finally {
       setLoading(false);
     }
-  }, [currentWorkspace, loadStay]);
+  }, [currentWorkspace, loadStay, targetProperty, targetRoom]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -360,11 +370,13 @@ export function ManagedAccommodationTab() {
     ) ?? 0;
   const assignedRequestIds = new Set(
     stay?.rooms.flatMap((room) =>
-      room.allocations
+      room.allocations.filter(a=>a.status!=="cancelled")
         .map((allocation) => allocation.accommodationRequestId)
         .filter((requestId): requestId is string => Boolean(requestId)),
     ) ?? [],
   );
+  const focus=requests.find(r=>r.guestId===params.get("guest"));
+  const withdrawn=requests.filter(r=>!r.requested&&assignedRequestIds.has(r.id));
   const unassigned = requests.filter(
     (request) =>
       request.requested === true && !assignedRequestIds.has(request.id),
@@ -373,6 +385,9 @@ export function ManagedAccommodationTab() {
 
   return (
     <div className="space-y-5" data-testid="managed-accommodation-tab">
+      <p className="text-sm text-muted">O recomandare nu rezervă o cameră. Aici gestionezi alocările și publicarea lor pentru invitați.</p>
+      {params.get("guest")&&<p role="status" className="rounded-xl bg-subtle p-4 text-sm">{focus?String(focus.guestName)+" · "+(assignedRequestIds.has(focus.id)?"Cameră alocată":focus.requested?"Solicitare fără cameră în acest sejur":"Cazare nesolicitată"):"Nu există cerere de cazare pentru această persoană."}</p>}
+      {withdrawn.length>0&&<p role="alert">Au cameră alocată, dar și-au retras cererea · {withdrawn.map(r=>String(r.guestName)).join(", ")}. Verifică rezervarea înainte de a elibera camera.</p>}
       {readOnly ? (
         <div className="flex flex-col gap-3 rounded-xl border border-brand/20 bg-brand-softer/55 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 gap-3">
@@ -514,10 +529,13 @@ export function ManagedAccommodationTab() {
             </div>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {properties.map((property) => (
-                <div key={property.id} className="rounded-xl border border-line p-3">
+                <div key={property.id} data-result-id={property.id} className="rounded-xl border border-line p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-medium text-ink">{String(property.name)}</p>
+                      {property.id === targetProperty && roomResult && !stay?.rooms.some((room) => room.id === roomResult.id) && (
+                        <p data-result-id={roomResult.id} className="rounded-lg p-2 text-sm">Camera {String(roomResult.name)} · {Number(roomResult.capacityAdults)} adulți · {Number(roomResult.capacityChildren)} copii</p>
+                      )}
                       <p className="mt-1 text-xs text-muted">{String(property.type).replaceAll("_", " ")} · {String(property.city)}, {String(property.country)}</p>
                       <p className="mt-1 text-xs text-faint">{String(property.address)}</p>
                     </div>
@@ -597,7 +615,7 @@ export function ManagedAccommodationTab() {
               </div>
               <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                 {stay.rooms.map((room) => (
-                  <div key={room.id} className="rounded-xl border border-line p-3">
+                  <div key={room.id} data-result-id={room.id} className="rounded-xl border border-line p-3">
                     <div className="flex justify-between gap-3">
                       <div><p className="font-medium text-ink">{String(room.name)}</p><Badge className="mt-1" variant={room.status === "available" ? "success" : "neutral"}>{String(room.status)}</Badge></div>
                       {canWrite ? <div className="flex gap-1"><Button size="icon-sm" variant="ghost" aria-label={`Editează ${String(room.name)}`} onClick={() => openEditRoom(room)}><Pencil className="size-4" /></Button><Button size="icon-sm" variant="ghost" aria-label={`Șterge ${String(room.name)}`} onClick={() => setDeleteRoom(room)}><Trash2 className="size-4 text-danger" /></Button></div> : null}

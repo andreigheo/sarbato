@@ -41,6 +41,7 @@ import type {
   CreatePlanGenerationResponse,
   CreateTask,
   PlanningDashboard,
+  SearchResult,
   PlanProposalResource,
   TaskList,
   TaskResource,
@@ -231,8 +232,7 @@ async function request<T>(
         new CustomEvent("weddingos:api-problem", {
           detail: {
             problem: error.problem,
-            policy:
-              options.problemPolicy ?? classifyApiProblem(error.status),
+            policy: options.problemPolicy ?? classifyApiProblem(error.status),
           },
         }),
       );
@@ -544,7 +544,24 @@ export type RiskResource = OperationResource & {
   resolutionNote: string | null;
   createdAt: string;
   updatedAt: string;
-  mitigations?: OperationResource[];
+  signals?: Array<{
+    id: string;
+    signalType: string;
+    sourceType: string;
+    sourceId: string;
+    detectedAt: string;
+    evidence: {
+      deadline?: string;
+      status?: string;
+      priority?: string;
+      assignee?: string;
+      rulesVersion?: string;
+    };
+  }>;
+  assessments?: Array<{ score: number; createdAt: string }>;
+  mitigations?: Array<
+    OperationResource & { task?: { id: string; status: string } | null }
+  >;
   contingencyPlans?: ContingencyPlanResource[];
 };
 
@@ -557,6 +574,7 @@ export type ContingencyPlanResource = OperationResource & {
   updatedAt: string;
   triggers?: OperationResource[];
   actions?: OperationResource[];
+  lastSimulation?: { status: string; createdAt: string } | null;
   simulations?: OperationResource[];
 };
 
@@ -878,6 +896,36 @@ export const weddingOsApi = {
     request<{ items: OperationResource[] }>("/platform/workspaces"),
   platformVendors: () =>
     request<{ items: OperationResource[] }>("/platform/vendor-organizations"),
+  platformHistory: (section: string) =>
+    request<{
+      canAudit: boolean;
+      permissions: string[];
+      userId: string;
+      environment: string;
+      items: OperationResource[];
+    }>(`/platform/operation-history/${encodeURIComponent(section)}`),
+  platformCase: (id: string) =>
+    request<OperationResource>(
+      `/platform/support-cases/${encodeURIComponent(id)}`,
+    ),
+  platformRequests: () =>
+    request<{ items: OperationResource[] }>("/platform/data-subject-requests"),
+  platformMutation: (
+    path: string,
+    body: Record<string, unknown>,
+    purpose?: string,
+    version?: number,
+    patch = false,
+  ) =>
+    request<OperationResource>("/platform/" + path, {
+      method: patch ? "PATCH" : "POST",
+      body,
+      ifMatch: version,
+      idempotencyKey: crypto.randomUUID(),
+      headers: purpose
+        ? { "X-Admin-Step-Up": adminStepUpTokens.get(purpose) ?? "" }
+        : undefined,
+    }),
   platformSupportCases: () =>
     request<{ items: OperationResource[] }>("/platform/support-cases"),
   platformIncidents: () =>
@@ -891,9 +939,12 @@ export const weddingOsApi = {
   platformBackupSchedules: () =>
     request<{ items: OperationResource[] }>("/platform/backup-schedules"),
   platformRetentionRuns: () =>
-    request<{ policies: OperationResource[]; items: OperationResource[] }>(
-      "/platform/retention-runs",
-    ),
+    request<{
+      holds: OperationResource[];
+      deletions: OperationResource[];
+      policies: OperationResource[];
+      items: OperationResource[];
+    }>("/platform/retention-runs"),
   runPlatformRetention: (
     policyId: string,
     version: number,
@@ -1189,10 +1240,7 @@ export const weddingOsApi = {
       body: { plan },
       idempotencyKey: crypto.randomUUID(),
     }),
-  startMessageCreditCheckout: (
-    workspaceId: string,
-    pack: "MESSAGES_100",
-  ) =>
+  startMessageCreditCheckout: (workspaceId: string, pack: "MESSAGES_100") =>
     request<{
       mode: "checkout";
       url: string;
@@ -1261,9 +1309,7 @@ export const weddingOsApi = {
         /** @deprecated Use eventDate. */
         weddingDate: string | null;
       }
-    >(
-      `/team-invitations/${encodeURIComponent(token)}`,
-    ),
+    >(`/team-invitations/${encodeURIComponent(token)}`),
   acceptInvitation: (token: string) =>
     request<{ workspaceId: string; membershipId: string }>(
       `/team-invitations/${encodeURIComponent(token)}/accept`,
@@ -1367,9 +1413,9 @@ export const weddingOsApi = {
         method: "DELETE",
       },
     ),
-  activity: (workspaceId: string, category?: string) =>
+  activity: (workspaceId: string, category?: string, cursor?: string) =>
     request<ActivityList>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/activity${category ? `?category=${encodeURIComponent(category)}` : ""}`,
+      `/workspaces/${encodeURIComponent(workspaceId)}/activity${queryString({ category, cursor, limit: 100 })}`,
     ),
   exportActivity: (
     workspaceId: string,
@@ -1582,6 +1628,10 @@ export const weddingOsApi = {
     request<{ items: CalendarItem[] }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/calendar-events${queryString({ from, to })}`,
     ),
+  calendarEvent: (workspaceId: string, eventId: string) =>
+    request<CalendarItem>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/calendar-events/${encodeURIComponent(eventId)}`,
+    ),
   createCalendarEvent: (
     workspaceId: string,
     input: CreateCalendarEvent,
@@ -1715,33 +1765,7 @@ export const weddingOsApi = {
       },
     ),
   search: (workspaceId: string, query: string) =>
-    request<{
-      items: Array<{
-        id: string;
-        type:
-          | "task"
-          | "milestone"
-          | "phase"
-          | "calendar_event"
-          | "member"
-          | "guest"
-          | "household"
-          | "campaign"
-          | "invitation"
-          | "menu"
-          | "allergy_issue"
-          | "seating_plan"
-          | "seating_table"
-          | "transport_route"
-          | "transport_stop"
-          | "accommodation_property"
-          | "accommodation_room"
-          | "shortcut";
-        title: string;
-        subtitle: string | null;
-        href: string;
-      }>;
-    }>(
+    request<{ items: SearchResult[] }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/search${queryString({ q: query })}`,
     ),
   createPlanningExport: (
@@ -2042,11 +2066,7 @@ export const weddingOsApi = {
       `/workspaces/${encodeURIComponent(workspaceId)}/transport-plans/${encodeURIComponent(planId)}`,
       { method: "PATCH", body: input, ifMatch: version },
     ),
-  deleteTransportPlan: (
-    workspaceId: string,
-    planId: string,
-    version: number,
-  ) =>
+  deleteTransportPlan: (workspaceId: string, planId: string, version: number) =>
     request<{ deleted: true; id: string }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/transport-plans/${encodeURIComponent(planId)}`,
       { method: "DELETE", ifMatch: version },
@@ -2792,6 +2812,10 @@ export const weddingOsApi = {
         idempotencyKey: crypto.randomUUID(),
       },
     ),
+  campaign: (workspaceId: string, campaignId: string) =>
+    request<CampaignResource>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/campaigns/${encodeURIComponent(campaignId)}`,
+    ),
   campaigns: (workspaceId: string, cursor?: string) =>
     request<{ items: CampaignResource[]; nextCursor: string | null }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/campaigns${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
@@ -2952,11 +2976,14 @@ export const weddingOsApi = {
       `/workspaces/${encodeURIComponent(workspaceId)}/menus/${encodeURIComponent(menuId)}`,
       { method: "DELETE", ifMatch: version },
     ),
-  guestMenuSelections: (workspaceId: string) =>
+  guestMenuSelections: (workspaceId: string, cursor?: string) =>
     request<{
-      items: Array<Record<string, unknown>>;
+      missingMenus?: number;
+      items: Array<Record<string, unknown> & { id: string }>;
       nextCursor: string | null;
-    }>(`/workspaces/${encodeURIComponent(workspaceId)}/guest-menu-selections`),
+    }>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/guest-menu-selections${queryString({ cursor })}`,
+    ),
   setGuestMenuSelection: (
     workspaceId: string,
     guestId: string,
@@ -2966,11 +2993,13 @@ export const weddingOsApi = {
       `/workspaces/${encodeURIComponent(workspaceId)}/guest-menu-selections/${encodeURIComponent(guestId)}`,
       { method: "PUT", body: input },
     ),
-  allergyIssues: (workspaceId: string) =>
+  allergyIssues: (workspaceId: string, cursor?: string) =>
     request<{
-      items: Array<Record<string, unknown>>;
+      items: Array<Record<string, unknown> & { id: string }>;
       nextCursor: string | null;
-    }>(`/workspaces/${encodeURIComponent(workspaceId)}/allergy-issues`),
+    }>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/allergy-issues${queryString({ cursor })}`,
+    ),
   resolveAllergyIssue: (
     workspaceId: string,
     issueId: string,
@@ -3143,7 +3172,7 @@ export const weddingOsApi = {
     transition: string,
     reason?: string,
   ) =>
-    request<OperationResource>(
+    request<{ offer: OperationResource }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/offers/${encodeURIComponent(offerId)}/transitions`,
       {
         method: "POST",
@@ -3487,7 +3516,12 @@ export const weddingOsApi = {
     workspaceId: string,
     documentId: string,
     input: {
-      granteeType: "USER" | "WORKSPACE" | "VENDOR_ORGANIZATION" | "CONTRACT_PARTY" | "BOOKING_PARTY";
+      granteeType:
+        | "USER"
+        | "WORKSPACE"
+        | "VENDOR_ORGANIZATION"
+        | "CONTRACT_PARTY"
+        | "BOOKING_PARTY";
       granteeId: string;
       permission: "READ" | "DOWNLOAD" | "MANAGE" | "SHARE";
       expiresAt?: string | null;
@@ -3548,6 +3582,7 @@ export const weddingOsApi = {
     ),
   signatureCandidates: (workspaceId: string, contractVersionId: string) =>
     request<{
+      provider: string;
       wedding: Array<{
         membershipId: string;
         userId: string;
@@ -3719,6 +3754,16 @@ export const weddingOsApi = {
       `/vendor-organizations/${encodeURIComponent(organizationId)}/portfolio-assets/${encodeURIComponent(assetId)}`,
       { method: "PATCH", body: input, ifMatch: version },
     ),
+  changeCatalog: (
+    org: string,
+    kind: "service" | "package" | "availability",
+    row: OperationResource,
+    body?: Record<string, unknown>,
+  ) =>
+    request<OperationResource>(
+      `/vendor-organizations/${encodeURIComponent(org)}/${kind === "availability" ? kind : kind + "s"}/${encodeURIComponent(row.id)}`,
+      { method: body ? "PATCH" : "DELETE", ifMatch: row.version, body },
+    ),
   vendorServices: (organizationId: string) =>
     request<{ items: OperationResource[] }>(
       `/vendor-organizations/${encodeURIComponent(organizationId)}/services`,
@@ -3774,6 +3819,10 @@ export const weddingOsApi = {
     request<OperationResource>(
       `/vendor-organizations/${encodeURIComponent(organizationId)}/rfqs/${encodeURIComponent(rfqId)}/offers`,
       { method: "POST", body: input, idempotencyKey: crypto.randomUUID() },
+    ),
+  vendorOffers: (organizationId: string, cursor?: string) =>
+    request<{ items: OperationResource[]; nextCursor: string | null }>(
+      `/vendor-organizations/${encodeURIComponent(organizationId)}/offers${queryString({ cursor })}`,
     ),
   vendorOffer: (organizationId: string, offerId: string) =>
     request<OperationResource>(
@@ -3997,12 +4046,13 @@ export const weddingOsApi = {
     organizationId: string,
     planKey: string,
     priceId?: string,
+    simulate = false,
   ) =>
     request<Record<string, unknown>>(
       `/vendor-organizations/${encodeURIComponent(organizationId)}/subscription-checkouts`,
       {
         method: "POST",
-        body: { planKey, priceId },
+        body: { planKey, priceId, simulate },
         idempotencyKey: crypto.randomUUID(),
       },
     ),
@@ -4214,6 +4264,61 @@ export const weddingOsApi = {
         ifMatch: version,
       },
     ),
+  createDayChecklist: (workspaceId: string, planId: string, title: string) =>
+    request<OperationResource>(
+      `/workspaces/${workspaceId}/event-day/plans/${planId}/checklists`,
+      {
+        method: "POST",
+        body: { title, type: "CUSTOM", position: 0 },
+        idempotencyKey: crypto.randomUUID(),
+      },
+    ),
+  changeDayItem: (
+    workspaceId: string,
+    item: OperationResource,
+    transition: string,
+  ) =>
+    request<OperationResource>(
+      `/workspaces/${workspaceId}/event-day/checklist-items/${item.id}/transitions`,
+      { method: "POST", body: { transition }, ifMatch: item.version },
+    ),
+  createDaySession: (workspaceId: string, input: Record<string, unknown>) =>
+    request<OperationResource>(`/workspaces/${workspaceId}/check-in/sessions`, {
+      method: "POST",
+      body: input,
+      idempotencyKey: crypto.randomUUID(),
+    }),
+  changeDaySession: (
+    workspaceId: string,
+    session: { id: string; version: number },
+    transition: string,
+  ) =>
+    request<OperationResource>(
+      `/workspaces/${workspaceId}/check-in/sessions/${session.id}/transitions`,
+      { method: "POST", ifMatch: session.version, body: { transition } },
+    ),
+  setGalleryItems: (
+    workspaceId: string,
+    gallery: OperationResource,
+    guestMomentIds: string[],
+  ) =>
+    request<OperationResource>(
+      `/workspaces/${workspaceId}/galleries/${gallery.id}/items`,
+      { method: "PUT", ifMatch: gallery.version, body: { guestMomentIds } },
+    ),
+  toggleGallery: (
+    workspaceId: string,
+    gallery: OperationResource,
+    publish: boolean,
+  ) =>
+    request<OperationResource>(
+      `/workspaces/${workspaceId}/galleries/${gallery.id}/${publish ? "publish" : "unpublish"}`,
+      {
+        method: "POST",
+        ifMatch: gallery.version,
+        idempotencyKey: crypto.randomUUID(),
+      },
+    ),
   eventDayChecklists: (workspaceId: string, planId: string) =>
     request<{ items: OperationResource[] }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/event-day/plans/${encodeURIComponent(planId)}/checklists`,
@@ -4263,7 +4368,9 @@ export const weddingOsApi = {
     guestId: string,
     reason: string,
   ) =>
-    request<OperationResource>(
+    request<{
+      results: Array<{ guestId: string; outcome: string; status: string }>;
+    }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/check-in/sessions/${encodeURIComponent(sessionId)}/check-ins`,
       {
         method: "POST",
@@ -4275,6 +4382,18 @@ export const weddingOsApi = {
         },
         idempotencyKey: crypto.randomUUID(),
       },
+    ),
+  galleries: (workspaceId: string) =>
+    request<{ items: OperationResource[] }>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/galleries`,
+    ),
+  transportStops: (workspaceId: string) =>
+    request<{ items: OperationResource[] }>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/transport-stops`,
+    ),
+  incidentDetail: (workspaceId: string, incidentId: string) =>
+    request<{ decisions: OperationResource[] }>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/event-day/incidents/${encodeURIComponent(incidentId)}`,
     ),
   createGallery: (workspaceId: string, input: Record<string, unknown>) =>
     request<OperationResource>(
@@ -4632,6 +4751,11 @@ export const weddingOsApi = {
         ifMatch: version,
       },
     ),
+  mitigationTask: (workspaceId: string, riskId: string, id: string) =>
+    request<{ id: string }>(
+      `/workspaces/${workspaceId}/risks/${riskId}/mitigations/${id}/task`,
+      { method: "POST", idempotencyKey: crypto.randomUUID() },
+    ),
   addRiskMitigation: (
     workspaceId: string,
     riskId: string,
@@ -4731,15 +4855,32 @@ export const weddingOsApi = {
     request<AutomationRuleResource>(
       `/workspaces/${encodeURIComponent(workspaceId)}/automation-rules/${encodeURIComponent(ruleId)}`,
     ),
-  updateAutomationRule: (
+  changeAutomation: (
     workspaceId: string,
-    ruleId: string,
-    version: number,
-    input: Record<string, unknown>,
+    rule: AutomationRuleResource,
+    action: "activate" | "pause",
   ) =>
     request<AutomationRuleResource>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/automation-rules/${encodeURIComponent(ruleId)}`,
-      { method: "PATCH", body: input, ifMatch: version },
+      `/workspaces/${workspaceId}/automations/${rule.id}/${action}`,
+      {
+        method: "POST",
+        ifMatch: rule.version,
+        body: { version: rule.version },
+      },
+    ),
+  resolveAutomation: (
+    workspaceId: string,
+    execution: OperationResource,
+    action: "approve" | "reject" | "retry",
+  ) =>
+    request<{ job?: BackgroundJobResource }>(
+      `/workspaces/${workspaceId}/automation-executions/${execution.id}/${action}`,
+      {
+        method: "POST",
+        ifMatch: execution.version,
+        idempotencyKey: crypto.randomUUID(),
+        body: {},
+      },
     ),
   createAutomationRule: (workspaceId: string, input: Record<string, unknown>) =>
     request<AutomationRuleResource>(
@@ -4756,7 +4897,7 @@ export const weddingOsApi = {
     version: number,
     mode: "DRY_RUN" | "EXECUTE",
   ) =>
-    request<{ executionId: string; job: BackgroundJobResource }>(
+    request<{ executionId: string; job: BackgroundJobResource | null }>(
       `/workspaces/${encodeURIComponent(workspaceId)}/automation-rules/${encodeURIComponent(ruleId)}/executions`,
       {
         method: "POST",

@@ -1,4 +1,8 @@
 "use client";
+import { downloadBlob } from "@/lib/download-blob";
+import {DemoSummary} from "@/components/guest/demo-summary";
+import { collectPages } from "@/lib/api/collect-pages";
+import { useSearchParams } from "next/navigation";
 
 import Link from "next/link";
 import * as React from "react";
@@ -92,7 +96,11 @@ export default function MenusPage() {
   const { currentWorkspace, bootstrap, demoMode } = useWorkspace();
   const { toast } = useToast();
   const [menus, setMenus] = React.useState<ExtendedMenu[]>([]);
+  const [missing,setMissing]=React.useState<number|null>(null);
+  const [baseline,setBaseline]=React.useState<Record<string,number>|null>(null);
+  const exportKey="catering-counts:"+currentWorkspace?.id;
   const [selections, setSelections] = React.useState<MenuSelection[]>([]);
+  const target = useSearchParams();
   const [issues, setIssues] = React.useState<AllergyIssue[]>([]);
   const [editing, setEditing] = React.useState<ExtendedMenu | "new" | null>(
     null,
@@ -118,22 +126,29 @@ export default function MenusPage() {
     setLoading(true);
     setError(null);
     try {
+      let missingCount:number|null=null;
       const [menuData, selectionData, issueData] = await Promise.all([
         weddingOsApi.menus(currentWorkspace.id),
-        weddingOsApi.guestMenuSelections(currentWorkspace.id),
+        collectPages(async cursor=>{
+          const result=await weddingOsApi.guestMenuSelections(currentWorkspace.id,cursor);
+          if(!cursor)missingCount=result.missingMenus??null;
+          return result;
+        }),
         canReadAllergies
-          ? weddingOsApi.allergyIssues(currentWorkspace.id)
-          : Promise.resolve({ items: [], nextCursor: null }),
+          ? collectPages((cursor) => weddingOsApi.allergyIssues(currentWorkspace.id, cursor))
+          : Promise.resolve([]),
       ]);
       setMenus(menuData.items as ExtendedMenu[]);
-      setSelections(selectionData.items as MenuSelection[]);
-      setIssues(issueData.items as AllergyIssue[]);
+      setSelections(selectionData as MenuSelection[]);
+      setMissing(missingCount);
+      try{setBaseline(JSON.parse(localStorage.getItem(exportKey)??"null"))}catch{setBaseline(null)}
+      setIssues(issueData as AllergyIssue[]);
     } catch (cause) {
       setError(apiErrorMessage(cause));
     } finally {
       setLoading(false);
     }
-  }, [canReadAllergies, currentWorkspace, demoMode]);
+  }, [canReadAllergies, currentWorkspace, demoMode,exportKey]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -246,9 +261,12 @@ export default function MenusPage() {
           : "Exportul nu include date sensibile.",
         variant: "info",
       });
-      await waitForJob(job.id);
+      const counts=await waitForJob(job.id);
       const blob = await weddingOsApi.downloadJobArtifact(job.id);
       downloadBlob(blob, "sarbato-catering.xlsx");
+
+      setBaseline(counts);
+      try{localStorage.setItem(exportKey,JSON.stringify(counts))}catch{/* Session only */}
       toast({ title: "Exportul a fost descărcat", variant: "success" });
     } catch (cause) {
       toast({
@@ -276,11 +294,11 @@ export default function MenusPage() {
 
   if (demoMode)
     return (
-      <EmptyState
+      <><DemoSummary/><EmptyState
         icon={UtensilsCrossed}
         title="Meniurile sunt izolate în demo"
         description="Ieși din modul demo pentru a lucra cu selecțiile și alergiile reale."
-      />
+      /></>
     );
 
   return (
@@ -316,6 +334,7 @@ export default function MenusPage() {
         }
       />
 
+      {baseline&&<div className="text-sm text-muted">Față de ultimul export descărcat în acest browser · {menus.map(m=>{const diff=selectionCount(m.id)-(baseline[m.id]??0);return diff?m.name+" "+(diff>0?"+":"")+diff:""}).filter(Boolean).join(" · ")||"aceleași cantități"}</div>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Meniuri active" value={activeMenus.length} />
         <StatCard label="Selecții de meniu" value={selections.length} />
@@ -326,8 +345,8 @@ export default function MenusPage() {
         />
         <StatCard
           label="Fără meniu"
-          value="Nedisponibil"
-          hint="Vizibile direct în Plan de mese"
+          value={missing??"—"}
+          hint="Invitați confirmați fără selecție"
         />
       </div>
 
@@ -355,7 +374,7 @@ export default function MenusPage() {
       ) : loading ? (
         <MenusLoading />
       ) : (
-        <Tabs defaultValue="menus">
+        <Tabs key={target.get("allergyIssue") ?? target.get("menu")} defaultValue={target.has("allergyIssue") && canReadAllergies ? "allergies" : "menus"}>
           <TabsList>
             <TabsTrigger
               value="menus"
@@ -537,7 +556,7 @@ function MenuCard({
   const courses = menu.courses ?? [];
   const tags = menu.dietaryTags ?? [];
   return (
-    <Card className="min-w-0">
+    <Card data-result-id={menu.id} className="min-w-0">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
@@ -656,7 +675,7 @@ function AllergyPanel({
           </THead>
           <TBody>
             {issues.map((issue) => (
-              <TR key={issue.id}>
+              <TR key={issue.id} data-result-id={issue.id}>
                 <TD className="font-medium text-ink">{issue.guestName}</TD>
                 <TD>
                   <p>{issue.allergy}</p>
@@ -1046,18 +1065,13 @@ function formatMoney(amountMinor: number, currency: string) {
 async function waitForJob(jobId: string) {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     const job = await weddingOsApi.job(jobId);
-    if (job.status === "completed") return;
+    if (job.status === "completed") {
+      const artifact=job.result?.artifact as {menuCounts?:Record<string,number>}|undefined;
+      return artifact?.menuCounts??null;
+    }
     if (["failed", "dead_letter", "cancelled"].includes(job.status))
       throw new Error(job.error?.message ?? "Job eșuat");
     await new Promise((resolve) => window.setTimeout(resolve, 500));
   }
   throw new Error("Exportul nu s-a încheiat la timp");
-}
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }

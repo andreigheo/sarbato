@@ -19,7 +19,7 @@ read-only on Pro, and a planner does not gain billing administration.
 
 | Entitlement                                                  |                      Free |                      Plus |       Pro |
 | ------------------------------------------------------------ | ------------------------: | ------------------------: | --------: |
-| Price                                                        |                        €0 |                  €7/month | €17/month |
+| Price                                                        |                        €0 |                 €27/month | €59/month |
 | Active guests                                                |                        50 |                       200 |       500 |
 | Collaborators outside the owner                              |                         2 |                         5 |        15 |
 | AI actions per calendar month                                |                         5 |                        30 |       150 |
@@ -65,9 +65,25 @@ change the subscription.
 
 ## Paddle boundary
 
-Paddle is Merchant of Record only for Sarbato's €7 and €17 recurring
+Paddle is Merchant of Record only for Sarbato's €27 and €59 recurring
 subscriptions. It is not used to collect, hold, route, refund or reconcile
 payments between organizers and event vendors.
 
 Paid checkout must remain unavailable in the interface until production Paddle
 credentials, price identifiers and webhook verification are configured.
+
+## Messaging credits and checkout retries
+
+The Free plan grants 10 trial credits once. Plus includes 50 and Pro includes
+100 per billing period. A pause suspends access to included credits. Resuming
+in the same period restores the remaining balance. Purchased credits carry
+over and are used after the included allowance.
+
+The 100-credit pack costs €12.50 in the sandbox. Production sales are disabled
+until the application can deliver and meter SMS or WhatsApp messages.
+
+Retry an interrupted checkout with the same idempotency key and product.
+A pending provider response returns `CHECKOUT_RECOVERY_PENDING`. Wait for
+reconciliation before starting another payment. After a closed checkout
+returns HTTP 409, refresh the subscription and transaction history before
+initiating a new purchase.

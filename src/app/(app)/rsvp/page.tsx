@@ -1,5 +1,8 @@
 "use client";
 
+import { downloadBlob } from "@/lib/download-blob";
+import {useRouter} from "next/navigation";
+import {DemoSummary} from "@/components/guest/demo-summary";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -113,6 +116,7 @@ const statusOptions: Array<{
 ];
 
 export default function RsvpPage() {
+  const router = useRouter();
   const { currentWorkspace, bootstrap, demoMode } = useWorkspace();
   const { toast } = useToast();
   const capabilities = bootstrap?.membership.capabilities ?? [];
@@ -573,6 +577,7 @@ export default function RsvpPage() {
           </>
         }
       />
+      {demoMode ? <DemoSummary/> : <>
 
       <Card className="overflow-hidden">
         <CardContent className="p-0">
@@ -695,7 +700,7 @@ export default function RsvpPage() {
           description="Adaugă invitații și pregătește accesul lor înainte de a colecta răspunsuri."
           action={{
             label: "Mergi la invitați",
-            onClick: () => window.location.assign("/guests"),
+            onClick: () => router.push("/guests"),
           }}
         />
       ) : (
@@ -962,9 +967,11 @@ export default function RsvpPage() {
       >
         {overrideHousehold && dashboard && (
           <div className="space-y-5">
+            <p className="text-sm text-muted">La retragerea unei confirmări, locul la masă intră în conflict. Fără nicio participare confirmată se retrag meniul și cererile RSVP de transport și cazare. Alergiile rămân în profil. Verifică separat alocările existente și publică din nou planurile afectate.</p>
             {overrideHousehold.members.map((member) => (
               <div key={member.guestId} className="rounded-xl border border-line p-4">
                 <p className="font-semibold text-ink">{member.name}</p>
+                {member.responses.some(r=>r.attendance?.toUpperCase()==="CONFIRMED" && overrideResponses[`${member.guestId}:${r.eventId}`]!=="CONFIRMED")&&<p role="status" className="text-sm text-warning">Verifică masa și transportul{dashboard.events.some(e=>overrideResponses[`${member.guestId}:${e.id}`]==="CONFIRMED")?".":" · se retrag și meniul și cererea de cazare."}</p>}
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {dashboard.events.map((event) => (
                     <Field key={event.id} label={event.title}>
@@ -1256,6 +1263,7 @@ export default function RsvpPage() {
           </div>
         </form>
       </Modal>
+      </>}
     </div>
   );
 }
@@ -1539,18 +1547,4 @@ async function waitForJob(jobId: string) {
     await new Promise((resolve) => window.setTimeout(resolve, 500));
   }
   throw new Error("Exportul nu s-a încheiat la timp");
-}
-
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.hidden = true;
-  document.body.append(anchor);
-  anchor.click();
-  window.setTimeout(() => {
-    anchor.remove();
-    URL.revokeObjectURL(url);
-  }, 1_000);
 }

@@ -1,31 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { CinematicReveal } from "@/components/invitations/cinematic-reveal";
-import { invitationExperienceFromResource } from "@/components/invitations/invitation-experience";
-import { createInitialSnapshot } from "@/lib/invitations/editor-model";
+import { heroInvitation as copy } from "@/content/marketing/sarbato";
+import envelope from "./hero-envelope.module.css";
+import { useInvitationPreview } from "./invitation-preview";
 import { HeroAssemblyInvitation } from "./hero-assembly-invitation";
 import styles from "./product-first-control-room.module.css";
 
-const heroInvitationExperience = {
-  ...createInitialSnapshot().experience,
-  enabled: true,
-  style: "envelope" as const,
-  monogram: "A26",
-  frontMessage: "THE ASSEMBLY / 2026",
-  coverImageUrl: "/invitation-art/the-assembly-scenes-v1.png",
-  durationMs: 3200,
-};
-const heroInvitationAutoRevealDelayMs = 1300;
-const heroInvitationSettleMs = 650;
-const heroInvitationReveal = invitationExperienceFromResource(
-  {
-    id: "marketing-hero-invitation",
-    version: 1,
-    settings: { experience: heroInvitationExperience },
-  },
-  "tine",
-);
+const revealDelayMs = 2000;
+const settleMs = 2200;
 
 export function HeroInvitationDemo({
   onPresentationComplete,
@@ -34,12 +17,37 @@ export function HeroInvitationDemo({
   onPresentationComplete: () => void;
   onUserInteraction: () => void;
 }) {
+  const { confirmed } = useInvitationPreview();
   const viewportRef = React.useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = React.useState<"closed" | "opening" | "open">(
+    "closed",
+  );
+
+  React.useEffect(() => {
+    if (phase === "open") return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const finish = () => setPhase("open");
+    // The animation normally finishes first. Keep the card accessible if
+    // CSS animations are disabled or cancelled mid-fold.
+    const timer = window.setTimeout(
+      () =>
+        setPhase(motion.matches || phase === "opening" ? "open" : "opening"),
+      motion.matches ? 0 : phase === "closed" ? revealDelayMs : 3500,
+    );
+    motion.addEventListener("change", finish);
+    return () => {
+      motion.removeEventListener("change", finish);
+      window.clearTimeout(timer);
+    };
+  }, [phase]);
+
   const [autoScrollState, setAutoScrollState] = React.useState<
     "waiting" | "running" | "stopped" | "complete" | "disabled"
   >("waiting");
 
+  const keepReply = confirmed || autoScrollState === "stopped";
   React.useEffect(() => {
+    if (phase !== "open" || keepReply) return;
     const scroller = viewportRef.current?.querySelector<HTMLElement>(
       "[data-invitation-renderer]",
     );
@@ -54,17 +62,20 @@ export function HeroInvitationDemo({
     }
 
     let animationFrame = 0;
+    let pauseTimer = 0;
     let cancelled = false;
 
     const stopAutoScroll = () => {
       if (cancelled) return;
       cancelled = true;
       window.cancelAnimationFrame(animationFrame);
+      window.clearTimeout(pauseTimer);
       setAutoScrollState("stopped");
       onUserInteraction();
     };
 
     const interactionEvents: Array<keyof HTMLElementEventMap> = [
+      "focusin",
       "pointerdown",
       "touchstart",
       "wheel",
@@ -83,58 +94,98 @@ export function HeroInvitationDemo({
         return;
       }
 
-      const duration = Math.min(12_000, Math.max(8_000, distance * 10));
-      const startedAt = window.performance.now();
+      const program = scroller.querySelector<HTMLElement>("[data-program]");
+      const programTop = program ? program.offsetTop : distance / 2;
       setAutoScrollState("running");
 
-      const advance = (now: number) => {
-        if (cancelled) return;
-        const progress = Math.min(1, (now - startedAt) / duration);
-        const eased = progress * progress * (3 - 2 * progress);
-        scroller.scrollTop = distance * eased;
-        if (progress < 1) {
-          animationFrame = window.requestAnimationFrame(advance);
-        } else {
-          setAutoScrollState("complete");
-          onPresentationComplete();
-        }
+      // Give the schedule its own reading time, independent of screen size.
+      const glideTo = (target: number, done: () => void) => {
+        const from = scroller.scrollTop;
+        const startedAt = performance.now();
+        const advance = (now: number) => {
+          if (cancelled) return;
+          const progress = Math.min(1, Math.max(0, now - startedAt) / 2300);
+          const eased = progress * progress * (3 - 2 * progress);
+          scroller.scrollTop = from + (target - from) * eased;
+          if (progress < 1) animationFrame = requestAnimationFrame(advance);
+          else done();
+        };
+        animationFrame = requestAnimationFrame(advance);
       };
 
-      animationFrame = window.requestAnimationFrame(advance);
-    },
-    heroInvitationAutoRevealDelayMs +
-      heroInvitationExperience.durationMs +
-      heroInvitationSettleMs,
-    );
+      glideTo(programTop, () => {
+        pauseTimer = window.setTimeout(() => {
+          glideTo(distance, () => {
+            setAutoScrollState("complete");
+            onPresentationComplete();
+          });
+        }, 3900);
+      });
+    }, settleMs);
 
     return () => {
       cancelled = true;
       window.clearTimeout(startTimer);
       window.cancelAnimationFrame(animationFrame);
+      window.clearTimeout(pauseTimer);
       interactionEvents.forEach((eventName) =>
         scroller.removeEventListener(eventName, stopAutoScroll),
       );
     };
-  }, [onPresentationComplete, onUserInteraction]);
+  }, [phase, onPresentationComplete, onUserInteraction, keepReply]);
 
   return (
-    <div className={styles.heroInvitationStage}>
-      <CinematicReveal
-        settings={heroInvitationReveal}
-        shouldAutoReveal
-        autoRevealDelayMs={heroInvitationAutoRevealDelayMs}
-        variant="embedded"
+    <div
+      className={`${styles.heroInvitationStage} ${envelope.stage}`}
+      data-reveal-variant="embedded"
+      data-reveal-state={phase}
+    >
+      {phase !== "open" && (
+        <>
+          <div className={envelope.caption} aria-hidden>
+            <span>{copy.event}</span>
+            {copy.recipient}
+          </div>
+          <div className={envelope.back} aria-hidden>
+            <div className={envelope.lining} data-reveal-envelope-flap-back />
+          </div>
+          <div className={envelope.pocket} aria-hidden>
+            <span />
+          </div>
+          <div className={envelope.flap} data-reveal-envelope-flap aria-hidden>
+            <span />
+          </div>
+          <button
+            type="button"
+            className={envelope.trigger}
+            disabled={phase !== "closed"}
+            onClick={() => setPhase("opening")}
+          >
+            <span className={envelope.seal} aria-hidden>
+              <span>S</span>
+            </span>
+            <span className={envelope.prompt}>{copy.open}</span>
+          </button>
+        </>
+      )}
+      <div
+        className={envelope.card}
+        data-reveal-invitation
+        inert={phase !== "open"}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setPhase("open");
+        }}
       >
         <div
           ref={viewportRef}
           className={styles.heroInvitationViewport}
           data-testid="hero-complete-invitation"
           data-auto-scroll={autoScrollState}
-          aria-label="Invitație Sarbato derulabilă"
+          aria-label={copy.label}
         >
           <HeroAssemblyInvitation />
         </div>
-      </CinematicReveal>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import * as React from "react";
 import {
   CalendarClock,
@@ -43,8 +44,10 @@ import {
 
 export default function PaymentsPage() {
   const { currentWorkspace, bootstrap, demoMode, loading } = useWorkspace();
+  const router = useRouter();
   const { toast } = useToast();
   const [schedules, setSchedules] = React.useState<OperationResource[]>([]);
+  const [uploading, setUploading] = React.useState(false);
   const [payments, setPayments] = React.useState<OperationResource[]>([]);
   const [items, setItems] = React.useState<OperationResource[]>([]);
   const [mode, setMode] = React.useState<"schedule" | "payment" | null>(null);
@@ -92,6 +95,73 @@ export default function PaymentsPage() {
     }
   }, [currentWorkspace, demoMode, loading, toast]);
   useDeferredLoad(load);
+  async function attach(file: File, paymentId: string) {
+    if (!currentWorkspace || demoMode || uploading) return;
+    setUploading(true);
+    try {
+      const checksum = Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest("SHA-256", await file.arrayBuffer()),
+        ),
+        (b) => b.toString(16).padStart(2, "0"),
+      ).join("");
+      const session = await weddingOsApi.createUploadSession(
+        currentWorkspace.id,
+        {
+          purpose: "PAYMENT_EVIDENCE",
+          originalFileName: file.name,
+          contentType: file.type,
+          sizeBytes: file.size,
+          checksumSha256: checksum,
+        },
+      );
+      await weddingOsApi.putSignedUpload(
+        session.upload.url,
+        file,
+        session.upload.headers,
+      );
+      await weddingOsApi.completeUploadSession(session.id, checksum);
+      await weddingOsApi.createVaultDocument(currentWorkspace.id, {
+        uploadSessionId: session.id,
+        title: file.name,
+        documentType: "PAYMENT_EVIDENCE",
+        classification: "FINANCIAL",
+        resourceType: "PAYMENT",
+        resourceId: paymentId,
+      });
+      toast({
+        title: "Dovadă trimisă la verificare",
+        description: "Reîncarcă după scanare pentru a descărca documentul.",
+        variant: "success",
+      });
+      await load();
+    } catch (error) {
+      toast({
+        title: "Dovada nu a fost salvată",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+  async function download(id: string) {
+    if (!currentWorkspace) return;
+    try {
+      const target = await weddingOsApi.createDocumentDownload(
+        currentWorkspace.id,
+        id,
+      );
+      window.location.assign(target.url);
+    } catch (error) {
+      toast({
+        title: "Dovada nu este disponibilă",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
+    }
+  }
+
   const save = async () => {
     if (!currentWorkspace || !mode) return;
     if (demoMode) {
@@ -208,7 +278,7 @@ export default function PaymentsPage() {
     <div className="mx-auto max-w-7xl space-y-4">
       <PageHeader
         title="Evidența plăților"
-        description="Scadențe și plăți externe, urmărite clar lângă bugetul evenimentului."
+        description="Confirmarea, anularea și rambursarea modifică doar evidența. Transferurile se fac direct între părți."
         actions={
           <>
             <Button
@@ -269,7 +339,7 @@ export default function PaymentsPage() {
           description="Configurează bugetul sau acceptă o ofertă înainte de a programa ori înregistra plăți."
           action={{
             label: "Deschide bugetul",
-            onClick: () => window.location.assign("/budget"),
+            onClick: () => router.push("/budget"),
           }}
         />
       ) : (
@@ -288,7 +358,7 @@ export default function PaymentsPage() {
                 </THead>
                 <TBody>
                   {schedules.map((entry) => (
-                    <TR key={entry.id}>
+                    <TR key={entry.id} data-result-id={entry.id}>
                       <TD className="font-medium">{String(entry.name)}</TD>
                       <TD>
                         {new Date(String(entry.dueAt)).toLocaleDateString(
@@ -342,6 +412,51 @@ export default function PaymentsPage() {
                           <p className="font-medium">
                             {String(payment.reference ?? "Fără referință")}
                           </p>
+                          <a
+                            className="text-xs underline"
+                            href={
+                              "/budget?item=" + String(payment.budgetItemId)
+                            }
+                          >
+                            {String(
+                              items.find((i) => i.id === payment.budgetItemId)
+                                ?.name ?? "Poziție buget",
+                            )}
+                          </a>
+                          {bootstrap?.membership.capabilities.includes(
+                            "document.upload",
+                          ) &&
+                          bootstrap.membership.capabilities.includes(
+                            "document.write",
+                          ) ? (
+                            <label className="block text-xs">
+                              Atașează dovada
+                              <input
+                                type="file"
+                                className="block max-w-48"
+                                disabled={uploading}
+                                accept="application/pdf,image/jpeg,image/png"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) void attach(file, payment.id);
+                                  event.target.value = "";
+                                }}
+                              />
+                            </label>
+                          ) : null}
+                          {bootstrap?.membership.capabilities.includes(
+                            "document.download",
+                          ) && Array.isArray(payment.evidenceIds)
+                            ? payment.evidenceIds.map((id, i) => (
+                                <Button
+                                  size="sm"
+                                  key={id}
+                                  onClick={() => void download(id)}
+                                >
+                                  Dovadă {i + 1}
+                                </Button>
+                              ))
+                            : null}
                           <p className="text-xs text-faint">
                             {new Date(String(payment.paidAt)).toLocaleString(
                               "ro-RO",
@@ -447,7 +562,7 @@ export default function PaymentsPage() {
             <Select
               value={form.itemId ?? ""}
               onChange={(event) =>
-                setForm({ ...form, itemId: event.target.value })
+                setForm({ ...form, scheduleId: "", itemId: event.target.value })
               }
             >
               <option value="">Selectează</option>
@@ -503,7 +618,13 @@ export default function PaymentsPage() {
                         schedule?.budgetItemId ?? form.itemId ?? "",
                       ),
                       amount: schedule
-                        ? String(Number(schedule.amountMinor ?? 0) / 100)
+                        ? String(
+                            Math.max(
+                              0,
+                              Number(schedule.amountMinor ?? 0) -
+                                Number(schedule.paidMinor ?? 0),
+                            ) / 100,
+                          )
                         : form.amount,
                     });
                   }}

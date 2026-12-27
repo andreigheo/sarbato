@@ -1,4 +1,6 @@
 "use client";
+import { downloadBlob } from "@/lib/download-blob";
+import { useSearchParams } from "next/navigation";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -396,6 +398,30 @@ export default function CalendarPage() {
     setSelected(item);
     setModalOpen(true);
   };
+  const requestedEvent = useSearchParams().get("event");
+  const openedEvent = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!requestedEvent) { openedEvent.current = null; return; }
+    if (!currentWorkspace || loading || demoMode || requestedEvent === openedEvent.current) return;
+    let cancelled = false;
+    void weddingOsApi.calendarEvent(currentWorkspace.id, requestedEvent).then((event) => {
+      if (cancelled) return;
+      openedEvent.current = requestedEvent;
+      setCursorDate(new Date(event.startAt));
+      setSource("all");
+      setItems((all) => all.some((item) => item.sourceId === event.sourceId) ? all : [...all, event]);
+      if (canWrite) {
+        setSelected(event);
+        setModalOpen(true);
+      } else {
+        setView("agenda");
+        toast({title: event.title, description: event.description ?? undefined});
+      }
+    }).catch(() => {
+      if (!cancelled) toast({ title: "Evenimentul nu este disponibil.", variant: "warning" });
+    });
+    return () => { cancelled = true; };
+  }, [requestedEvent, currentWorkspace, loading, demoMode, canWrite, toast]);
   const changePeriod = (direction: number) => {
     const next = new Date(cursorDate);
     if (view === "month") next.setMonth(next.getMonth() + direction);
@@ -431,12 +457,7 @@ export default function CalendarPage() {
                   const blob = await weddingOsApi.downloadCalendar(
                     currentWorkspace.id,
                   );
-                  const url = URL.createObjectURL(blob);
-                  const link = document.createElement("a");
-                  link.href = url;
-                  link.download = "weddingos-calendar.ics";
-                  link.click();
-                  URL.revokeObjectURL(url);
+                  downloadBlob(blob, "weddingos-calendar.ics");
                   toast({
                     title: "Calendar ICS descărcat",
                     variant: "success",

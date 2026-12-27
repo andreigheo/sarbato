@@ -29,6 +29,8 @@ export default function VendorOffersPage() {
   const { organizationId, organization, loading, can } = context;
   const search = useSearchParams();
   const { toast } = useToast();
+  const [cursor, next] = React.useState<string | null>(null);
+  const [more, setMore] = React.useState(false);
   const [items, setItems] = React.useState<OperationResource[]>([]);
   const [selected, setSelected] = React.useState<OperationResource | null>(
     null,
@@ -37,30 +39,17 @@ export default function VendorOffersPage() {
   const [body, setBody] = React.useState("");
   const load = React.useCallback(async () => {
     if (!organizationId || loading || !organization) return;
-    if (!can("vendor.offer.read") || !can("vendor.rfq.read")) {
+    if (!can("vendor.offer.read")) {
       setItems([]);
       return;
     }
     try {
-      const entries = (await weddingOsApi.vendorRfqs(organizationId)).items;
-      const rfqs = entries.map((entry) => entry.rfq as OperationResource);
-      const offerIds = [
-        ...new Set(
-          rfqs
-            .map((item) => item.existingOfferId)
-            .filter((id): id is string => typeof id === "string"),
-        ),
-      ];
-      const offers = await Promise.all(
-        offerIds.map((id) => weddingOsApi.vendorOffer(organizationId, id)),
-      );
-      setItems(offers);
+      const offers = await weddingOsApi.vendorOffers(organizationId);
+      setItems(offers.items);
+      next(offers.nextCursor);
       const requested = search.get("offer");
       if (requested)
-        setSelected(
-          offers.find((offer) => offer.id === requested) ??
-            (await weddingOsApi.vendorOffer(organizationId, requested)),
-        );
+        setSelected(await weddingOsApi.vendorOffer(organizationId, requested));
     } catch (error) {
       toast({
         title: "Ofertele nu au putut fi încărcate",
@@ -82,6 +71,41 @@ export default function VendorOffersPage() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [context.organizationId, selected]);
+  const [notes, setNotes] = React.useState("");
+  async function openOffer(id: string) {
+    if (!organizationId) return;
+    try {
+      setNotes("");
+      setSelected(await weddingOsApi.vendorOffer(organizationId, id));
+    } catch (error) {
+      toast({
+        title: "Oferta nu a fost încărcată",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
+    }
+  }
+  async function revise() {
+    if (!organizationId || !selected) return;
+    try {
+      const updated = await weddingOsApi.vendorUpdateOfferDraft(
+        organizationId,
+        selected.id,
+        selected.version,
+        { pricingNotes: notes },
+      );
+      setSelected(updated);
+      setNotes("");
+      await load();
+      toast({ title: "Revizie salvată", variant: "success" });
+    } catch (error) {
+      toast({
+        title: "Modificările nu au fost salvate",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
+    }
+  }
   const submit = async () => {
     if (!context.organizationId || !selected) return;
     try {
@@ -152,11 +176,33 @@ export default function VendorOffersPage() {
   return (
     <VendorPage
       title="Oferte Vendor OS"
-      description="Drafturi versionate, submit explicit și negociere persistentă."
+      description="Trimite propunerile, urmărește negocierea și salvează reviziile înainte de retrimitere."
       organizationId={context.organizationId}
       organizations={context.organizations}
       onOrganizationChange={context.setOrganizationId}
     >
+      {cursor && organizationId && (
+        <Button
+          disabled={more}
+          onClick={async () => {
+            setMore(true);
+            try {
+              const result = await weddingOsApi.vendorOffers(
+                organizationId,
+                cursor,
+              );
+              setItems((old) => [...old, ...result.items]);
+              next(result.nextCursor);
+            } catch (error) {
+              toast({ title: apiErrorMessage(error), variant: "error" });
+            } finally {
+              setMore(false);
+            }
+          }}
+        >
+          Încarcă mai multe oferte
+        </Button>
+      )}
       {items.length === 0 ? (
         <EmptyState
           icon={FileText}
@@ -166,7 +212,11 @@ export default function VendorOffersPage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {items.map((offer) => (
-            <Card key={offer.id} interactive onClick={() => setSelected(offer)}>
+            <Card
+              key={offer.id}
+              interactive
+              onClick={() => void openOffer(offer.id)}
+            >
               <CardContent className="p-4">
                 <div className="flex justify-between">
                   <p className="font-semibold text-ink">
@@ -213,7 +263,7 @@ export default function VendorOffersPage() {
               <div className="flex gap-2">
                 {context.can("vendor.offer.submit") &&
                 (selected.status === "DRAFT" ||
-                  selected.status === "REVISION_REQUESTED") ? (
+                  selected.status === "REVISED") ? (
                   <Button onClick={() => void submit()}>
                     <Send className="size-4" />
                     Trimite oferta
@@ -235,6 +285,22 @@ export default function VendorOffersPage() {
                   </Button>
                 ) : null}
               </div>
+            ) : null}
+            {context.can("vendor.offer.write") &&
+            ["DRAFT", "REVISION_REQUESTED"].includes(
+              String(selected.status),
+            ) ? (
+              <>
+                <Field label="Clarificări de preț și livrare">
+                  <Textarea
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                  />
+                </Field>
+                <Button disabled={!notes.trim()} onClick={() => void revise()}>
+                  Salvează revizia
+                </Button>
+              </>
             ) : null}
             <pre className="overflow-auto rounded bg-subtle p-3 text-xs text-muted">
               {JSON.stringify(

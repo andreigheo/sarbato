@@ -1,5 +1,6 @@
 "use client";
 
+import { StudioImport } from "@/components/invitations/studio-import";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -1491,6 +1492,7 @@ export default function InvitationEditorPage() {
           >
             <PanelRight className="size-4" aria-hidden />
           </Button>
+          {canWrite && !demoMode && currentWorkspace && <StudioImport key={currentWorkspace.id} workspaceId={currentWorkspace.id} active={activeVariant} variants={variants} dirty={dirty} saving={saving} design={snapshot.design} apply={(palette,accent)=>commit({...snapshot,design:{...snapshot.design,palette,accent}})} />}
           <Button
             className="relative"
             variant="outline"

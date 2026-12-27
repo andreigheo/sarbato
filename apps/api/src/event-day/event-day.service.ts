@@ -409,6 +409,7 @@ export class EventDayService {
           { planId, expectedVersion },
         );
         if (replay) return replay;
+        await this.lockDay(tx, workspaceId);
         const plan = await this.requirePlan(tx, workspaceId, planId);
         assertVersion(plan.version, expectedVersion);
         const now = new Date();
@@ -445,6 +446,16 @@ export class EventDayService {
         } else {
           if (!["LIVE", "PAUSED"].includes(plan.status))
             conflict("Doar un plan live sau în pauză poate fi finalizat.");
+          const pending = await this.closureChecks(
+            tx,
+            workspaceId,
+            plan.id,
+            plan.weddingEventId,
+          );
+          if (Object.values(pending).some((value) => value > 0))
+            conflict(
+              "Rezolvă restanțele și închide sesiunile de acces înainte de finalizare.",
+            );
           status = "COMPLETED";
           eventName = "wedding_day.plan_completed.v1";
         }
@@ -895,6 +906,7 @@ export class EventDayService {
     input: Input,
   ) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      await this.lockDay(tx, workspaceId);
       const replay = await this.replay(
         tx,
         userId,
@@ -904,7 +916,7 @@ export class EventDayService {
         input,
       );
       if (replay) return replay;
-      const plan = await this.requirePlan(tx, workspaceId, planId);
+      const plan = await this.requireActivePlan(tx, workspaceId, planId);
       const row = await tx.weddingDayChecklist.create({
         data: {
           workspaceId,
@@ -939,6 +951,7 @@ export class EventDayService {
     input: Input,
   ) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      await this.lockDay(tx, workspaceId);
       const replay = await this.replay(
         tx,
         userId,
@@ -952,6 +965,7 @@ export class EventDayService {
         where: { id: checklistId, workspaceId },
       });
       if (!list) notFound("Checklist-ul nu există.");
+      await this.requireActivePlan(tx, workspaceId, list.planId);
       const row = await tx.weddingDayChecklistItem.create({
         data: {
           workspaceId,
@@ -988,10 +1002,16 @@ export class EventDayService {
     transition?: string,
   ) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      await this.lockDay(tx, workspaceId);
       const item = await tx.weddingDayChecklistItem.findFirst({
         where: { id: itemId, workspaceId },
       });
       if (!item) notFound("Elementul checklist nu există.");
+      const list = await tx.weddingDayChecklist.findFirst({
+        where: { id: item.checklistId, workspaceId },
+      });
+      if (!list) notFound("Checklist-ul nu există.");
+      await this.requireActivePlan(tx, workspaceId, list.planId);
       assertVersion(item.version, expectedVersion);
       let status = item.status;
       if (transition)
@@ -1696,10 +1716,23 @@ export class EventDayService {
         input,
       );
       if (replay) return replay;
+      await this.lockDay(tx, workspaceId);
       const event = await tx.weddingEvent.findFirst({
         where: { id: text(input.weddingEventId), workspaceId, deletedAt: null },
       });
       if (!event) notFound("Evenimentul nu există.");
+      if (input.planId) {
+        const plan = await this.requirePlan(
+          tx,
+          workspaceId,
+          text(input.planId),
+        );
+        if (
+          plan.weddingEventId !== event.id ||
+          ["COMPLETED", "ARCHIVED"].includes(plan.status)
+        )
+          conflict("Planul nu este activ pentru acest eveniment.");
+      }
       if (date(input.closesAt) <= date(input.opensAt))
         validation("Închiderea trebuie să fie după deschidere.");
       const row = await tx.guestCheckInSession.create({
@@ -1786,9 +1819,31 @@ export class EventDayService {
     return this.database.withContext(
       { userId, workspaceId, correlationId },
       async (tx) => {
+        await this.lockDay(tx, workspaceId);
         const row = await this.requireSession(tx, workspaceId, sessionId);
         assertVersion(row.version, expectedVersion);
         const status = sessionTransition(row.status, transition);
+        if (status === "OPEN") {
+          if (row.planId) {
+            const plan = await this.requirePlan(tx, workspaceId, row.planId);
+            if (
+              plan.weddingEventId !== row.weddingEventId ||
+              ["COMPLETED", "ARCHIVED"].includes(plan.status)
+            )
+              conflict("Planul este închis sau aparține altui eveniment.");
+          }
+          if (
+            await tx.guestCheckInSession.findFirst({
+              where: {
+                workspaceId,
+                weddingEventId: row.weddingEventId,
+                id: { not: row.id },
+                status: { in: ["OPEN", "PAUSED"] },
+              },
+            })
+          )
+            conflict("Închide mai întâi sesiunea existentă.");
+        }
         const updated = await tx.guestCheckInSession.update({
           where: { id: sessionId },
           data: { status, version: { increment: 1 } },
@@ -2132,6 +2187,7 @@ export class EventDayService {
           input,
         );
         if (replay) return replay;
+        await tx.$queryRaw`SELECT id FROM guest_check_in_sessions WHERE id=${sessionId}::uuid AND workspace_id=${workspaceId}::uuid FOR UPDATE`;
         const session = await this.requireSession(tx, workspaceId, sessionId);
         if (session.status !== "OPEN")
           conflict("Sesiunea de check-in nu este deschisă.");
@@ -2150,6 +2206,8 @@ export class EventDayService {
             },
           });
         const override = booleanValue(input.override);
+        if (!credential && override && !session.allowManualLookup)
+          conflict("Sesiunea nu permite acces manual.");
         if (!credential && !override)
           validation("Credential invalid sau expirat.");
         if (override && !nullableText(input.overrideReason))
@@ -2174,6 +2232,8 @@ export class EventDayService {
         )
           forbidden("Credentialul nu acoperă invitatul selectat.");
         const responses = await tx.guestEventResponse.findMany({
+          orderBy: [{ respondedAt: "desc" }, { id: "desc" }],
+          distinct: ["guestId"],
           where: {
             workspaceId,
             weddingEventId: session.weddingEventId,
@@ -2418,16 +2478,21 @@ export class EventDayService {
         _max: { versionNumber: true },
       });
       const responses = await tx.guestEventResponse.findMany({
+        orderBy: [{ respondedAt: "desc" }, { id: "desc" }],
+        distinct: ["guestId"],
         where: {
           workspaceId,
           weddingEventId: session.weddingEventId,
-          attendance: { in: ["CONFIRMED", "UNSURE"] },
         },
         select: { guestId: true, attendance: true },
       });
       const guests = await tx.guest.findMany({
         where: {
-          id: { in: responses.map((row) => row.guestId) },
+          id: {
+            in: responses
+              .filter((row) => ["CONFIRMED", "UNSURE"].includes(row.attendance))
+              .map((row) => row.guestId),
+          },
           workspaceId,
           deletedAt: null,
         },
@@ -3118,6 +3183,7 @@ export class EventDayService {
           { momentId, expectedVersion, transition, reason },
         );
         if (replay) return replay;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`gallery:${workspaceId}`},0))`;
         const moment = await tx.guestMoment.findFirst({
           where: { id: momentId, workspaceId },
         });
@@ -3132,6 +3198,16 @@ export class EventDayService {
           !["AUTOMATED_SAFE", "APPROVED"].includes(media.moderationStatus)
         )
           conflict("Numai media scanată și sigură poate fi aprobată.");
+        if (
+          moment.status === "DELETED" ||
+          (transition === "RESTORE" &&
+            (moment.status !== "HIDDEN" || !media.derivativeObjectId)) ||
+          (transition === "HIDE" &&
+            !["APPROVED", "PUBLISHED"].includes(moment.status))
+        )
+          conflict(
+            "Această acțiune nu este disponibilă pentru starea fotografiei.",
+          );
         const status =
           transition === "APPROVE"
             ? "APPROVED"
@@ -3149,7 +3225,9 @@ export class EventDayService {
               ? "REJECTED"
               : transition === "HIDE"
                 ? "HIDDEN"
-                : media.moderationStatus;
+                : transition === "RESTORE"
+                  ? "APPROVED"
+                  : media.moderationStatus;
         const updated = await tx.guestMoment.update({
           where: { id: momentId },
           data: {
@@ -3299,13 +3377,14 @@ export class EventDayService {
     input: Input,
   ) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`gallery:${workspaceId}`},0))`;
       const row = await tx.galleryCollection.findFirst({
         where: { id, workspaceId },
       });
       if (!row) notFound("Galeria nu există.");
       assertVersion(row.version, expectedVersion);
-      if (row.status === "ARCHIVED")
-        conflict("Galeria arhivată nu poate fi editată.");
+      if (row.status !== "DRAFT")
+        conflict("Retrage galeria înainte de editare.");
       return resource(
         await tx.galleryCollection.update({
           where: { id },
@@ -3334,15 +3413,21 @@ export class EventDayService {
     momentIds: string[],
   ) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`gallery:${workspaceId}`},0))`;
       const row = await tx.galleryCollection.findFirst({
         where: { id, workspaceId },
       });
       if (!row) notFound("Galeria nu există.");
       assertVersion(row.version, expectedVersion);
+      if (row.status !== "DRAFT")
+        conflict("Retrage galeria înainte de editare.");
+      if (momentIds.length !== new Set(momentIds).size)
+        validation("O fotografie poate apărea o singură dată.");
       const moments = await tx.guestMoment.findMany({
         where: {
           id: { in: momentIds },
           workspaceId,
+          weddingEventId: row.weddingEventId,
           status: { in: ["APPROVED", "PUBLISHED"] },
         },
       });
@@ -3389,18 +3474,57 @@ export class EventDayService {
           { id, expectedVersion },
         );
         if (replay) return replay;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`gallery:${workspaceId}`},0))`;
         const row = await tx.galleryCollection.findFirst({
           where: { id, workspaceId },
         });
         if (!row) notFound("Galeria nu există.");
         assertVersion(row.version, expectedVersion);
-        const items = await tx.galleryCollectionItem.count({
-          where: { collectionId: id },
-        });
-        if (publish && !items)
-          validation(
-            "Adaugă cel puțin un moment aprobat înainte de publicare.",
-          );
+        if (row.status !== (publish ? "DRAFT" : "PUBLISHED"))
+          conflict("Starea galeriei s-a schimbat.");
+        const ids = (
+          await tx.galleryCollectionItem.findMany({
+            where: { collectionId: id, workspaceId },
+          })
+        ).map((item) => item.guestMomentId);
+        if (publish) {
+          if (!ids.length)
+            validation(
+              "Adaugă cel puțin un moment aprobat înainte de publicare.",
+            );
+          const safe = await tx.guestMoment.count({
+            where: {
+              workspaceId,
+              id: { in: ids },
+              weddingEventId: row.weddingEventId,
+              status: { in: ["APPROVED", "PUBLISHED"] },
+            },
+          });
+          const media = await tx.guestMomentMedia.count({
+            where: {
+              workspaceId,
+              guestMomentId: { in: ids },
+              moderationStatus: "APPROVED",
+              derivativeObjectId: { not: null },
+            },
+          });
+          if (safe !== ids.length || media !== ids.length)
+            conflict(
+              "Selecția conține fotografii indisponibile. Salvează din nou selecția aprobată.",
+            );
+          if (
+            row.visibility === "HOUSEHOLDS" &&
+            (!row.householdIds.length ||
+              (await tx.household.count({
+                where: {
+                  workspaceId,
+                  id: { in: row.householdIds },
+                  deletedAt: null,
+                },
+              })) !== row.householdIds.length)
+          )
+            validation("Selectează familii active din acest eveniment.");
+        }
         const updated = await tx.galleryCollection.update({
           where: { id },
           data: {
@@ -3411,22 +3535,39 @@ export class EventDayService {
         });
         if (publish)
           await tx.guestMoment.updateMany({
-            where: {
-              id: {
-                in: (
-                  await tx.galleryCollectionItem.findMany({
-                    where: { collectionId: id },
-                    select: { guestMomentId: true },
-                  })
-                ).map((item) => item.guestMomentId),
-              },
-            },
+            where: { workspaceId, id: { in: ids }, status: "APPROVED" },
             data: {
               status: "PUBLISHED",
               publishedAt: new Date(),
               version: { increment: 1 },
             },
           });
+        else {
+          const other = await tx.galleryCollection.findMany({
+            where: { workspaceId, status: "PUBLISHED" },
+            select: { id: true },
+          });
+          const shared = await tx.galleryCollectionItem.findMany({
+            where: {
+              workspaceId,
+              collectionId: { in: other.map((c) => c.id) },
+              guestMomentId: { in: ids },
+            },
+            select: { guestMomentId: true },
+          });
+          await tx.guestMoment.updateMany({
+            where: {
+              workspaceId,
+              status: "PUBLISHED",
+              id: { in: ids, notIn: shared.map((i) => i.guestMomentId) },
+            },
+            data: {
+              status: "APPROVED",
+              publishedAt: null,
+              version: { increment: 1 },
+            },
+          });
+        }
         await this.asyncEvents.record(tx, {
           eventName: publish
             ? "gallery.published.v1"
@@ -3540,6 +3681,51 @@ export class EventDayService {
     );
   }
 
+  private async closureChecks(
+    tx: Transaction,
+    workspaceId: string,
+    planId: string,
+    weddingEventId: string,
+  ) {
+    const lists = await tx.weddingDayChecklist.findMany({
+      where: { workspaceId, planId },
+      select: { id: true },
+    });
+    const [listsOpen, incidentsOpen, sessionsOpen, tasksOpen] =
+      await Promise.all([
+        tx.weddingDayChecklistItem.count({
+          where: {
+            workspaceId,
+            checklistId: { in: lists.map((l) => l.id) },
+            status: { in: ["OPEN", "IN_PROGRESS", "BLOCKED"] },
+          },
+        }),
+        tx.weddingDayIncident.count({
+          where: {
+            workspaceId,
+            planId,
+            status: { notIn: ["CLOSED", "RESOLVED", "CANCELLED"] },
+          },
+        }),
+        tx.guestCheckInSession.count({
+          where: {
+            workspaceId,
+            weddingEventId,
+            status: { in: ["OPEN", "PAUSED"] },
+          },
+        }),
+        tx.task.count({
+          where: {
+            workspaceId,
+            category: "post_wedding",
+            deletedAt: null,
+            status: { notIn: ["COMPLETED", "ARCHIVED"] },
+          },
+        }),
+      ]);
+    return { listsOpen, incidentsOpen, sessionsOpen, tasksOpen };
+  }
+
   async commandCenter(userId: string, workspaceId: string) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
       const availableEvents = (
@@ -3560,7 +3746,7 @@ export class EventDayService {
           workspaceId,
           status: { in: ["LIVE", "PAUSED", "PUBLISHED", "READY", "DRAFT"] },
         },
-        orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+        orderBy: [{ status: "desc" }, { updatedAt: "desc" }],
       });
       if (!plan)
         return {
@@ -3590,10 +3776,28 @@ export class EventDayService {
         where: { workspaceId, planId: plan.id },
         orderBy: [{ position: "asc" }, { plannedStartAt: "asc" }],
       });
-      const session = await tx.guestCheckInSession.findFirst({
-        where: { workspaceId, weddingEventId: plan.weddingEventId },
+      const sessions = await tx.guestCheckInSession.findMany({
+        where: {
+          workspaceId,
+          weddingEventId: plan.weddingEventId,
+          status: { not: "ARCHIVED" },
+        },
         orderBy: { createdAt: "desc" },
       });
+      const session = ["OPEN", "PAUSED", "READY", "DRAFT", "CLOSED"]
+        .map((status) => sessions.find((s) => s.status === status))
+        .find(Boolean);
+      const closure = await this.closureChecks(
+        tx,
+        workspaceId,
+        plan.id,
+        plan.weddingEventId,
+      );
+      const planLists = await tx.weddingDayChecklist.findMany({
+        where: { workspaceId, planId: plan.id },
+        select: { id: true },
+      });
+
       const attendance = session
         ? await this.attendanceInTx(tx, workspaceId, session)
         : emptyAttendance();
@@ -3612,10 +3816,18 @@ export class EventDayService {
         rejected,
       ] = await Promise.all([
         tx.weddingDayChecklistItem.count({
-          where: { workspaceId, status: { in: ["OPEN", "IN_PROGRESS"] } },
+          where: {
+            workspaceId,
+            checklistId: { in: planLists.map((l) => l.id) },
+            status: { in: ["OPEN", "IN_PROGRESS"] },
+          },
         }),
         tx.weddingDayChecklistItem.count({
-          where: { workspaceId, status: "BLOCKED" },
+          where: {
+            workspaceId,
+            checklistId: { in: planLists.map((l) => l.id) },
+            status: "BLOCKED",
+          },
         }),
         tx.weddingDayIncident.count({
           where: {
@@ -3702,8 +3914,15 @@ export class EventDayService {
         },
         attendance,
         availableEvents,
+        closure,
         checkInSession: session
-          ? { id: session.id, status: session.status, version: session.version }
+          ? {
+              id: session.id,
+              status: session.status,
+              name: session.name,
+              allowManualLookup: session.allowManualLookup,
+              version: session.version,
+            }
           : null,
         operations: {
           openChecklistItems,
@@ -4064,6 +4283,19 @@ export class EventDayService {
       updatedAt: row.updatedAt.toISOString(),
     };
   }
+  private async lockDay(tx: Transaction, workspaceId: string) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`event-day:${workspaceId}`},0))`;
+  }
+  private async requireActivePlan(
+    tx: Transaction,
+    workspaceId: string,
+    id: string,
+  ) {
+    const plan = await this.requirePlan(tx, workspaceId, id);
+    if (["COMPLETED", "ARCHIVED"].includes(plan.status))
+      conflict("Planul a fost închis.");
+    return plan;
+  }
   private async requirePlan(tx: Transaction, workspaceId: string, id: string) {
     const row = await tx.weddingDayPlan.findFirst({
       where: { id, workspaceId },
@@ -4153,12 +4385,18 @@ export class EventDayService {
     audiences: Array<{ audienceType: string; selector: Prisma.JsonValue }>,
   ) {
     const responses = await tx.guestEventResponse.findMany({
-      where: { weddingEventId: eventId, attendance: "CONFIRMED" },
-      select: { guestId: true },
+      orderBy: [{ respondedAt: "desc" }, { id: "desc" }],
+      distinct: ["guestId"],
+      where: { weddingEventId: eventId },
+      select: { guestId: true, attendance: true },
     });
     const guests = await tx.guest.findMany({
       where: {
-        id: { in: responses.map((row) => row.guestId) },
+        id: {
+          in: responses
+            .filter((row) => row.attendance === "CONFIRMED")
+            .map((row) => row.guestId),
+        },
         deletedAt: null,
       },
       select: { id: true, householdId: true },
@@ -4231,6 +4469,8 @@ export class EventDayService {
       orderBy: [{ isChild: "asc" }, { firstName: "asc" }],
     });
     const responses = await tx.guestEventResponse.findMany({
+      orderBy: [{ respondedAt: "desc" }, { id: "desc" }],
+      distinct: ["guestId"],
       where: {
         workspaceId,
         weddingEventId: session.weddingEventId,
@@ -4297,17 +4537,22 @@ export class EventDayService {
     session: { id: string; weddingEventId: string },
   ) {
     const responses = await tx.guestEventResponse.findMany({
+      orderBy: [{ respondedAt: "desc" }, { id: "desc" }],
+      distinct: ["guestId"],
       where: {
         workspaceId,
         weddingEventId: session.weddingEventId,
-        attendance: { in: ["CONFIRMED", "UNSURE"] },
       },
-      select: { guestId: true },
+      select: { guestId: true, attendance: true },
     });
     const guests = await tx.guest.findMany({
       where: {
         workspaceId,
-        id: { in: responses.map((row) => row.guestId) },
+        id: {
+          in: responses
+            .filter((row) => ["CONFIRMED", "UNSURE"].includes(row.attendance))
+            .map((row) => row.guestId),
+        },
         deletedAt: null,
       },
       select: { id: true, householdId: true, isChild: true, isPlusOne: true },
@@ -4325,7 +4570,11 @@ export class EventDayService {
       checkedOutGuests: checkedOut.length,
       notArrivedGuests: Math.max(
         0,
-        guests.length - checked.length - checkedOut.length,
+        guests.filter(
+          (g) =>
+            !checkedIds.has(g.id) &&
+            !checkedOut.some((r) => r.guestId === g.id),
+        ).length,
       ),
       deniedGuests: denied.length,
       householdsArrived: new Set(checked.map((row) => row.householdId)).size,
@@ -4632,7 +4881,14 @@ export class EventDayService {
       },
     });
     return {
-      ...resource(row),
+      ...(guest
+        ? {
+            id: row.id,
+            name: row.name,
+            description: row.description,
+            publishedAt: row.publishedAt?.toISOString(),
+          }
+        : resource(row)),
       items: items.flatMap((item) => {
         const moment = moments.find(
           (candidate) => candidate.id === item.guestMomentId,

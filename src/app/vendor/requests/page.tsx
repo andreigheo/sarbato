@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { Inbox, Send, XCircle } from "lucide-react";
 import { formatRON } from "@/lib/utils";
@@ -27,7 +28,9 @@ import {
 export default function VendorRequestsPage() {
   const context = useVendorOrganization();
   const { organizationId, organization, loading, can } = context;
+  const router = useRouter();
   const { toast } = useToast();
+  const focus = useSearchParams().get("rfq");
   const [items, setItems] = React.useState<OperationResource[]>([]);
   const [selected, setSelected] = React.useState<OperationResource | null>(
     null,
@@ -38,7 +41,8 @@ export default function VendorRequestsPage() {
     amount: "",
     tax: "0",
     deposit: "",
-    availability: "Data solicitată este disponibilă.",
+    depositDue: "",
+    availability: "",
     timeline: "Livrare conform brief-ului.",
     cancellation: "Condițiile de anulare vor fi stabilite în contract.",
   });
@@ -72,9 +76,21 @@ export default function VendorRequestsPage() {
         context.organizationId,
         item.id,
       );
+      setForm((prev) => ({
+        ...prev,
+        amount: "",
+        deposit: "",
+        depositDue: "",
+        description: "",
+        availability:
+          (value.rfq as OperationResource).availabilityStatus === "AVAILABLE"
+            ? "Data solicitată este disponibilă."
+            : "",
+      }));
       setSelected({
         ...(value.rfq as OperationResource),
         recipient: value.recipient,
+        expired: deadlinePassed(value.rfq as OperationResource),
       });
       await load();
     } catch (error) {
@@ -127,12 +143,25 @@ export default function VendorRequestsPage() {
           ],
           answers: [],
           discountMinor: 0,
-          taxRateBasisPoints: Number(form.tax),
+          taxRateBasisPoints: Math.round(Number(form.tax) * 100),
           depositMinor: form.deposit
             ? Math.round(Number(form.deposit) * 100)
             : null,
           pricingNotes: null,
-          terms: {},
+          terms:
+            Number(form.deposit) > 0
+              ? {
+                  paymentSchedule: [
+                    {
+                      name: "Avans",
+                      amountMinor: Math.round(Number(form.deposit) * 100),
+                      dueAt: new Date(
+                        form.depositDue + "T12:00:00Z",
+                      ).toISOString(),
+                    },
+                  ],
+                }
+              : {},
           availabilityConfirmation: form.availability,
           deliveryTimeline: form.timeline,
           cancellationTerms: form.cancellation,
@@ -142,10 +171,10 @@ export default function VendorRequestsPage() {
       toast({
         title: "Ofertă salvată ca draft",
         description:
-          "Versiunea este imuabilă după submit; reviziile creează versiuni noi.",
+          "Verifică oferta înainte de trimitere. Poți clarifica ulterior condițiile printr-o revizie.",
         variant: "success",
       });
-      window.location.assign(
+      router.push(
         `/vendor/offers?organization=${context.organizationId}&offer=${offer.id}`,
       );
     } catch (error) {
@@ -172,31 +201,39 @@ export default function VendorRequestsPage() {
         />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {items.map((item) => (
-            <Card key={item.id} interactive onClick={() => void open(item)}>
-              <CardContent className="p-4">
-                <div className="flex justify-between">
-                  <p className="font-semibold text-ink">{String(item.title)}</p>
-                  <Badge variant="brand">
-                    {String(item.status).toLowerCase()}
-                  </Badge>
-                </div>
-                <p className="mt-2 line-clamp-2 text-sm text-muted">
-                  {String(item.description)}
-                </p>
-                <p className="mt-3 text-xs text-faint">
-                  Termen:{" "}
-                  {new Date(String(item.responseDeadline)).toLocaleString(
-                    "ro-RO",
-                  )}{" "}
-                  · buget maxim{" "}
-                  {item.budgetRangeMaxMinor
-                    ? formatRON(Number(item.budgetRangeMaxMinor) / 100)
-                    : "nespecificat"}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
+          {[...items]
+            .sort((a, b) => Number(b.id === focus) - Number(a.id === focus))
+            .map((item) => (
+              <Card key={item.id} interactive onClick={() => void open(item)}>
+                <CardContent className="p-4">
+                  {item.id === focus && (
+                    <Badge variant="brand">Cererea selectată</Badge>
+                  )}
+                  <div className="flex justify-between">
+                    <p className="font-semibold text-ink">
+                      {String(item.title)}
+                    </p>
+                    <Badge variant="brand">
+                      {String(item.status).toLowerCase()}
+                    </Badge>
+                  </div>
+                  <Deadline item={item} />
+                  <p className="mt-2 line-clamp-2 text-sm text-muted">
+                    {String(item.description)}
+                  </p>
+                  <p className="mt-3 text-xs text-faint">
+                    Termen:{" "}
+                    {new Date(String(item.responseDeadline)).toLocaleString(
+                      "ro-RO",
+                    )}{" "}
+                    · buget maxim{" "}
+                    {item.budgetRangeMaxMinor
+                      ? formatRON(Number(item.budgetRangeMaxMinor) / 100)
+                      : "nespecificat"}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
         </div>
       )}
       <Drawer
@@ -215,20 +252,25 @@ export default function VendorRequestsPage() {
             <p className="whitespace-pre-wrap text-sm text-muted">
               {String(selected.description)}
             </p>
-            <pre className="overflow-auto rounded bg-subtle p-3 text-xs text-muted">
-              {JSON.stringify(
-                {
-                  requirements: selected.requirements ?? [],
-                  questions: selected.questions ?? [],
-                },
-                null,
-                2,
-              )}
-            </pre>
+            <Deadline item={selected} />
+            {selected.expired ? (
+              <p className="text-danger">Termenul de răspuns a expirat.</p>
+            ) : null}
+            {[
+              ...(Array.isArray(selected.requirements)
+                ? selected.requirements
+                : []),
+              ...(Array.isArray(selected.questions) ? selected.questions : []),
+            ].map((row) => (
+              <p key={row.id}>
+                {String(row.label ?? row.question)}{" "}
+                {String(row.description ?? "")}
+              </p>
+            ))}
             {selected.existingOfferId ? (
               <Button
                 onClick={() =>
-                  window.location.assign(
+                  router.push(
                     `/vendor/offers?organization=${context.organizationId}&offer=${String(selected.existingOfferId)}`,
                   )
                 }
@@ -253,7 +295,11 @@ export default function VendorRequestsPage() {
                         }
                       />
                     </Field>
-                    <Field label="Sumă fără taxe (RON)">
+                    <Field
+                      label={
+                        "Sumă fără taxe (" + String(selected.currency) + ")"
+                      }
+                    >
                       <Input
                         inputMode="decimal"
                         value={form.amount}
@@ -270,7 +316,7 @@ export default function VendorRequestsPage() {
                         }
                       />
                     </Field>
-                    <Field label="Taxă (basis points)">
+                    <Field label="Taxă (%)">
                       <Input
                         inputMode="numeric"
                         value={form.tax}
@@ -279,7 +325,7 @@ export default function VendorRequestsPage() {
                         }
                       />
                     </Field>
-                    <Field label="Avans (RON)">
+                    <Field label={"Avans (" + String(selected.currency) + ")"}>
                       <Input
                         inputMode="decimal"
                         value={form.deposit}
@@ -288,6 +334,17 @@ export default function VendorRequestsPage() {
                         }
                       />
                     </Field>
+                    {Number(form.deposit) > 0 ? (
+                      <Field label="Scadența avansului">
+                        <Input
+                          type="date"
+                          value={form.depositDue}
+                          onChange={(event) =>
+                            setForm({ ...form, depositDue: event.target.value })
+                          }
+                        />
+                      </Field>
+                    ) : null}
                     <Field
                       label="Confirmare disponibilitate"
                       className="sm:col-span-2"
@@ -310,7 +367,13 @@ export default function VendorRequestsPage() {
                     <div className="sm:col-span-2 flex gap-2">
                       {context.can("vendor.offer.write") ? (
                         <Button
-                          disabled={!form.amount || !form.description}
+                          disabled={
+                            !form.amount ||
+                            (Number(form.deposit) > 0 && !form.depositDue) ||
+                            !form.description ||
+                            !form.availability.trim() ||
+                            Boolean(selected.expired)
+                          }
                           onClick={() => void createOffer()}
                         >
                           <Send className="size-4" />
@@ -336,4 +399,36 @@ export default function VendorRequestsPage() {
       </Drawer>
     </VendorPage>
   );
+}
+
+function Deadline({ item }: { item: OperationResource }) {
+  const deadline = new Date(String(item.responseDeadline));
+  return (
+    <div className="mt-2 text-sm">
+      <p>
+        Termen de răspuns ·{" "}
+        {deadline.toLocaleString("ro-RO", { timeZoneName: "short" })}
+      </p>
+      <p
+        className={
+          item.availabilityStatus === "UNAVAILABLE"
+            ? "text-danger"
+            : "text-muted"
+        }
+      >
+        {String(item.eventDate ?? "Dată nespecificată").split("T")[0]} ·{" "}
+        {(
+          {
+            AVAILABLE: "Disponibil",
+            UNAVAILABLE: "Conflict de disponibilitate",
+            TENTATIVE: "Rezervare provizorie",
+          } as Record<string, string>
+        )[String(item.availabilityStatus)] ?? "Verifică disponibilitatea"}
+      </p>
+    </div>
+  );
+}
+
+function deadlinePassed(request: OperationResource) {
+  return Date.parse(String(request.responseDeadline)) <= Date.now();
 }

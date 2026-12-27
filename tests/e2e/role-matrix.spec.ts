@@ -413,3 +413,38 @@ async function apiData<T>(response: {
 function mutationHeaders(extra: Record<string, string> = {}) {
   return { Origin: origin, ...extra };
 }
+
+test("S6 · explicații și previzualizarea accesului pe telefon și desktop", async ({
+  browser,
+}) => {
+  const page = await signedInPage(browser, "owner@weddingos.local");
+  try {
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 830 });
+      await page.goto("/team");
+      await expect(
+        page.getByText(/Rolul stabilește ce poate face/),
+      ).toBeVisible();
+      const role = page
+        .locator("[data-result-id] select:visible:enabled")
+        .first();
+      await expect(role).toBeVisible();
+      const current = await role.inputValue();
+      await role.selectOption(current === "viewer" ? "family" : "viewer");
+      await expect(page.getByText(/Pierde ·/)).toBeVisible();
+      await expect(page.getByText(/Primește ·/)).toBeVisible();
+      await page.getByRole("button", { name: "Renunță", exact: true }).click();
+      await expect(role).toHaveValue(current);
+    }
+    await page.goto("/settings?tab=billing");
+    await expect(page.getByText(/Livrarea reală prin SMS/)).toBeVisible();
+    await page.goto("/settings?tab=appearance");
+    await expect(page.locator("#appearance-language")).toBeDisabled();
+    await page.goto("/settings?tab=notifications");
+    await expect(page.locator("#quiet-hours")).toBeDisabled();
+    await page.goto("/settings?tab=security");
+    await expect(page.getByText(/Jurnal de acces indisponibil/)).toBeVisible();
+  } finally {
+    await page.context().close();
+  }
+});

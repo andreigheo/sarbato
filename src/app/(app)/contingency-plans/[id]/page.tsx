@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Pencil, Play, ShieldCheck, Zap } from "lucide-react";
 import {
@@ -10,6 +11,7 @@ import {
   Field,
   Input,
   Modal,
+  ConfirmDialog,
   PageHeader,
   Textarea,
   useToast,
@@ -23,7 +25,9 @@ import { useWorkspace } from "@/lib/api/workspace-context";
 
 export default function ContingencyPlanPage() {
   const params = useParams<{ id: string }>();
-  const { currentWorkspace, demoMode } = useWorkspace();
+  const { currentWorkspace, demoMode, bootstrap } = useWorkspace();
+  const [confirm, setConfirm] = React.useState(false);
+  const caps = bootstrap?.membership.capabilities;
   const { toast } = useToast();
   const [plan, setPlan] = React.useState<ContingencyPlanResource | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -211,7 +215,11 @@ export default function ContingencyPlanPage() {
             <Button
               size="sm"
               variant="outline"
-              disabled={busy || plan.status !== "draft"}
+              disabled={
+                busy ||
+                !caps?.includes("contingency.write") ||
+                plan.status !== "draft"
+              }
               onClick={beginEdit}
             >
               <Pencil className="size-4" /> Editează
@@ -219,7 +227,7 @@ export default function ContingencyPlanPage() {
             <Button
               size="sm"
               variant="outline"
-              disabled={busy}
+              disabled={busy || !caps?.includes("contingency.write")}
               onClick={() => void simulate()}
             >
               <Play className="size-4" /> Simulează
@@ -227,20 +235,78 @@ export default function ContingencyPlanPage() {
             <Button
               size="sm"
               variant="outline"
-              disabled={busy || plan.status !== "draft"}
+              disabled={
+                busy ||
+                !caps?.includes("contingency.approve") ||
+                plan.status !== "draft"
+              }
               onClick={() => void approve()}
             >
               <ShieldCheck className="size-4" /> Aprobă
             </Button>
             <Button
               size="sm"
-              disabled={busy || plan.status !== "ready"}
-              onClick={() => void activate()}
+              disabled={
+                busy ||
+                !caps?.includes("contingency.activate") ||
+                plan.status !== "ready"
+              }
+              onClick={() => setConfirm(true)}
             >
               <Zap className="size-4" /> Activează
             </Button>
           </>
         }
+      />
+      <section className="space-y-2 rounded-xl border border-line bg-surface p-5 text-sm">
+        <Badge
+          variant={
+            plan.status === "active"
+              ? "danger"
+              : plan.status === "ready"
+                ? "success"
+                : "neutral"
+          }
+        >
+          {plan.status === "active"
+            ? "Activat"
+            : plan.status === "ready"
+              ? "Aprobat · în așteptare"
+              : plan.status === "draft"
+                ? "Ciornă"
+                : plan.status}
+        </Badge>
+        {plan.riskId && (
+          <Link
+            className="ml-3 text-brand underline"
+            href={"/risks/" + plan.riskId}
+          >
+            Vezi riscul acoperit
+          </Link>
+        )}
+        <p>
+          Simularea verifică acțiunile fără să creeze sarcini. Aprobarea permite
+          activarea separată.
+        </p>
+        <p className="font-semibold">
+          Activarea creează {plan.actions?.length ?? 0} sarcini. Notificarea
+          este adresată doar persoanei care activează planul.
+        </p>
+      </section>
+      <ConfirmDialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        onConfirm={() => {
+          setConfirm(false);
+          void activate();
+        }}
+        title="Activezi Planul B?"
+        description={
+          "Se creează sarcinile din plan. Vei primi notificarea de activare. " +
+          plan.actions?.map((a) => String(a.title)).join(" · ")
+        }
+        confirmLabel="Confirmă activarea"
+        loading={busy}
       />
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-xl border border-line bg-surface p-5">
@@ -285,7 +351,17 @@ export default function ContingencyPlanPage() {
               key={simulation.id}
               className="flex items-center justify-between rounded-lg bg-subtle p-3 text-sm"
             >
-              <span>{String(simulation.status)}</span>
+              <span>
+                {simulation.status === "COMPLETED"
+                  ? "Simulare finalizată"
+                  : String(simulation.status)}{" "}
+                ·{" "}
+                {String(
+                  (simulation.result as { actionCount?: number })
+                    ?.actionCount ?? 0,
+                )}{" "}
+                acțiuni · fără efecte reale
+              </span>
               <span className="text-faint">
                 {simulation.createdAt
                   ? new Date(String(simulation.createdAt)).toLocaleString(
@@ -312,7 +388,10 @@ export default function ContingencyPlanPage() {
             <Button variant="ghost" onClick={() => setEditing(false)}>
               Renunță
             </Button>
-            <Button disabled={busy || !title.trim()} onClick={() => void saveEdit()}>
+            <Button
+              disabled={busy || !title.trim()}
+              onClick={() => void saveEdit()}
+            >
               Salvează versiunea
             </Button>
           </>
@@ -320,10 +399,16 @@ export default function ContingencyPlanPage() {
       >
         <div className="space-y-4">
           <Field label="Titlu">
-            <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
           </Field>
           <Field label="Rezumat">
-            <Textarea value={summary} onChange={(event) => setSummary(event.target.value)} />
+            <Textarea
+              value={summary}
+              onChange={(event) => setSummary(event.target.value)}
+            />
           </Field>
         </div>
       </Modal>

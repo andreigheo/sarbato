@@ -1,18 +1,23 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import cookieParser from "cookie-parser";
-import { createHash, randomUUID } from "node:crypto";
+import { createHmac, createHash, randomUUID } from "node:crypto";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "pg";
 import request from "supertest";
 import { PrismaClient } from "@weddingos/database";
-import { assertDestructiveDatabasePurpose } from "./database-identity";
+import { cleanIntegrationDatabase } from "./database-identity";
 import { encryptCommand } from "@weddingos/jobs";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppModule } from "../src/app.module";
 import { ProblemFilter } from "../src/common/problem.filter";
 
+import { parseApiEnvironment } from "@weddingos/config";
+import { PaddleService } from "../src/workspace-billing/paddle.service";
+import { MessageCreditService } from "../src/workspace-billing/message-credit.service";
+
+const billingSecret = "local-billing-integration-test";
 const origin = process.env.WEB_URL!;
 const ownerDatabase = new PrismaClient({
   datasourceUrl: process.env.DATABASE_OWNER_URL!,
@@ -36,11 +41,28 @@ describe.sequential("Slice 1 API integration and isolation", () => {
   let slice2Outsider: TestAccount | undefined;
 
   beforeAll(async () => {
-    await cleanDatabase();
+    await cleanIntegrationDatabase(ownerDatabase);
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
-    application = module.createNestApplication();
+    })
+      .overrideProvider(PaddleService)
+      .useValue(
+        new PaddleService(
+          parseApiEnvironment({
+            ...process.env,
+            WORKSPACE_BILLING_PROVIDER: "paddle",
+            PADDLE_ENVIRONMENT: "sandbox",
+            PADDLE_API_KEY: "pdl_sdbx_local_testing_only",
+            PADDLE_CLIENT_TOKEN: "test_local",
+            PADDLE_WEBHOOK_SECRET: billingSecret,
+            PADDLE_PLUS_PRICE_ID: "pri_testplus",
+            PADDLE_PRO_PRICE_ID: "pri_testpro",
+            PADDLE_MESSAGE_CREDITS_100_PRICE_ID: "pri_testcredits",
+          }),
+        ),
+      )
+      .compile();
+    application = module.createNestApplication({ rawBody: true });
     application.use(cookieParser());
     application.useGlobalFilters(new ProblemFilter());
     await application.init();
@@ -51,6 +73,276 @@ describe.sequential("Slice 1 API integration and isolation", () => {
     await ownerDatabase.$disconnect();
     await appDatabase.$disconnect();
   });
+
+  it("reads billing, reconciles signed Paddle events and debits credits once", async () => {
+    const { owner, outsider } = await getSlice2Accounts();
+    const id = await createWorkspace(
+      owner,
+      "Billing integration",
+      randomUUID(),
+    );
+    const route = `/api/v1/workspaces/${id}/billing`;
+    const overview = async () =>
+      (await owner.agent.get(route).expect(200)).body.data;
+    const post = (path: string, key: string, body: object) =>
+      owner.agent
+        .post(route + path)
+        .set("Origin", origin)
+        .set("Idempotency-Key", key)
+        .send(body);
+    expect((await overview()).messageCredits.available).toBe(10);
+    expect([403, 404]).toContain((await outsider.agent.get(route)).status);
+    const transactions: Array<{
+      id: string;
+      custom_data: Record<string, string>;
+      items: unknown[];
+    }> = [];
+    let failure = 0;
+    const mock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (resource, init) => {
+        const url = new URL(String(resource));
+        expect(url.origin).toBe("https://sandbox-api.paddle.com");
+        if (url.pathname.startsWith("/prices/")) {
+          const credit = url.pathname.endsWith("credits");
+          const pro = url.pathname.endsWith("testpro");
+          return Response.json({
+            data: {
+              status: "active",
+              unit_price: {
+                currency_code: "EUR",
+                amount: credit ? "1250" : pro ? "5900" : "2700",
+              },
+              billing_cycle: credit
+                ? null
+                : { interval: "month", frequency: 1 },
+            },
+          });
+        }
+        if (url.pathname.endsWith("/portal-sessions"))
+          return Response.json({
+            data: {
+              urls: { general: { overview: "https://portal.example.test" } },
+            },
+          });
+        expect(url.pathname).toBe("/transactions");
+        if (failure) return Response.json({ error: {} }, { status: failure });
+        const id = "txn_" + randomUUID().replaceAll("-", "");
+        transactions.push({ id, ...JSON.parse(String(init?.body)) });
+        return Response.json({
+          data: { id, checkout: { url: `${origin}/checkout?_ptxn=${id}` } },
+        });
+      });
+    const webhook = (
+      type: string,
+      data: object,
+      at: number,
+      eventId = randomUUID(),
+    ) => {
+      const body = JSON.stringify({
+        event_id: eventId,
+        event_type: type,
+        occurred_at: new Date(1767225600000 + at * 1000).toISOString(),
+        data,
+      });
+      const ts = Math.floor(Date.now() / 1000);
+      const h1 = createHmac("sha256", billingSecret)
+        .update(`${ts}:${body}`)
+        .digest("hex");
+      return request(application.getHttpServer())
+        .post("/api/v1/webhooks/paddle")
+        .set("Content-Type", "application/json")
+        .set("Paddle-Signature", `ts=${ts};h1=${h1}`)
+        .send(body);
+    };
+    try {
+      const start = (key: string) => post("/checkout", key, { plan: "PLUS" });
+      const failed = randomUUID();
+      failure = 400;
+      await start(failed).expect(502);
+      expect((await start(failed).expect(409)).body.code).toBe(
+        "CHECKOUT_ALREADY_STARTED",
+      );
+      failure = 0;
+      const expired = randomUUID();
+      await start(expired).expect(201);
+      await ownerDatabase.workspaceBillingCheckout.updateMany({
+        where: { workspaceId: id, idempotencyKey: expired },
+        data: { expiresAt: new Date(0) },
+      });
+      await start(expired).expect(409);
+      const key = randomUUID();
+      const responses = await Promise.all([start(key), start(key)]);
+      expect(responses.some((r) => r.status === 201)).toBe(true);
+      expect(responses.every((r) => [201, 409].includes(r.status))).toBe(true);
+      expect(transactions).toHaveLength(2);
+      const purchase = transactions[1]!;
+      const replay = await start(key).expect(201);
+      expect(new URL(replay.body.data.url).searchParams.get("_ptxn")).toBe(
+        purchase.id,
+      );
+      await post("/checkout", key, { plan: "PRO" }).expect(409);
+      const subscriptionId = "sub_" + randomUUID();
+      const sub = {
+        id: subscriptionId,
+        customer_id: "ctm_" + randomUUID(),
+        custom_data: purchase.custom_data,
+        items: purchase.items,
+        status: "active",
+        current_billing_period: {
+          starts_at: "2026-01-01T00:00:00Z",
+          ends_at: "2026-02-01T00:00:00Z",
+        },
+      };
+      await webhook("subscription.activated", sub, 2).expect(200);
+      const receipt = {
+        ...purchase,
+        customer_id: sub.customer_id,
+        subscription_id: subscriptionId,
+        status: "completed",
+        details: {
+          totals: {
+            currency_code: "EUR",
+            subtotal: "2700",
+            discount: "0",
+            tax: "0",
+            total: "2700",
+          },
+        },
+      };
+      const eventId = randomUUID();
+      await webhook("transaction.completed", receipt, 1, eventId).expect(200);
+      expect(
+        (
+          await webhook("transaction.completed", receipt, 1, eventId).expect(
+            200,
+          )
+        ).body.duplicate,
+      ).toBe(true);
+      await start(key).expect(409);
+      const plus = await overview();
+      expect(plus.subscription.plan).toBe("PLUS");
+      expect(plus.messageCredits.available).toBe(50);
+      expect(plus.transactions).toHaveLength(1);
+      expect((await start(randomUUID()).expect(201)).body.data.mode).toBe(
+        "portal",
+      );
+      const ledger = application.get(MessageCreditService);
+      const pro = { ...sub, items: [{ price_id: "pri_testpro", quantity: 1 }] };
+      await webhook("subscription.updated", pro, 3).expect(200);
+      expect((await overview()).messageCredits.included).toBe(100);
+      await ledger.consume(owner.userId, id, 3, "before-pause");
+      await webhook(
+        "subscription.paused",
+        { ...pro, status: "paused" },
+        5,
+      ).expect(200);
+      await webhook("subscription.updated", sub, 4).expect(200);
+      expect((await overview()).subscription.status).toBe("PAUSED");
+      expect((await overview()).messageCredits.included).toBe(0);
+      await webhook("subscription.resumed", pro, 6).expect(200);
+      expect((await overview()).messageCredits.included).toBe(97);
+      await webhook(
+        "transaction.completed",
+        { ...receipt, id: "txn_" + randomUUID(), items: pro.items },
+        7,
+      ).expect(200);
+      expect((await overview()).transactions).toHaveLength(2);
+
+      const packKey = randomUUID();
+      const buy = () =>
+        post("/message-credits/checkout", packKey, { pack: "MESSAGES_100" });
+      await buy().expect(201);
+      const credits = transactions[2]!;
+      await webhook(
+        "transaction.completed",
+        { ...credits, id: "txn_" + randomUUID() },
+        7,
+      ).expect(400);
+      expect((await overview()).messageCredits.available).toBe(97);
+      await webhook("transaction.completed", credits, 7).expect(200);
+      await webhook("transaction.completed", credits, 8).expect(200);
+      await buy().expect(409);
+      expect((await overview()).messageCredits.available).toBe(197);
+      const debits = await Promise.all(
+        [1, 2].map(() => ledger.consume(owner.userId, id, 102, "order:1")),
+      );
+      expect(debits.filter((d) => d.reused)).toHaveLength(1);
+      await expect(
+        ledger.consume(owner.userId, id, 106, "order:1"),
+      ).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
+      expect((await overview()).messageCredits.purchased).toBe(95);
+      await webhook(
+        "subscription.updated",
+        {
+          ...pro,
+          current_billing_period: {
+            starts_at: "2026-02-01T00:00:00Z",
+            ends_at: "2026-03-01T00:00:00Z",
+          },
+        },
+        9,
+      ).expect(200);
+      expect((await overview()).messageCredits.available).toBe(195);
+      await webhook(
+        "subscription.canceled",
+        { ...pro, status: "canceled" },
+        10,
+      ).expect(200);
+      const free = await overview();
+      expect(free.subscription.plan).toBe("FREE");
+      expect(free.messageCredits.available).toBe(95);
+      expect(free.portalAvailable).toBe(false);
+      const canceled = randomUUID();
+      const startPro = () => post("/checkout", canceled, { plan: "PRO" });
+      await startPro().expect(201);
+      await webhook("transaction.canceled", transactions[3]!, 11).expect(200);
+      await startPro().expect(409);
+      failure = 503;
+      const unknown = randomUUID();
+      expect((await start(unknown).expect(502)).body.code).toBe(
+        "CHECKOUT_RECOVERY_PENDING",
+      );
+      await start(unknown).expect(409);
+      const pending =
+        await ownerDatabase.workspaceBillingCheckout.findFirstOrThrow({
+          where: { workspaceId: id, idempotencyKey: unknown },
+        });
+      const paddle = application.get(PaddleService);
+      const assignment = paddle.createAssignmentToken({
+        workspaceId: id,
+        userId: owner.userId,
+        plan: "PLUS",
+        checkoutId: pending.id,
+      });
+      const recovered = {
+        ...receipt,
+        id: "txn_" + randomUUID(),
+        subscription_id: "sub_" + randomUUID(),
+        billing_period: sub.current_billing_period,
+        custom_data: {
+          ...receipt.custom_data,
+          checkout_id: pending.id,
+          assignment_token: assignment.rawToken,
+        },
+      };
+      await webhook("transaction.completed", recovered, 11).expect(200);
+      const restored = await overview();
+      expect(restored.subscription.plan).toBe("PLUS");
+      expect(restored.subscription.currentPeriodEnd).toBe(
+        "2026-02-01T00:00:00.000Z",
+      );
+      await start(unknown).expect(409);
+      await webhook("subscription.updated", pro, 12).expect(200);
+      expect((await overview()).subscription.plan).toBe("PLUS");
+      await request(application.getHttpServer())
+        .post("/api/v1/webhooks/paddle")
+        .send({})
+        .expect(401);
+    } finally {
+      mock.mockRestore();
+    }
+  }, 120_000);
 
   it("registers, verifies through the delivered email, signs in and revokes the session", async () => {
     const account = await createVerifiedAccount("session");
@@ -1594,22 +1886,6 @@ describe.sequential("Slice 1 API integration and isolation", () => {
     return response.body.data.id as string;
   }
 });
-
-async function cleanDatabase() {
-  await assertDestructiveDatabasePurpose(ownerDatabase, "integration");
-  const tables = await ownerDatabase.$queryRaw<Array<{ tablename: string }>>`
-    SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public'
-      AND tablename NOT IN ('_prisma_migrations', 'database_identities', 'role_templates', 'vendor_role_templates', 'subscription_products', 'subscription_plans', 'subscription_prices', 'subscription_plan_entitlements', 'platform_fee_policies', 'platform_roles', 'legal_documents', 'legal_document_versions', 'consent_purposes', 'data_retention_policies', 'data_retention_rules')
-  `;
-  if (!tables.length) return;
-  const quoted = tables
-    .map(({ tablename }) => `"public"."${tablename.replaceAll('"', '""')}"`)
-    .join(", ");
-  await ownerDatabase.$executeRawUnsafe(
-    `TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE`,
-  );
-}
 
 async function waitForEmailToken(
   email: string,

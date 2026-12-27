@@ -15,6 +15,7 @@ import {
   Button,
   EmptyState,
   Field,
+  Select,
   Input,
   Modal,
   PageHeader,
@@ -30,9 +31,33 @@ import { useWorkspace } from "@/lib/api/workspace-context";
 
 export default function RiskDetailPage() {
   const params = useParams<{ id: string }>();
-  const { currentWorkspace, demoMode } = useWorkspace();
-  const { toast } = useToast();
+  const { currentWorkspace, demoMode, bootstrap } = useWorkspace();
+  const [team, setTeam] = React.useState<{ id: string; name: string }[]>([]);
+  const [owner, setOwner] = React.useState("");
+  const caps = bootstrap?.membership.capabilities;
+  const writable = caps?.includes("risk.write");
   const [risk, setRisk] = React.useState<RiskResource | null>(null);
+  const signal = risk?.signals?.[0];
+  const suggested =
+    team.find((m) => m.id === signal?.evidence.assignee) ??
+    team.find((m) => m.id === bootstrap?.membership.id);
+  const prior = risk?.assessments?.[1];
+  React.useEffect(() => {
+    if (!currentWorkspace || demoMode || !caps?.includes("team.read")) return;
+    let live = true;
+    weddingOsApi
+      .team(currentWorkspace.id)
+      .then((result) => {
+        if (live) setTeam(result.members.filter((m) => m.status === "active"));
+      })
+      .catch(() => {
+        if (live) setTeam([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [currentWorkspace, demoMode, caps]);
+  const { toast } = useToast();
   const [loading, setLoading] = React.useState(true);
   const [title, setTitle] = React.useState("");
   const [assessmentOpen, setAssessmentOpen] = React.useState(false);
@@ -65,11 +90,30 @@ export default function RiskDetailPage() {
     return () => window.clearTimeout(timeout);
   }, [load]);
 
+  async function mutate(action: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+      await load();
+      setOwner("");
+    } catch (e) {
+      toast({
+        title: "Modificarea nu a fost salvată",
+        description: apiErrorMessage(e),
+        variant: "error",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
   const addMitigation = async () => {
-    if (!currentWorkspace || !risk || !title.trim()) return;
+    if (!currentWorkspace || !risk || !title.trim() || busy) return;
+    setBusy(true);
     try {
       await weddingOsApi.addRiskMitigation(currentWorkspace.id, risk.id, {
         title,
+        ownerMembershipId: risk.ownerMembershipId ?? undefined,
       });
       setTitle("");
       await load();
@@ -81,17 +125,23 @@ export default function RiskDetailPage() {
         variant: "error",
       });
     }
+    setBusy(false);
   };
 
   const assess = async () => {
     if (!currentWorkspace || !risk) return;
     setBusy(true);
     try {
-      await weddingOsApi.assessRisk(currentWorkspace.id, risk.id, risk.version, {
-        probability,
-        impact,
-        reason: assessmentReason || undefined,
-      });
+      await weddingOsApi.assessRisk(
+        currentWorkspace.id,
+        risk.id,
+        risk.version,
+        {
+          probability,
+          impact,
+          reason: assessmentReason || undefined,
+        },
+      );
       setAssessmentOpen(false);
       await load();
       toast({ title: "Evaluarea riscului a fost salvată", variant: "success" });
@@ -122,9 +172,7 @@ export default function RiskDetailPage() {
       await load();
       toast({
         title:
-          name === "RESOLVE"
-            ? "Riscul a fost rezolvat"
-            : "Atenuarea a început",
+          name === "RESOLVE" ? "Riscul a fost rezolvat" : "Atenuarea a început",
         variant: "success",
       });
     } catch (error) {
@@ -162,7 +210,7 @@ export default function RiskDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={busy}
+                disabled={busy || !caps?.includes("risk.assess")}
                 onClick={() => {
                   setProbability(risk.probability);
                   setImpact(risk.impact);
@@ -190,6 +238,121 @@ export default function RiskDetailPage() {
             <Card label="Nivel" value={risk.level} />
             <Card label="Status" value={risk.status ?? "open"} />
           </div>
+          <section className="space-y-3 rounded-xl border border-line bg-surface p-5 text-sm">
+            <h2 className="font-semibold">Cauză și responsabil</h2>
+            {risk.signals?.map((s) => (
+              <div key={s.id} className="space-y-1 rounded-lg bg-subtle p-3">
+                <strong>
+                  {s.signalType === "blocked"
+                    ? "Sarcină blocată"
+                    : s.sourceType === "Task"
+                      ? "Sarcină întârziată"
+                      : "Reper întârziat"}
+                </strong>
+                <p>
+                  {[
+                    s.evidence.status,
+                    s.evidence.priority,
+                    s.evidence.deadline &&
+                      "Termen " +
+                        new Date(s.evidence.deadline).toLocaleString("ro-RO"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <p className="text-muted">
+                  Detectat la {new Date(s.detectedAt).toLocaleString("ro-RO")} ·{" "}
+                  {s.evidence.rulesVersion}
+                </p>
+                <Link
+                  className="text-brand underline"
+                  href={
+                    s.sourceType === "Task"
+                      ? "/plan?task=" + s.sourceId
+                      : "/timeline?milestone=" + s.sourceId
+                  }
+                >
+                  Vezi sursa
+                </Link>
+              </div>
+            ))}
+            {prior && (
+              <p>
+                Scor anterior {prior.score}/25 → scor actual {risk.score}/25 ·{" "}
+                {prior.score > risk.score
+                  ? "risc redus"
+                  : prior.score < risk.score
+                    ? "risc crescut"
+                    : "fără schimbare"}
+              </p>
+            )}
+            <p>
+              Responsabil ·{" "}
+              {risk.ownerMembershipId
+                ? (team.find((m) => m.id === risk.ownerMembershipId)?.name ??
+                  "Membru desemnat")
+                : "Nealocat"}
+            </p>
+            {suggested && !risk.ownerMembershipId && (
+              <p>
+                Sugestie · {suggested.name} (
+                {signal?.evidence.assignee === suggested.id
+                  ? "responsabilul sarcinii"
+                  : "membrul care verifică riscul"}
+                )
+              </p>
+            )}
+            {writable && team.length > 0 && currentWorkspace && (
+              <div className="flex flex-wrap items-end gap-2">
+                <Field label="Responsabil risc">
+                  <Select
+                    value={
+                      owner || risk.ownerMembershipId || suggested?.id || ""
+                    }
+                    onChange={(e) => setOwner(e.target.value)}
+                  >
+                    <option value="" disabled>
+                      Alege un membru
+                    </option>
+                    {team.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Button
+                  disabled={
+                    busy ||
+                    !(owner || suggested) ||
+                    (owner || risk.ownerMembershipId || suggested?.id) ===
+                      risk.ownerMembershipId
+                  }
+                  onClick={() =>
+                    void mutate(() =>
+                      weddingOsApi.updateRisk(
+                        currentWorkspace.id,
+                        risk.id,
+                        risk.version,
+                        { ownerMembershipId: owner || suggested?.id },
+                      ),
+                    )
+                  }
+                >
+                  Desemnează
+                </Button>
+              </div>
+            )}
+            {risk.contingencyPlans?.map((plan) => (
+              <Link
+                className="block text-brand underline"
+                key={plan.id}
+                href={"/contingency-plans/" + plan.id}
+              >
+                Plan B · {plan.title}
+              </Link>
+            ))}
+          </section>
           <section className="rounded-xl border border-line bg-surface p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -209,10 +372,45 @@ export default function RiskDetailPage() {
               {(risk.mitigations ?? []).map((mitigation) => (
                 <div
                   key={mitigation.id}
-                  className="flex items-center gap-2 rounded-lg bg-subtle p-3 text-sm text-ink"
+                  className="flex flex-wrap items-center gap-2 rounded-lg bg-subtle p-3 text-sm text-ink"
                 >
-                  <CheckCircle2 className="size-4 text-success" />{" "}
+                  {mitigation.task?.status === "COMPLETED" && (
+                    <CheckCircle2 className="size-4 text-success" />
+                  )}
                   {String(mitigation.title ?? "Atenuare")}
+                  {mitigation.task ? (
+                    <Link
+                      className="ml-auto text-brand underline"
+                      href={"/plan?task=" + mitigation.task.id}
+                    >
+                      Vezi sarcina ·{" "}
+                      {mitigation.task.status === "COMPLETED"
+                        ? "finalizată"
+                        : "în plan"}
+                    </Link>
+                  ) : (
+                    currentWorkspace &&
+                    writable &&
+                    caps?.includes("task.write") && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ml-auto"
+                        disabled={busy}
+                        onClick={() =>
+                          void mutate(() =>
+                            weddingOsApi.mitigationTask(
+                              currentWorkspace.id,
+                              risk.id,
+                              mitigation.id,
+                            ),
+                          )
+                        }
+                      >
+                        Creează sarcină
+                      </Button>
+                    )
+                  )}
                 </div>
               ))}
               {!risk.mitigations?.length ? (
@@ -231,7 +429,7 @@ export default function RiskDetailPage() {
               </Field>
               <Button
                 className="mt-6"
-                disabled={!title.trim()}
+                disabled={busy || !writable || !title.trim()}
                 onClick={() => void addMitigation()}
               >
                 <Plus className="size-4" /> Adaugă
@@ -253,14 +451,14 @@ export default function RiskDetailPage() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={busy || risk.status === "mitigating"}
+                disabled={busy || !writable || risk.status === "mitigating"}
                 onClick={() => void transition("START_MITIGATION")}
               >
                 Începe atenuarea
               </Button>
               <Button
                 size="sm"
-                disabled={busy || risk.status === "resolved"}
+                disabled={busy || !writable || risk.status === "resolved"}
                 onClick={() => void transition("RESOLVE")}
               >
                 Marchează rezolvat
@@ -274,7 +472,10 @@ export default function RiskDetailPage() {
             description="Scorul este recalculat server-side din probabilitate × impact."
             footer={
               <>
-                <Button variant="ghost" onClick={() => setAssessmentOpen(false)}>
+                <Button
+                  variant="ghost"
+                  onClick={() => setAssessmentOpen(false)}
+                >
                   Renunță
                 </Button>
                 <Button disabled={busy} onClick={() => void assess()}>
@@ -290,7 +491,9 @@ export default function RiskDetailPage() {
                   min={1}
                   max={5}
                   value={probability}
-                  onChange={(event) => setProbability(Number(event.target.value))}
+                  onChange={(event) =>
+                    setProbability(Number(event.target.value))
+                  }
                 />
               </Field>
               <Field label="Impact (1–5)">

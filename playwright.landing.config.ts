@@ -27,6 +27,20 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "webkit",
+      use: {
+        ...devices["Desktop Safari"],
+        launchOptions:
+          process.platform === "linux"
+            ? { env: { ...process.env, WEBKIT_SKIA_ENABLE_CPU_RENDERING: "1" } }
+            : {},
+      },
+    },
   ],
   webServer: {
     command: `env NEXT_DIST_DIR=${distDir} API_INTERNAL_URL=${apiInternalUrl} pnpm exec next start --hostname 127.0.0.1 --port ${port}`,

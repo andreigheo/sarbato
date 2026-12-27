@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 
 import * as React from "react";
 import { Search } from "lucide-react";
@@ -26,6 +27,7 @@ export function VendorPage({
   onOrganizationChange: (value: string) => void;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const { toast } = useToast();
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<OperationResource[]>([]);
@@ -108,7 +110,11 @@ export function VendorPage({
       role="Furnizor de servicii"
       title={title}
       subtitle={description}
-      backHref="/vendor"
+      backHref={
+        organizationId
+          ? "/vendor?organization=" + encodeURIComponent(organizationId)
+          : "/vendor"
+      }
       backLabel="Zona profesională"
     >
       <div className="mb-5 flex flex-wrap gap-2">
@@ -120,9 +126,7 @@ export function VendorPage({
               size="sm"
               variant="outline"
               onClick={() =>
-                window.location.assign(
-                  `${item.href}?organization=${organizationId ?? ""}`,
-                )
+                router.push(`${item.href}?organization=${organizationId ?? ""}`)
               }
             >
               {item.label}
@@ -130,6 +134,7 @@ export function VendorPage({
           ))}
         {organizations.length > 1 ? (
           <select
+            aria-label="Organizația activă"
             className="ml-auto h-9 rounded-lg border border-line bg-surface px-3 text-sm"
             value={organizationId ?? ""}
             onChange={(event) => onOrganizationChange(event.target.value)}
@@ -142,6 +147,13 @@ export function VendorPage({
           </select>
         ) : null}
       </div>
+      {active && (
+        <p className="mb-3 text-xs text-muted">
+          Rol · {String(active.role ?? "membru").replaceAll("_", " ")}. Rolul
+          controlează operațiile permise. Planul organizației stabilește
+          funcțiile și limitele de utilizare.
+        </p>
+      )}
       <form
         className="relative mb-5 flex max-w-xl gap-2"
         onSubmit={(event) => void search(event)}

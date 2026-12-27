@@ -1,7 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import type { ApiEnvironment } from "@weddingos/config";
-import type { Prisma } from "@weddingos/database";
+import {
+  type Prisma,
+  activeResponses,
+  reconcileGuestRequests,
+} from "@weddingos/database";
 import {
   contradictorySeatingConstraints,
   SEATING_RULES_VERSION,
@@ -1703,7 +1707,7 @@ export class OperationsService {
   // Transport and accommodation methods follow the same aggregate boundaries.
   async transportRequests(userId: string, workspaceId: string) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
-      await this.refreshOperationalRequests(tx, workspaceId);
+      await reconcileGuestRequests(tx, workspaceId);
       const rows = await tx.transportRequest.findMany({
         where: { workspaceId },
         orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
@@ -2710,7 +2714,7 @@ export class OperationsService {
 
   async accommodationRequests(userId: string, workspaceId: string) {
     return this.database.withContext({ userId, workspaceId }, async (tx) => {
-      await this.refreshOperationalRequests(tx, workspaceId);
+      await reconcileGuestRequests(tx, workspaceId);
       const rows = await tx.accommodationRequest.findMany({
         where: { workspaceId },
         orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
@@ -3582,7 +3586,7 @@ export class OperationsService {
         where: { id: submissionId, workspaceId },
       });
       if (!submission) notFound("RSVP submission not found.");
-      await this.refreshOperationalRequests(tx, workspaceId, submissionId);
+      await reconcileGuestRequests(tx, workspaceId, submissionId);
       const plans = await tx.seatingPlan.findMany({
         where: { workspaceId, status: "PUBLISHED", deletedAt: null },
       });
@@ -4572,90 +4576,6 @@ export class OperationsService {
       });
   }
 
-  private async refreshOperationalRequests(
-    tx: Transaction,
-    workspaceId: string,
-    submissionId?: string,
-  ) {
-    const responses = await tx.guestEventResponse.findMany({
-      where: { workspaceId, ...(submissionId ? { submissionId } : {}) },
-    });
-    const guests = await tx.guest.findMany({
-      where: {
-        workspaceId,
-        status: "ACTIVE",
-        id: { in: responses.map((response) => response.guestId) },
-      },
-    });
-    for (const response of responses) {
-      const guest = guests.find(
-        (candidate) => candidate.id === response.guestId,
-      );
-      if (!guest) continue;
-      if (guest.needsTransport && response.attendance === "CONFIRMED")
-        await tx.transportRequest.upsert({
-          where: {
-            guestId_weddingEventId: {
-              guestId: guest.id,
-              weddingEventId: response.weddingEventId,
-            },
-          },
-          create: {
-            workspaceId,
-            guestId: guest.id,
-            householdId: guest.householdId,
-            weddingEventId: response.weddingEventId,
-            sourceSubmissionId: response.submissionId,
-          },
-          update: {
-            requested: true,
-            status: "REQUESTED",
-            sourceSubmissionId: response.submissionId,
-            version: { increment: 1 },
-          },
-        });
-      else
-        await tx.transportRequest.updateMany({
-          where: {
-            workspaceId,
-            guestId: guest.id,
-            weddingEventId: response.weddingEventId,
-            organizerOverride: false,
-          },
-          data: {
-            requested: false,
-            status: "CANCELLED",
-            version: { increment: 1 },
-          },
-        });
-      if (guest.needsAccommodation && response.attendance === "CONFIRMED")
-        await tx.accommodationRequest.upsert({
-          where: { guestId: guest.id },
-          create: {
-            workspaceId,
-            guestId: guest.id,
-            householdId: guest.householdId,
-            sourceSubmissionId: response.submissionId,
-          },
-          update: {
-            requested: true,
-            status: "REQUESTED",
-            sourceSubmissionId: response.submissionId,
-            version: { increment: 1 },
-          },
-        });
-      else
-        await tx.accommodationRequest.updateMany({
-          where: { workspaceId, guestId: guest.id, organizerOverride: false },
-          data: {
-            requested: false,
-            status: "CANCELLED",
-            version: { increment: 1 },
-          },
-        });
-    }
-  }
-
   private async validateRouteCapacity(
     tx: Transaction,
     workspaceId: string,
@@ -4758,10 +4678,10 @@ export class OperationsService {
     workspaceId: string,
     weddingEventId: string,
   ) {
-    const responses = await tx.guestEventResponse.findMany({
-      where: { workspaceId, weddingEventId, attendance: "CONFIRMED" },
-      select: { guestId: true },
-    });
+    const responses = (await activeResponses(tx, workspaceId)).filter(
+      (row) =>
+        row.weddingEventId === weddingEventId && row.attendance === "CONFIRMED",
+    );
     return tx.guest.findMany({
       where: {
         workspaceId,

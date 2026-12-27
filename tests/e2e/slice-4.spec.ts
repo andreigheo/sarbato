@@ -211,11 +211,11 @@ test("E2E 6 — Publish seating and Guest Companion contract", async () => {
   expect(published.plan.status).toBe("published");
 });
 
-test("E2E 7 — RSVP change creates durable operations consumer", async () => {
-  const consumers = await apiData<{ items: Array<{ consumerName: string }> }>(
-    await owner.api.get(`/api/v1/workspaces/${workspaceId}/activity?limit=5`),
-  ).catch(() => ({ items: [] }));
-  expect(Array.isArray(consumers.items)).toBe(true);
+test("E2E 7 — Published seating survives a new API read", async () => {
+  const plan = await seatingDetail();
+  expect(plan.version).toBe(seatingVersion);
+  expect(plan.tables.length).toBeGreaterThan(0);
+  expect(plan.assignments).toEqual([]);
 });
 
 test("E2E 7B — Complete visual seating workflow with guests and menus", async ({
@@ -757,7 +757,10 @@ test("E2E 15 — Properties, room types and rooms", async ({ page }) => {
   expect(roomId).toBeTruthy();
 
   await authorizePage(page, owner);
-  await page.goto("/accommodation");
+  await page.goto("/accommodation?property=" + propertyId + "&room=" + roomId);
+  await expect(page.locator("[data-search-match=true]")).toContainText(
+    "Camera 101",
+  );
   await page.getByRole("tab", { name: "Camere și alocări" }).click();
   await page.getByRole("button", { name: "Proprietate" }).click();
   const propertyDialog = page.getByRole("dialog", {
@@ -923,12 +926,15 @@ test("E2E 22 — Demo isolation", async ({ page }) => {
       mutations.push(request.url());
   });
   await page.goto("/seating?demo=1");
+  await expect(page.getByText("Familia Pop · exemplu demo")).toBeVisible();
   await expect(
     page.getByText("Planul de mese este izolat în demo"),
   ).toBeVisible();
   await page.goto("/transport?demo=1");
+  await expect(page.getByText("Familia Pop · exemplu demo")).toBeVisible();
   await expect(page.getByText("Transportul este izolat în demo")).toBeVisible();
   await page.goto("/accommodation?demo=1");
+  await expect(page.getByText("Familia Pop · exemplu demo")).toBeVisible();
   await expect(page.getByText("Cazarea este izolată în demo")).toBeVisible();
   expect(mutations).toEqual([]);
 });

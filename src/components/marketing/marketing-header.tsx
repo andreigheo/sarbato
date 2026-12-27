@@ -12,7 +12,13 @@ export function MarketingHeader() {
   const [scrolled, setScrolled] = React.useState(false);
 
   React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    let aboveThreshold: boolean | undefined;
+    const onScroll = () => {
+      const next = window.scrollY > 12;
+      if (next === aboveThreshold) return;
+      aboveThreshold = next;
+      setScrolled(next);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);

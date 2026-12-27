@@ -1,5 +1,8 @@
 "use client";
 
+import { downloadBlob } from "@/lib/download-blob";
+import { collectPages } from "@/lib/api/collect-pages";
+
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -67,7 +70,11 @@ export default function ActivityPage() {
   const [person, setPerson] = React.useState("all");
   const [module, setModule] = React.useState("all");
 
+  const [revision, refresh] = React.useReducer((value: number) => value + 1, 0);
+  const [visible, setVisible] = React.useState(100);
+  const [failed, setFailed] = React.useState(false);
   React.useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     const timeoutId = window.setTimeout(() => {
       if (demoMode) {
@@ -77,13 +84,15 @@ export default function ActivityPage() {
       }
       if (!currentWorkspace) return;
       setLoading(true);
-      void weddingOsApi
-        .activity(currentWorkspace.id)
+      setFailed(false);
+      setActivity([]);
+      void collectPages((cursor) => weddingOsApi.activity(currentWorkspace.id, undefined, cursor), controller.signal)
         .then((result) => {
           if (cancelled) return;
           setActivity(
-            result.items.map((item) => ({
+            result.map((item) => ({
               id: item.id,
+              actorMembershipId: item.actorMembershipId,
               user: item.actorName ?? "Sarbato",
               module: activityModule(item.category),
               action: item.summary,
@@ -93,6 +102,7 @@ export default function ActivityPage() {
           );
         })
         .catch((error) => {
+          if (!cancelled) setFailed(true);
           if (!cancelled)
             toast({ title: "Activitatea nu a putut fi încărcată", description: apiErrorMessage(error), variant: "error" });
         })
@@ -102,27 +112,35 @@ export default function ActivityPage() {
     }, 0);
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearTimeout(timeoutId);
     };
-  }, [currentWorkspace, demoMode, toast]);
+  }, [currentWorkspace, demoMode, toast, revision]);
 
-  const people = React.useMemo(() => Array.from(new Set(activity.map((item) => item.user))).sort(), [activity]);
+  const people = React.useMemo(() => {
+    const names = new Map(activity.map((item) => [item.actorMembershipId ?? item.user, item.user]));
+    const counts = new Map<string, number>();
+    for (const name of names.values()) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return Array.from(names, ([key, name]) => ({
+      key,
+      label: counts.get(name) === 1 ? name : name + " · " + key.slice(0, 6),
+    })).sort((a, b) => a.label.localeCompare(b.label, "ro"));
+  }, [activity]);
   const modules = React.useMemo(() => Array.from(new Set(activity.map((item) => item.module))).sort(), [activity]);
 
+  const needle = query.trim().toLocaleLowerCase("ro");
   const filtered = activity.filter((item) => {
-    if (person !== "all" && item.user !== person) return false;
+    if (person !== "all" && (item.actorMembershipId ?? item.user) !== person) return false;
     if (module !== "all" && item.module !== module) return false;
-    const needle = query.trim().toLocaleLowerCase("ro");
     return !needle || `${item.user} ${item.action} ${item.module}`.toLocaleLowerCase("ro").includes(needle);
   });
 
-  const groups = filtered.reduce<Array<{ date: string; items: ActivityItem[] }>>((result, item) => {
+  const groups = new Map<string, ActivityItem[]>();
+  for (const item of filtered.slice(0, visible)) {
     const key = dayKey(item.time);
-    const existing = result.find((group) => group.date === key);
-    if (existing) existing.items.push(item);
-    else result.push({ date: key, items: [item] });
-    return result;
-  }, []);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(item);
+  }
 
   const resetFilters = () => {
     setQuery("");
@@ -135,7 +153,7 @@ export default function ActivityPage() {
     setExporting(true);
     try {
       let job = await weddingOsApi.exportActivity(currentWorkspace.id, {
-        ...(module === "all" ? {} : { category: module.toLowerCase() }),
+        activityIds: filtered.map((item) => item.id),
       });
       for (let attempt = 0; attempt < 60 && !["completed", "failed", "dead_letter"].includes(job.status); attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 750));
@@ -143,7 +161,7 @@ export default function ActivityPage() {
       }
       const artifact = job.result?.artifact as { downloadUrl?: string } | undefined;
       if (job.status !== "completed" || !artifact?.downloadUrl) throw new Error(job.error?.message ?? "Exportul nu a fost finalizat.");
-      window.location.assign(artifact.downloadUrl);
+      downloadBlob(await weddingOsApi.downloadJobArtifact(job.id), "sarbato-activitate.csv");
     } catch (error) {
       toast({ title: "Exportul nu a putut fi creat", description: apiErrorMessage(error), variant: "error" });
     } finally {
@@ -159,7 +177,7 @@ export default function ActivityPage() {
         title="Activitate"
         description="Istoricul modificărilor importante făcute de echipă în acest spațiu de lucru."
         actions={
-          <Button variant="outline" size="sm" onClick={exportActivity} disabled={filtered.length === 0 || demoMode || exporting} title={demoMode ? "Disponibil într-un cont real" : undefined}>
+          <Button variant="outline" size="sm" onClick={exportActivity} disabled={filtered.length === 0 || filtered.length > 10000 || loading || demoMode || exporting} title={demoMode ? "Disponibil într-un cont real" : undefined}>
             <Download className="size-3.5" aria-hidden />
             {exporting ? "Se pregătește…" : "Exportă CSV"}
           </Button>
@@ -180,7 +198,7 @@ export default function ActivityPage() {
             <div className="grid flex-1 grid-cols-2 gap-3">
               <Select aria-label="Filtrează după persoană" value={person} onChange={(event) => setPerson(event.target.value)}>
                 <option value="all">Toată echipa</option>
-                {people.map((name) => <option key={name} value={name}>{name}</option>)}
+                {people.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
               </Select>
               <Select aria-label="Filtrează după modul" value={module} onChange={(event) => setModule(event.target.value)}>
                 <option value="all">Toate modulele</option>
@@ -194,38 +212,39 @@ export default function ActivityPage() {
             )}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-muted">
+            {!demoMode && <Button variant="ghost" size="sm" onClick={refresh} disabled={loading}>Reîncarcă</Button>}
             <CheckCircle2 className="size-4 text-success" aria-hidden />
-            <span>{filtered.length} {filtered.length === 1 ? "modificare afișată" : "modificări afișate"}</span>
+            <span>{Math.min(visible, filtered.length)} din {filtered.length} {filtered.length === 1 ? "modificare" : "modificări"}</span>
             <span aria-hidden>·</span>
-            <span>Istoricul este păstrat timp de 12 luni</span>
+            <span>{filtered.length > 10000 ? "Restrânge filtrele la cel mult 10.000 de rezultate pentru export." : "CSV-ul include toate rezultatele filtrate."}</span>
           </div>
         </CardContent>
       </Card>
 
       {loading ? (
         <Card><CardContent className="py-14 text-center text-sm text-muted">Se încarcă activitatea…</CardContent></Card>
-      ) : groups.length === 0 ? (
+      ) : groups.size === 0 ? (
         <EmptyState
           icon={Search}
-          title="Nicio activitate găsită"
-          description="Nu există modificări care să corespundă filtrelor selectate."
-          action={{ label: "Resetează filtrele", onClick: resetFilters }}
+          title={failed ? "Nu am putut încărca istoricul" : "Nicio activitate găsită"}
+          description={hasFilters ? "Nu există modificări care să corespundă filtrelor selectate." : "Înregistrările noi pot apărea cu o mică întârziere. Reîncarcă istoricul."}
+          action={hasFilters ? { label: "Resetează filtrele", onClick: resetFilters } : undefined}
         />
       ) : (
         <div className="space-y-6">
-          {groups.map((group) => (
-            <section key={group.date} aria-labelledby={`activity-${group.date}`}>
+          {Array.from(groups, ([date, items]) => (
+            <section key={date} aria-labelledby={`activity-${date}`}>
               <div className="mb-2 flex items-center gap-2">
                 <CalendarDays className="size-4 text-faint" aria-hidden />
-                <h2 id={`activity-${group.date}`} className="text-sm font-semibold capitalize text-ink">
-                  {dayLabel(group.items[0].time)}
+                <h2 id={`activity-${date}`} className="text-sm font-semibold capitalize text-ink">
+                  {dayLabel(items[0].time)}
                 </h2>
-                <Badge variant="neutral">{group.items.length}</Badge>
+                <Badge variant="neutral">{items.length}</Badge>
               </div>
               <Card>
                 <CardContent className="p-0">
                   <ol className="divide-y divide-line">
-                    {group.items.map((item) => (
+                    {items.map((item) => (
                       <ActivityRow key={item.id} item={item} />
                     ))}
                   </ol>
@@ -233,6 +252,7 @@ export default function ActivityPage() {
               </Card>
             </section>
           ))}
+          {visible < filtered.length && <Button variant="outline" onClick={() => setVisible((limit) => limit + 100)}>Arată mai multe</Button>}
         </div>
       )}
     </div>
@@ -245,6 +265,7 @@ function activityModule(category: string): string {
     onboarding: "Sistem",
     team: "Echipă",
     tasks: "Plan",
+    planning: "Plan",
     guests: "Invitați",
     vendors: "Furnizori",
     finance: "Buget",

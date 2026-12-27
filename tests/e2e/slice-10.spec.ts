@@ -1,3 +1,4 @@
+import { totpAt } from "../../apps/api/src/auth/mfa.crypto";
 import {
   expect,
   request as playwrightRequest,
@@ -517,10 +518,22 @@ test("S10 E2E 35 — regular user sees a factual admin denial", async ({
   page,
 }) => {
   await authorizePage(page, regular);
+  // A 403 triggers the global policy. The inline error can disappear before
+  // the first paint, and a service outage must never count as access denial.
+  const denial = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.includes("/platform/") &&
+      response.status() === 403,
+  );
   await page.goto("/admin");
+  await denial;
+  await expect(page).toHaveURL(/\/access-denied(?:\?|$)/);
   await expect(
-    page.getByText("Acces refuzat sau serviciu indisponibil"),
+    page.getByRole("heading", { name: "Acces restricționat" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Înapoi la cont și contexte" }),
+  ).toHaveAttribute("href", "/start");
 });
 
 async function authorizePage(page: Page, account: Account) {
@@ -621,3 +634,123 @@ async function apiData<T>(response: {
 function mutationHeaders(extra: Record<string, string> = {}) {
   return { Origin: origin, ...extra };
 }
+
+test("S6 · fișa de suport, notă internă, închidere și jurnal limitat după rol", async ({
+  page,
+}) => {
+  await authorizePage(page, admin);
+  await page.goto("/admin/support");
+  const subject = "Asistență " + randomUUID();
+  await page.locator("summary").filter({ hasText: "Caz nou" }).click();
+  await page.getByLabel("Subiect").fill(subject);
+  await page.getByLabel("Descriere").fill("O solicitare de test.");
+  await page.getByRole("button", { name: "Caz nou" }).click();
+  const row = page.getByRole("row").filter({ hasText: subject });
+  await row.locator("summary").filter({ hasText: "Detalii" }).click();
+  await row.locator("summary").filter({ hasText: "Adaugă notă" }).click();
+  await row.getByLabel("Notă internă").fill("Verificare internă.");
+  await row.getByRole("button", { name: "Adaugă notă" }).click();
+  await expect(row.getByText(/Verificare internă/)).toBeVisible();
+  await row.locator("summary").filter({ hasText: "Schimbă starea" }).click();
+  await row.getByLabel("Stare nouă").selectOption("CLOSED");
+  await row.getByLabel("Responsabil").selectOption({ label: "Preiau eu" });
+  await row.getByRole("button", { name: "Schimbă starea" }).click();
+  await page.getByLabel("Motiv pentru jurnal").fill("Rezolvat în test.");
+  await page.getByRole("button", { name: "Confirmă", exact: true }).click();
+  await expect(row.getByText("CLOSED", { exact: true })).toBeVisible();
+  await page.reload();
+  await row.locator("summary").filter({ hasText: "Detalii" }).click();
+  await expect(row.getByText(/Verificare internă/)).toBeVisible();
+  await expect(row.getByText(/support.case.transition/)).toBeVisible();
+  await expect(row.getByText(/support.case.note/)).toBeVisible();
+  await expect(row.getByText(/support.case.create/)).toBeVisible();
+  expect(
+    (
+      await regular.api.get("/api/v1/platform/operation-history/support")
+    ).status(),
+  ).toBe(403);
+  await page.goto("/admin/users");
+  await page
+    .getByRole("row")
+    .filter({ hasText: regular.email })
+    .getByRole("button", { name: "Suspendă" })
+    .click();
+  await page
+    .getByLabel("Motiv pentru jurnal")
+    .fill("Test reconfirmare mascată");
+  await page.getByRole("button", { name: "Confirmă", exact: true }).click();
+  await expect(
+    page.getByLabel("Parola contului administrativ"),
+  ).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Renunță", exact: true }).click();
+});
+
+test("S6 · configurare pe utilizator, reconfirmare MFA și revenire", async ({
+  page,
+}) => {
+  const setup = await apiData<{ secret: string; enrollmentId: string }>(
+    await admin.api.post("/api/v1/me/mfa/totp/enrollments", {
+      headers: mutationHeaders(),
+      data: { label: "Verificare locală" },
+    }),
+  );
+  const auth = await apiData<{ recoveryCodes: string[] }>(
+    await admin.api.post(
+      "/api/v1/me/mfa/totp/enrollments/" + setup.enrollmentId + "/confirm",
+      {
+        headers: mutationHeaders(),
+        data: {
+          code: totpAt(setup.secret, BigInt(Math.floor(Date.now() / 30000))),
+        },
+      },
+    ),
+  );
+  await authorizePage(page, admin);
+  await page.goto("/admin/feature-flags");
+  const key = "local." + randomUUID();
+  const confirm = async () => {
+    const submit = page.getByRole("button", { name: "Confirmă", exact: true });
+    await page
+      .getByLabel("Motiv pentru jurnal")
+      .fill("Verificare locală pentru " + key);
+    await submit.click();
+    const pass = page.getByLabel("Parola contului administrativ");
+    await expect(pass).toHaveAttribute("type", "password");
+    await pass.fill(password);
+    await submit.click();
+    const code = page.getByLabel(/Cod din aplicația/);
+    await expect(code).toHaveAttribute("type", "password");
+    await code.fill(auth.recoveryCodes.shift()!);
+    const saved = page.waitForResponse(
+      (r) =>
+        r.url().includes("/platform/feature-flags") &&
+        ["PATCH", "POST"].includes(r.request().method()),
+    );
+    await submit.click();
+    expect((await saved).ok()).toBe(true);
+  };
+  await page.locator("summary").filter({ hasText: "Opțiune nouă" }).click();
+  const form = page.locator("form").filter({ hasText: "Opțiune nouă" });
+  await form.getByLabel("Cheie").fill(key);
+  await form.getByLabel("Descriere").fill("Test de revenire");
+  await form.getByLabel("Aplicare").selectOption("USER");
+  await form
+    .getByPlaceholder("ID pentru grup sau utilizator")
+    .fill(regular.userId);
+  await form.getByLabel("Valoare").selectOption("Activat");
+  await form.getByRole("button", { name: "Opțiune nouă" }).click();
+  await confirm();
+  const row = page.getByRole("row").filter({ hasText: key });
+  await row.locator("summary").filter({ hasText: "Detalii" }).click();
+  await expect(row.getByText(new RegExp(regular.userId)).first()).toBeVisible();
+  for (const label of ["Oprire de urgență", "Restabilește regulile"]) {
+    await row.getByRole("button", { name: label }).click();
+    await confirm();
+  }
+  await page.reload();
+  await row.locator("summary").filter({ hasText: "Detalii" }).click();
+  await expect(
+    row.getByRole("button", { name: "Oprire de urgență" }),
+  ).toBeVisible();
+  await expect(row.getByText(/platform.feature_flag.update/)).toHaveCount(2);
+});

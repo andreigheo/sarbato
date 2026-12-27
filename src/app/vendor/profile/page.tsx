@@ -319,6 +319,34 @@ export default function VendorProfileEditorPage() {
         />
       ) : (
         <div className="space-y-4">
+          <details className="rounded-xl border border-line p-4 text-sm">
+            <summary className="cursor-pointer">
+              Previzualizare pentru organizator · datele din formular
+            </summary>
+            <h2 className="mt-4 text-xl font-semibold">
+              {form.headline || "Titlu lipsă"}
+            </h2>
+            <p>
+              {form.category} · {form.languages}
+            </p>
+            <p>{form.shortDescription}</p>
+            <p className="my-3 whitespace-pre-wrap">{form.description}</p>
+            <p>
+              {form.publicEmail} · {form.publicPhone}
+            </p>
+          </details>
+          <p className="text-sm">
+            Înainte de publicare · {form.slug && form.headline ? "✓" : "○"}{" "}
+            adresă și titlu ·{" "}
+            {form.description && form.shortDescription ? "✓" : "○"} descrieri ·{" "}
+            {profile ? "✓" : "○"} profil salvat ·{" "}
+            <a
+              className="underline"
+              href={"/vendor/services?organization=" + organizationId}
+            >
+              Verifică serviciile active
+            </a>
+          </p>
           <Card>
             <CardContent className="p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -377,8 +405,9 @@ export default function VendorProfileEditorPage() {
                     }
                   />
                 </Field>
-                <Field label="Titlu public">
+                <Field label="Titlu public" htmlFor="vendor-headline">
                   <Input
+                    id="vendor-headline"
                     value={form.headline ?? ""}
                     onChange={(event) =>
                       setForm({ ...form, headline: event.target.value })
@@ -679,9 +708,7 @@ export default function VendorProfileEditorPage() {
             <Card className="border-danger/30">
               <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="font-semibold text-ink">
-                    Datele organizației
-                  </p>
+                  <p className="font-semibold text-ink">Datele organizației</p>
                   <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
                     Exportă datele înainte de a solicita ștergerea. Contractele,
                     plățile și alte evidențe cu retenție obligatorie sunt

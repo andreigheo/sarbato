@@ -1,3 +1,4 @@
+import { isolatedRedisUrl } from "./isolated-redis.mjs";
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -24,21 +25,10 @@ if (!definition)
   throw new Error(`Unknown isolated database purpose: ${purpose ?? "missing"}`);
 const resetRequested = process.env.WEDDINGOS_RESET_ISOLATED_DATABASE === "true";
 
-if (resetRequested && (purpose === "integration" || purpose === "e2e")) {
-  const redisUrl =
-    purpose === "integration"
-      ? (process.env.TEST_INTEGRATION_REDIS_URL ?? "redis://127.0.0.1:56379/14")
-      : (process.env.TEST_E2E_REDIS_URL ?? "redis://127.0.0.1:56379/15");
-  const redis = new Redis(redisUrl, {
-    connectTimeout: 5_000,
-    maxRetriesPerRequest: 1,
-  });
-  try {
-    await redis.flushdb();
-  } finally {
-    await redis.quit();
-  }
-}
+const redisUrl =
+  resetRequested && (purpose === "integration" || purpose === "e2e")
+    ? isolatedRedisUrl(purpose)
+    : null;
 
 const adminUrl = new URL(
   process.env.TEST_DATABASE_ADMIN_URL ??
@@ -78,6 +68,21 @@ try {
     } finally {
       await existingTarget.end();
     }
+  }
+  // Check connectivity before dropping anything. Flush only after the new
+  // database has been migrated, seeded and its identity verified.
+  if (redisUrl) {
+    const redis = new Redis(redisUrl, {
+      connectTimeout: 5000,
+      maxRetriesPerRequest: 1,
+    });
+    try {
+      await redis.ping();
+    } finally {
+      redis.disconnect();
+    }
+  }
+  if (exists.rowCount && resetRequested) {
     await admin.query(
       `SELECT pg_terminate_backend(pid)
        FROM pg_stat_activity
@@ -171,6 +176,17 @@ try {
     `SELECT environment, database_purpose AS "databasePurpose", database_instance_id::text AS "databaseInstanceId"
      FROM database_identities WHERE id = 'singleton'`,
   );
+  if (redisUrl) {
+    const redis = new Redis(redisUrl, {
+      connectTimeout: 5000,
+      maxRetriesPerRequest: 1,
+    });
+    try {
+      await redis.flushdb();
+    } finally {
+      redis.disconnect();
+    }
+  }
   process.stdout.write(
     `${JSON.stringify({ database: definition.database, ...result.rows[0], preparationId: randomUUID() })}\n`,
   );

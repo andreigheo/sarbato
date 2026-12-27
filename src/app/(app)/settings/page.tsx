@@ -35,6 +35,7 @@ import {
   ConfirmDialog,
   Field,
   Input,
+  Modal,
   PageHeader,
   Select,
   Switch,
@@ -65,7 +66,11 @@ type SettingsTab =
   | "privacy"
   | "security";
 
-const settingsTabs: Array<{ value: SettingsTab; label: string; icon: React.ElementType }> = [
+const settingsTabs: Array<{
+  value: SettingsTab;
+  label: string;
+  icon: React.ElementType;
+}> = [
   { value: "general", label: "General", icon: Settings2 },
   { value: "notifications", label: "Notificări", icon: Bell },
   { value: "billing", label: "Abonament", icon: CreditCard },
@@ -74,10 +79,7 @@ const settingsTabs: Array<{ value: SettingsTab; label: string; icon: React.Eleme
   { value: "security", label: "Securitate", icon: LockKeyhole },
 ];
 
-function normalizeTab(
-  value: string | null,
-  tabs = settingsTabs,
-): SettingsTab {
+function normalizeTab(value: string | null, tabs = settingsTabs): SettingsTab {
   return tabs.some((tab) => tab.value === value)
     ? (value as SettingsTab)
     : "general";
@@ -93,8 +95,16 @@ export default function SettingsPage() {
 
 function SettingsFallback() {
   return (
-    <div className="mx-auto max-w-6xl space-y-5" role="status" aria-busy="true" aria-label="Se încarcă setările">
-      <PageHeader title="Setări" description="Configurează spațiul de lucru și preferințele contului." />
+    <div
+      className="mx-auto max-w-6xl space-y-5"
+      role="status"
+      aria-busy="true"
+      aria-label="Se încarcă setările"
+    >
+      <PageHeader
+        title="Setări"
+        description="Configurează spațiul de lucru și preferințele contului."
+      />
       <div className="h-10 w-full max-w-2xl animate-pulse rounded-xl bg-subtle" />
       <CardSkeleton lines={5} />
     </div>
@@ -119,13 +129,20 @@ function SettingsContent() {
     if (safeTab === "general") params.delete("tab");
     else params.set("tab", safeTab);
     const query = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}`,
+    );
   };
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       {currentWorkspace ? (
-        <PageHeader title="Setări" description="Configurează spațiul de lucru și preferințele contului." />
+        <PageHeader
+          title="Setări"
+          description="Configurează spațiul de lucru și preferințele contului."
+        />
       ) : null}
 
       <Tabs value={tab} onValueChange={changeTab}>
@@ -164,7 +181,8 @@ function SettingsContent() {
 
 function GeneralSettings() {
   const { toast } = useToast();
-  const { user, currentWorkspace, bootstrap, demoMode, refresh } = useWorkspace();
+  const { user, currentWorkspace, bootstrap, demoMode, refresh } =
+    useWorkspace();
   const [firstName, setFirstName] = React.useState("");
   const [lastName, setLastName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -196,7 +214,11 @@ function GeneralSettings() {
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (demoMode) {
-      toast({ title: "Mod demo", description: "Modificarea rămâne izolată și nu este persistentă.", variant: "info" });
+      toast({
+        title: "Mod demo",
+        description: "Modificarea rămâne izolată și nu este persistentă.",
+        variant: "info",
+      });
       return;
     }
     if (!user) return;
@@ -218,9 +240,17 @@ function GeneralSettings() {
       }
       await Promise.all(operations);
       await refresh();
-      toast({ title: "Setări salvate", description: "Profilul și spațiul de lucru au fost actualizate.", variant: "success" });
+      toast({
+        title: "Setări salvate",
+        description: "Profilul și spațiul de lucru au fost actualizate.",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Setările nu au fost salvate", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Setările nu au fost salvate",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setSaving(false);
     }
@@ -280,114 +310,184 @@ function GeneralSettings() {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle className="flex items-center gap-2"><UserRound className="size-4.5 text-brand" aria-hidden />Profil</CardTitle>
-              <CardDescription>Informațiile afișate colegilor și furnizorilor.</CardDescription>
+              <CardTitle className="flex items-center gap-2">
+                <UserRound className="size-4.5 text-brand" aria-hidden />
+                Profil
+              </CardTitle>
+              <CardDescription>
+                Informațiile afișate colegilor și furnizorilor.
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Prenume" htmlFor="settings-first-name">
-                <Input id="settings-first-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required />
+                <Input
+                  id="settings-first-name"
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  autoComplete="given-name"
+                  required
+                />
               </Field>
               <Field label="Nume" htmlFor="settings-last-name">
-                <Input id="settings-last-name" value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" required />
+                <Input
+                  id="settings-last-name"
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                  autoComplete="family-name"
+                  required
+                />
               </Field>
             </div>
-            <Field label="E-mail" htmlFor="settings-email" hint="Folosim această adresă pentru alertele importante.">
-              <Input id="settings-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" readOnly />
+            <Field
+              label="E-mail"
+              htmlFor="settings-email"
+              hint="Folosim această adresă pentru alertele importante."
+            >
+              <Input
+                id="settings-email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                readOnly
+              />
             </Field>
           </CardContent>
         </Card>
 
-        {currentWorkspace ? <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>Spațiu de lucru</CardTitle>
-              <CardDescription>Detalii comune folosite în plan și documente.</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Field label="Numele spațiului" htmlFor="settings-workspace">
-              <Input id="settings-workspace" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} required />
-            </Field>
-            <Field label="Oraș" htmlFor="settings-city">
-              <Input id="settings-city" value={city} onChange={(event) => setCity(event.target.value)} required />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Data evenimentului">
-                <Input value={eventDate} onChange={(event) => setEventDate(event.target.value)} type="date" aria-label="Data evenimentului" />
+        {currentWorkspace ? (
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>Spațiu de lucru</CardTitle>
+                <CardDescription>
+                  Detalii comune folosite în plan și documente.
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Field label="Numele spațiului" htmlFor="settings-workspace">
+                <Input
+                  id="settings-workspace"
+                  value={workspaceName}
+                  onChange={(event) => setWorkspaceName(event.target.value)}
+                  required
+                />
               </Field>
-              <Field label="Monedă">
-                <Select value={currency} onChange={(event) => setCurrency(event.target.value)} aria-label="Monedă">
-                  <option value="RON">RON (leu)</option>
-                  <option value="EUR">EUR (euro)</option>
-                </Select>
+              <Field label="Oraș" htmlFor="settings-city">
+                <Input
+                  id="settings-city"
+                  value={city}
+                  onChange={(event) => setCity(event.target.value)}
+                  required
+                />
               </Field>
-            </div>
-          </CardContent>
-        </Card> : null}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Data evenimentului">
+                  <Input
+                    value={eventDate}
+                    onChange={(event) => setEventDate(event.target.value)}
+                    type="date"
+                    aria-label="Data evenimentului"
+                  />
+                </Field>
+                <Field label="Monedă">
+                  <Select
+                    value={currency}
+                    onChange={(event) => setCurrency(event.target.value)}
+                    aria-label="Monedă"
+                  >
+                    <option value="RON">RON (leu)</option>
+                    <option value="EUR">EUR (euro)</option>
+                  </Select>
+                </Field>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
 
         <div className="lg:col-span-2">
-          <Button type="submit" loading={saving}>Salvează modificările</Button>
+          <Button type="submit" loading={saving}>
+            Salvează modificările
+          </Button>
         </div>
       </form>
 
-      {currentWorkspace && canDeleteWorkspace ? <Card className="border-danger/30">
-        <CardHeader>
-          <div>
-            <CardTitle>Zonă sensibilă</CardTitle>
-            <CardDescription>Aceste acțiuni afectează întregul spațiu de lucru.</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm font-medium text-ink">Șterge spațiul de lucru</p>
-            <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-muted">Solicită întâi exportul. Ștergerea are perioadă de grație, verifică retenția legală și elimină proiectul pentru toți membrii echipei.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              loading={workspacePrivacyAction === "export"}
-              disabled={demoMode || workspacePrivacyAction !== null}
-              onClick={() => void requestWorkspaceExport()}
-            >
-              <Download className="size-3.5" aria-hidden />Solicită exportul
-            </Button>
-            <Button
-              variant="destructive-outline"
-              size="sm"
-              disabled={demoMode || workspacePrivacyAction !== null}
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 className="size-3.5" aria-hidden />Solicită ștergerea
-            </Button>
-          </div>
-        </CardContent>
-      </Card> : null}
+      {currentWorkspace && canDeleteWorkspace ? (
+        <Card className="border-danger/30">
+          <CardHeader>
+            <div>
+              <CardTitle>Zonă sensibilă</CardTitle>
+              <CardDescription>
+                Aceste acțiuni afectează întregul spațiu de lucru.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-ink">
+                Șterge spațiul de lucru
+              </p>
+              <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-muted">
+                Solicită întâi exportul. Ștergerea are perioadă de grație,
+                verifică retenția legală și elimină proiectul pentru toți
+                membrii echipei.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                loading={workspacePrivacyAction === "export"}
+                disabled={demoMode || workspacePrivacyAction !== null}
+                onClick={() => void requestWorkspaceExport()}
+              >
+                <Download className="size-3.5" aria-hidden />
+                Solicită exportul
+              </Button>
+              <Button
+                variant="destructive-outline"
+                size="sm"
+                disabled={demoMode || workspacePrivacyAction !== null}
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+                Solicită ștergerea
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
-      {currentWorkspace && canDeleteWorkspace ? <ConfirmDialog
-        open={deleteOpen}
-        onClose={() => setDeleteOpen(false)}
-        onConfirm={() => void requestWorkspaceDeletion()}
-        title="Soliciți ștergerea spațiului?"
-        description="Cererea nu șterge instantaneu datele. Intră într-o perioadă de grație, este verificată pentru contracte și retenție legală, apoi elimină datele private eligibile."
-        confirmLabel="Trimite cererea"
-        requireTypedConfirmation="ȘTERGE"
-        destructive
-        loading={workspacePrivacyAction === "delete"}
-      /> : null}
+      {currentWorkspace && canDeleteWorkspace ? (
+        <ConfirmDialog
+          open={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={() => void requestWorkspaceDeletion()}
+          title="Soliciți ștergerea spațiului?"
+          description="Cererea nu șterge instantaneu datele. Intră într-o perioadă de grație, este verificată pentru contracte și retenție legală, apoi elimină datele private eligibile."
+          confirmLabel="Trimite cererea"
+          requireTypedConfirmation="ȘTERGE"
+          destructive
+          loading={workspacePrivacyAction === "delete"}
+        />
+      ) : null}
     </div>
   );
 }
 
-type NotificationKey = "tasks" | "payments" | "rsvp" | "vendors" | "digest" | "marketing";
+type NotificationKey =
+  "tasks" | "payments" | "rsvp" | "vendors" | "digest" | "marketing";
 
 function NotificationSettings() {
   const { toast } = useToast();
   const { demoMode } = useWorkspace();
   const [saving, setSaving] = React.useState(false);
-  const [preferences, setPreferences] = React.useState<Record<NotificationKey, boolean>>({
+  const [preferences, setPreferences] = React.useState<
+    Record<NotificationKey, boolean>
+  >({
     tasks: true,
     payments: true,
     rsvp: true,
@@ -415,13 +515,21 @@ function NotificationSettings() {
         }),
       )
       .catch((error) =>
-        toast({ title: "Preferințele nu au fost încărcate", description: apiErrorMessage(error), variant: "error" }),
+        toast({
+          title: "Preferințele nu au fost încărcate",
+          description: apiErrorMessage(error),
+          variant: "error",
+        }),
       );
   }, [demoMode, toast]);
 
   const saveNotifications = async () => {
     if (demoMode) {
-      toast({ title: "Mod demo", description: "Preferințele rămân doar în sesiunea demo.", variant: "info" });
+      toast({
+        title: "Mod demo",
+        description: "Preferințele rămân doar în sesiunea demo.",
+        variant: "info",
+      });
       return;
     }
     setSaving(true);
@@ -434,9 +542,17 @@ function NotificationSettings() {
         digestEmail: preferences.digest,
         marketingEmail: preferences.marketing,
       });
-      toast({ title: "Preferințe salvate", description: "Următoarele notificări vor respecta noile alegeri.", variant: "success" });
+      toast({
+        title: "Preferințe salvate",
+        description: "Următoarele notificări vor respecta noile alegeri.",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Preferințele nu au fost salvate", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Preferințele nu au fost salvate",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setSaving(false);
     }
@@ -448,35 +564,82 @@ function NotificationSettings() {
         <CardHeader>
           <div>
             <CardTitle>Notificări e-mail</CardTitle>
-            <CardDescription>Alege ce merită să ajungă în inbox, pe lângă notificările din aplicație.</CardDescription>
+            <CardDescription>
+              Aceste preferințe se aplică e-mailului. Livrarea depinde de
+              serviciul configurat. Trimiterea reală prin SMS și WhatsApp nu
+              este conectată.
+            </CardDescription>
           </div>
           <Mail className="size-5 text-faint" aria-hidden />
         </CardHeader>
         <CardContent className="divide-y divide-line">
-          <NotificationSwitch checked={preferences.tasks} onChange={toggle("tasks")} label="Sarcini și termene" description="Sarcini atribuite, depășite sau blocate." />
-          <NotificationSwitch checked={preferences.payments} onChange={toggle("payments")} label="Plăți și buget" description="Scadențe, plăți restante și depășiri de buget." />
-          <NotificationSwitch checked={preferences.rsvp} onChange={toggle("rsvp")} label="RSVP și invitați" description="Confirmări noi, răspunsuri și cerințe speciale." />
-          <NotificationSwitch checked={preferences.vendors} onChange={toggle("vendors")} label="Furnizori și oferte" description="Oferte noi, mesaje și expirarea condițiilor comerciale." />
-          <NotificationSwitch checked={preferences.digest} onChange={toggle("digest")} label="Rezumat săptămânal" description="Progres, riscuri și următoarele priorități, în fiecare luni." />
-          <NotificationSwitch checked={preferences.marketing} onChange={toggle("marketing")} label="Noutăți Sarbato" description="Funcții noi și ghiduri de planificare, cel mult lunar." />
+          <NotificationSwitch
+            checked={preferences.tasks}
+            onChange={toggle("tasks")}
+            label="Sarcini și termene"
+            description="Sarcini atribuite, depășite sau blocate."
+          />
+          <NotificationSwitch
+            checked={preferences.payments}
+            onChange={toggle("payments")}
+            label="Plăți și buget"
+            description="Scadențe, plăți restante și depășiri de buget."
+          />
+          <NotificationSwitch
+            checked={preferences.rsvp}
+            onChange={toggle("rsvp")}
+            label="RSVP și invitați"
+            description="Confirmări noi, răspunsuri și cerințe speciale."
+          />
+          <NotificationSwitch
+            checked={preferences.vendors}
+            onChange={toggle("vendors")}
+            label="Furnizori și oferte"
+            description="Oferte noi, mesaje și expirarea condițiilor comerciale."
+          />
+          <NotificationSwitch
+            checked={preferences.digest}
+            onChange={toggle("digest")}
+            label="Rezumat săptămânal"
+            description="Progres, riscuri și următoarele priorități, în fiecare luni."
+          />
+          <NotificationSwitch
+            checked={preferences.marketing}
+            onChange={toggle("marketing")}
+            label="Noutăți Sarbato"
+            description="Funcții noi și ghiduri de planificare, cel mult lunar."
+          />
         </CardContent>
       </Card>
 
       <div className="space-y-5">
         <Card>
-          <CardHeader><div><CardTitle>Liniște digitală</CardTitle><CardDescription>Amână alertele neurgente.</CardDescription></div></CardHeader>
+          <CardHeader>
+            <div>
+              <CardTitle>Liniște digitală</CardTitle>
+              <CardDescription>
+                Programarea orelor de liniște este indisponibilă.
+              </CardDescription>
+            </div>
+          </CardHeader>
           <CardContent className="space-y-4">
             <Field label="Interval fără alerte" htmlFor="quiet-hours">
-              <Select id="quiet-hours" defaultValue="22-08">
+              <Select id="quiet-hours" disabled value="off">
                 <option value="off">Dezactivat</option>
                 <option value="22-08">22:00 – 08:00</option>
                 <option value="20-09">20:00 – 09:00</option>
               </Select>
             </Field>
-            <p className="text-xs leading-relaxed text-faint">Plățile restante și riscurile critice rămân vizibile în aplicație.</p>
+            <p className="text-xs leading-relaxed text-faint">
+              Plățile restante și riscurile critice rămân vizibile în aplicație.
+            </p>
           </CardContent>
         </Card>
-        <Button className="w-full" loading={saving} onClick={() => void saveNotifications()}>
+        <Button
+          className="w-full"
+          loading={saving}
+          onClick={() => void saveNotifications()}
+        >
           Salvează notificările
         </Button>
       </div>
@@ -484,10 +647,25 @@ function NotificationSettings() {
   );
 }
 
-function NotificationSwitch({ checked, onChange, label, description }: { checked: boolean; onChange: (checked: boolean) => void; label: string; description: string }) {
+function NotificationSwitch({
+  checked,
+  onChange,
+  label,
+  description,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  description: string;
+}) {
   return (
     <div className="py-4 first:pt-0 last:pb-0">
-      <Switch checked={checked} onCheckedChange={onChange} label={label} description={description} />
+      <Switch
+        checked={checked}
+        onCheckedChange={onChange}
+        label={label}
+        description={description}
+      />
     </div>
   );
 }
@@ -674,8 +852,8 @@ function BillingSettings() {
               Alege planul potrivit
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Prețuri lunare în EUR. Paddle procesează abonamentele și
-              pachetele de credite Sarbato.
+              Prețuri lunare în EUR. Paddle procesează abonamentele și pachetele
+              de credite Sarbato.
             </p>
           </div>
           <Badge variant="neutral">
@@ -684,6 +862,24 @@ function BillingSettings() {
               (plan) => plan.key === billing.subscription.plan,
             )?.name ?? billing.subscription.plan}
           </Badge>
+        </div>
+        <div className="mt-3 text-sm text-muted" role="status">
+          {!canManage && (
+            <p>
+              Rolul tău permite doar consultarea planului. Proprietarul
+              evenimentului gestionează achizițiile.
+            </p>
+          )}
+          {!billing.checkoutAvailable ? (
+            <p>
+              Achizițiile sunt indisponibile. Paddle nu este activ sau
+              configurarea plăților este incompletă în acest mediu.
+            </p>
+          ) : billing.paddleEnvironment === "sandbox" ? (
+            <p>
+              Paddle este în modul de test. Operațiile nu încasează bani reali.
+            </p>
+          ) : null}
         </div>
         <div className="mt-5 grid gap-5 lg:grid-cols-3">
           {billing.plans.map((plan) => {
@@ -800,8 +996,15 @@ function BillingSettings() {
                   {pack.name} · {formatEuro(pack.amountMinor)}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-muted">
-                  {pack.description} Un SMS mai lung poate folosi mai multe
-                  credite dacă furnizorul îl facturează în mai multe segmente.
+                  Livrarea reală prin SMS și WhatsApp nu este conectată. Prețul
+                  pachetului este separat de activarea canalului.
+                  {pack.checkoutAvailable
+                    ? " Achiziția este disponibilă exclusiv pentru test."
+                    : billing.paddleEnvironment === "production"
+                      ? " Achiziția de credite este oprită în producție."
+                      : !billing.checkoutAvailable
+                        ? " Paddle este indisponibil."
+                        : " Prețul de test al pachetului lipsește din Paddle."}
                 </p>
               </div>
               <Button
@@ -810,13 +1013,10 @@ function BillingSettings() {
                 disabled={!canManage || !pack.checkoutAvailable}
                 loading={busyCreditPack}
                 onClick={() => void buyMessageCredits()}
-                title={
-                  pack.checkoutAvailable
-                    ? undefined
-                    : "Prețul pachetului trebuie configurat în Paddle"
-                }
               >
-                Cumpără 100 credite
+                {pack.checkoutAvailable
+                  ? "Testează achiziția a 100 de credite"
+                  : "Achiziție indisponibilă"}
               </Button>
             </div>
           ))}
@@ -838,7 +1038,10 @@ function BillingSettings() {
             {Object.entries(billing.usage).map(([key, metric]) => {
               const percent =
                 metric.limit > 0
-                  ? Math.min(100, Math.round((metric.used / metric.limit) * 100))
+                  ? Math.min(
+                      100,
+                      Math.round((metric.used / metric.limit) * 100),
+                    )
                   : metric.used > 0
                     ? 100
                     : 0;
@@ -909,7 +1112,10 @@ function BillingSettings() {
             </thead>
             <tbody>
               {entitlementRows.map((row) => (
-                <tr key={row.key} className="border-b border-line last:border-0">
+                <tr
+                  key={row.key}
+                  className="border-b border-line last:border-0"
+                >
                   <th className="px-3 py-3 font-medium text-muted">
                     {row.label}
                   </th>
@@ -918,10 +1124,7 @@ function BillingSettings() {
                       key={plan.key}
                       className="px-3 py-3 text-center text-muted"
                     >
-                      {formatEntitlement(
-                        row.key,
-                        plan.entitlements[row.key],
-                      )}
+                      {formatEntitlement(row.key, plan.entitlements[row.key])}
                     </td>
                   ))}
                 </tr>
@@ -1041,8 +1244,8 @@ function BillingSettings() {
                   : "Nu există încă o metodă de plată asociată"}
               </p>
               <p className="mt-1 text-xs text-faint">
-                Sarbato nu încasează și nu transferă plăți între organizatori
-                și furnizori.
+                Sarbato nu încasează și nu transferă plăți între organizatori și
+                furnizori.
               </p>
             </div>
             <Button
@@ -1096,23 +1299,35 @@ function formatEuro(amountMinor: number) {
 function AppearanceSettings() {
   const { toast } = useToast();
   const { theme } = useTheme();
-  const { demoMode, user, refresh } = useWorkspace();
-  const [density, setDensity] = React.useState("comfortable");
-  const [language, setLanguage] = React.useState(user?.preferences.locale ?? "ro-RO");
+  const { demoMode, refresh } = useWorkspace();
+
+  const language = "ro-RO";
   const [saving, setSaving] = React.useState(false);
 
   const saveAppearance = async () => {
     if (demoMode) {
-      toast({ title: "Mod demo", description: "Aspectul rămâne local pe acest dispozitiv.", variant: "info" });
+      toast({
+        title: "Mod demo",
+        description: "Aspectul rămâne local pe acest dispozitiv.",
+        variant: "info",
+      });
       return;
     }
     setSaving(true);
     try {
       await weddingOsApi.updatePreference({ locale: language, theme });
       await refresh();
-      toast({ title: "Preferințe salvate", description: "Limba și tema au fost sincronizate cu contul.", variant: "success" });
+      toast({
+        title: "Preferințe salvate",
+        description: "Limba și tema au fost sincronizate cu contul.",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Preferințele nu au fost salvate", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Preferințele nu au fost salvate",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setSaving(false);
     }
@@ -1121,23 +1336,59 @@ function AppearanceSettings() {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card>
-        <CardHeader><div><CardTitle>Temă vizuală</CardTitle><CardDescription>Alege aspectul potrivit pentru lumină și dispozitiv.</CardDescription></div></CardHeader>
+        <CardHeader>
+          <div>
+            <CardTitle>Temă vizuală</CardTitle>
+            <CardDescription>
+              Alege aspectul potrivit pentru lumină și dispozitiv.
+            </CardDescription>
+          </div>
+        </CardHeader>
         <CardContent>
           <ThemeSegmentedControl className="max-w-full overflow-x-auto" />
-          <p className="mt-3 text-xs leading-relaxed text-faint">Opțiunea „Sistem” urmărește automat setarea dispozitivului.</p>
+          <p className="mt-3 text-xs leading-relaxed text-faint">
+            Opțiunea „Sistem” urmărește automat setarea dispozitivului.
+          </p>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><div><CardTitle>Limbă și afișare</CardTitle><CardDescription>Preferințe locale pentru date și densitate.</CardDescription></div></CardHeader>
+        <CardHeader>
+          <div>
+            <CardTitle>Limbă și afișare</CardTitle>
+            <CardDescription>
+              Preferințe locale pentru date și densitate.
+            </CardDescription>
+          </div>
+        </CardHeader>
         <CardContent className="space-y-4">
-          <Field label="Limbă" htmlFor="appearance-language"><Select id="appearance-language" value={language} onChange={(event) => setLanguage(event.target.value)}><option value="ro-RO">Română</option><option value="en-US" disabled>English (în curând)</option></Select></Field>
-          <Field label="Densitatea interfeței" htmlFor="appearance-density">
-            <Select id="appearance-density" value={density} onChange={(event) => setDensity(event.target.value)}>
+          <Field
+            label="Limbă"
+            hint="Interfața este disponibilă momentan doar în română."
+            htmlFor="appearance-language"
+          >
+            <Select id="appearance-language" value={language} disabled>
+              <option value="ro-RO">Română</option>
+              <option value="en-US" disabled>
+                English (indisponibil)
+              </option>
+            </Select>
+          </Field>
+          <Field
+            label="Densitatea interfeței (opțiunea compactă este indisponibilă)"
+            htmlFor="appearance-density"
+          >
+            <Select id="appearance-density" value="comfortable" disabled>
               <option value="comfortable">Confortabilă</option>
               <option value="compact">Compactă</option>
             </Select>
           </Field>
-          <Button size="sm" loading={saving} onClick={() => void saveAppearance()}>Salvează aspectul</Button>
+          <Button
+            size="sm"
+            loading={saving}
+            onClick={() => void saveAppearance()}
+          >
+            Salvează aspectul
+          </Button>
         </CardContent>
       </Card>
     </div>
@@ -1147,9 +1398,13 @@ function AppearanceSettings() {
 function PersonalPrivacySettings() {
   const { toast } = useToast();
   const { user, demoMode } = useWorkspace();
-  const [privacy, setPrivacy] = React.useState<Awaited<ReturnType<typeof weddingOsApi.privacyOverview>> | null>(null);
+  const [privacy, setPrivacy] = React.useState<Awaited<
+    ReturnType<typeof weddingOsApi.privacyOverview>
+  > | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [busy, setBusy] = React.useState<"export" | "delete" | "cookies" | null>(null);
+  const [busy, setBusy] = React.useState<
+    "export" | "delete" | "cookies" | null
+  >(null);
 
   const load = React.useCallback(async () => {
     if (demoMode) {
@@ -1159,7 +1414,11 @@ function PersonalPrivacySettings() {
     try {
       setPrivacy(await weddingOsApi.privacyOverview());
     } catch (error) {
-      toast({ title: "Centrul de confidențialitate nu a fost încărcat", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Centrul de confidențialitate nu a fost încărcat",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setLoading(false);
     }
@@ -1170,19 +1429,30 @@ function PersonalPrivacySettings() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const updateCookies = async (key: "preferences" | "analytics" | "marketing", checked: boolean) => {
+  const updateCookies = async (
+    key: "preferences" | "analytics" | "marketing",
+    checked: boolean,
+  ) => {
     if (!privacy || demoMode) return;
     setBusy("cookies");
     try {
       await weddingOsApi.saveCookiePreferences({
-        preferences: key === "preferences" ? checked : privacy.cookie.preferences,
+        preferences:
+          key === "preferences" ? checked : privacy.cookie.preferences,
         analytics: key === "analytics" ? checked : privacy.cookie.analytics,
         marketing: key === "marketing" ? checked : privacy.cookie.marketing,
       });
       await load();
-      toast({ title: "Preferințele cookie au fost salvate", variant: "success" });
+      toast({
+        title: "Preferințele cookie au fost salvate",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Preferințele nu au fost salvate", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Preferințele nu au fost salvate",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setBusy(null);
     }
@@ -1193,52 +1463,206 @@ function PersonalPrivacySettings() {
     try {
       await weddingOsApi.requestPersonalDataExport();
       await load();
-      toast({ title: "Cerere de export înregistrată", description: "Datele vor fi pregătite într-un artefact securizat după verificare.", variant: "success" });
+      toast({
+        title: "Cerere de export înregistrată",
+        description:
+          "Datele vor fi pregătite într-un artefact securizat după verificare.",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Cererea nu a fost înregistrată", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Cererea nu a fost înregistrată",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setBusy(null);
     }
   };
 
+  const [deleting, setDeleting] = React.useState(false);
+  const [reason, setReason] = React.useState("");
   const requestDeletion = async () => {
     if (!user) return;
-    const reason = window.prompt("Descrie motivul cererii de ștergere (minimum 8 caractere):");
-    if (!reason || reason.trim().length < 8) return;
-    if (!window.confirm("Confirmi trimiterea cererii? Contul nu este șters instantaneu; cererea intră în verificare.")) return;
+    if (reason.trim().length < 8) return;
     setBusy("delete");
     try {
       await weddingOsApi.requestAccountDeletion(user.user.id, reason.trim());
+      setDeleting(false);
+      setReason("");
       await load();
-      toast({ title: "Cerere de ștergere înregistrată", description: "Cererea va fi verificată; anumite date pot fi păstrate pentru obligații contractuale, financiare, de securitate sau legale.", variant: "success" });
+      toast({
+        title: "Cerere de ștergere înregistrată",
+        description:
+          "Cererea va fi verificată; anumite date pot fi păstrate pentru obligații contractuale, financiare, de securitate sau legale.",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Cererea nu a fost înregistrată", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Cererea nu a fost înregistrată",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setBusy(null);
     }
   };
 
   if (loading) return <CardSkeleton lines={6} />;
-  if (demoMode) return <Card><CardHeader><div><CardTitle>Privacy Center</CardTitle><CardDescription>Demo-ul nu citește și nu modifică date privacy reale.</CardDescription></div></CardHeader></Card>;
-  if (!privacy) return <Card><CardContent className="p-5"><Button variant="outline" onClick={() => void load()}>Reîncarcă Privacy Center</Button></CardContent></Card>;
+  if (demoMode)
+    return (
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Privacy Center</CardTitle>
+            <CardDescription>
+              Demo-ul nu citește și nu modifică date privacy reale.
+            </CardDescription>
+          </div>
+        </CardHeader>
+      </Card>
+    );
+  if (!privacy)
+    return (
+      <Card>
+        <CardContent className="p-5">
+          <Button variant="outline" onClick={() => void load()}>
+            Reîncarcă Privacy Center
+          </Button>
+        </CardContent>
+      </Card>
+    );
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <Card>
-        <CardHeader><div><CardTitle>Privacy Center</CardTitle><CardDescription>Istoricul consimțămintelor, preferințele cookie și cererile privind datele tale.</CardDescription></div></CardHeader>
+        <CardHeader>
+          <div>
+            <CardTitle>Privacy Center</CardTitle>
+            <CardDescription>
+              Istoricul consimțămintelor, preferințele cookie și cererile
+              privind datele tale.
+            </CardDescription>
+          </div>
+        </CardHeader>
         <CardContent className="space-y-5">
-          <div className="rounded-lg bg-subtle p-3 text-sm leading-relaxed text-muted">{privacy.retentionNotice}</div>
+          <div className="rounded-lg bg-subtle p-3 text-sm leading-relaxed text-muted">
+            {privacy.retentionNotice}
+          </div>
           <div className="space-y-4">
-            <Switch checked={privacy.cookie.essential} disabled label="Cookie-uri esențiale" description="Necesare pentru autentificare, securitate și funcționarea platformei." />
-            <Switch checked={privacy.cookie.preferences} disabled={busy === "cookies"} onCheckedChange={(value) => void updateCookies("preferences", value)} label="Preferințe" description="Păstrează setările opționale ale interfeței." />
-            <Switch checked={privacy.cookie.analytics} disabled={busy === "cookies"} onCheckedChange={(value) => void updateCookies("analytics", value)} label="Analytics opțional" description="Dezactivat implicit; nu este încărcat fără acord." />
-            <Switch checked={privacy.cookie.marketing} disabled={busy === "cookies"} onCheckedChange={(value) => void updateCookies("marketing", value)} label="Marketing opțional" description="Dezactivat implicit și poate fi retras oricând." />
+            <Switch
+              checked={privacy.cookie.essential}
+              disabled
+              label="Cookie-uri esențiale"
+              description="Necesare pentru autentificare, securitate și funcționarea platformei."
+            />
+            <Switch
+              checked={privacy.cookie.preferences}
+              disabled={busy === "cookies"}
+              onCheckedChange={(value) =>
+                void updateCookies("preferences", value)
+              }
+              label="Preferințe"
+              description="Păstrează setările opționale ale interfeței."
+            />
+            <Switch
+              checked={privacy.cookie.analytics}
+              disabled={busy === "cookies"}
+              onCheckedChange={(value) =>
+                void updateCookies("analytics", value)
+              }
+              label="Analytics opțional"
+              description="Dezactivat implicit; nu este încărcat fără acord."
+            />
+            <Switch
+              checked={privacy.cookie.marketing}
+              disabled={busy === "cookies"}
+              onCheckedChange={(value) =>
+                void updateCookies("marketing", value)
+              }
+              label="Marketing opțional"
+              description="Dezactivat implicit și poate fi retras oricând."
+            />
           </div>
         </CardContent>
       </Card>
       <div className="space-y-5">
-        <Card><CardHeader><div><CardTitle>Cererile tale</CardTitle><CardDescription>{privacy.requests.length} cereri privacy · {privacy.deletions.length} cereri de ștergere</CardDescription></div></CardHeader><CardContent className="space-y-2"><Button className="w-full" variant="outline" loading={busy === "export"} onClick={() => void requestExport()}><Download className="size-4" />Solicită exportul datelor</Button><Button className="w-full" variant="destructive-outline" loading={busy === "delete"} onClick={() => void requestDeletion()}><Trash2 className="size-4" />Solicită ștergerea contului</Button></CardContent></Card>
-        <Card><CardHeader><div><CardTitle>Documente publice</CardTitle><CardDescription>Conținut provizoriu, versionat, care necesită review juridic înainte de lansarea publică.</CardDescription></div></CardHeader><CardContent className="space-y-2 text-sm"><a className="block text-brand hover:underline" href="/privacy">Politica de confidențialitate</a><a className="block text-brand hover:underline" href="/terms">Termeni de utilizare</a><a className="block text-brand hover:underline" href="/cookies">Politica cookie</a></CardContent></Card>
+        <Card>
+          <CardHeader>
+            <div>
+              <Modal
+                open={deleting}
+                title="Cerere de ștergere"
+                onClose={() => setDeleting(false)}
+              >
+                <p>
+                  Cererea intră în verificare. Contul rămâne activ până la
+                  procesare.
+                </p>
+                <Field label="Motiv (minimum 8 caractere)">
+                  <Input
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    maxLength={2000}
+                  />
+                </Field>
+                <Button
+                  disabled={reason.trim().length < 8 || busy === "delete"}
+                  onClick={() => void requestDeletion()}
+                >
+                  Confirmă trimiterea cererii
+                </Button>
+              </Modal>
+              <CardTitle>Cererile tale</CardTitle>
+              <CardDescription>
+                {privacy.requests.length} cereri privacy ·{" "}
+                {privacy.deletions.length} cereri de ștergere
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Button
+              className="w-full"
+              variant="outline"
+              loading={busy === "export"}
+              onClick={() => void requestExport()}
+            >
+              <Download className="size-4" />
+              Solicită exportul datelor
+            </Button>
+            <Button
+              className="w-full"
+              variant="destructive-outline"
+              loading={busy === "delete"}
+              onClick={() => setDeleting(true)}
+            >
+              <Trash2 className="size-4" />
+              Solicită ștergerea contului
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Documente publice</CardTitle>
+              <CardDescription>
+                Conținut provizoriu, versionat, care necesită review juridic
+                înainte de lansarea publică.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <a className="block text-brand hover:underline" href="/privacy">
+              Politica de confidențialitate
+            </a>
+            <a className="block text-brand hover:underline" href="/terms">
+              Termeni de utilizare
+            </a>
+            <a className="block text-brand hover:underline" href="/cookies">
+              Politica cookie
+            </a>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
@@ -1288,12 +1712,7 @@ function AggregatePrivacySettings() {
   }, [loadConsent]);
 
   const saveConsent = async () => {
-    if (
-      pendingEnabled === null ||
-      !currentWorkspace ||
-      !consent ||
-      demoMode
-    ) {
+    if (pendingEnabled === null || !currentWorkspace || !consent || demoMode) {
       setPendingEnabled(null);
       return;
     }
@@ -1384,7 +1803,11 @@ function AggregatePrivacySettings() {
           </div>
         </CardHeader>
         <CardContent>
-          <Button variant="outline" size="sm" onClick={() => void loadConsent()}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void loadConsent()}
+          >
             Reîncarcă
           </Button>
         </CardContent>
@@ -1392,9 +1815,7 @@ function AggregatePrivacySettings() {
     );
   }
 
-  const changedAt = consent.enabled
-    ? consent.consentedAt
-    : consent.revokedAt;
+  const changedAt = consent.enabled ? consent.consentedAt : consent.revokedAt;
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -1444,7 +1865,9 @@ function AggregatePrivacySettings() {
         <CardContent>
           <ul className="space-y-3 text-sm leading-relaxed text-muted">
             <li>Minimum 20 de spații eligibile pentru fiecare metrică.</li>
-            <li>Procente rotunjite; cohortele sunt afișate numai aproximativ.</li>
+            <li>
+              Procente rotunjite; cohortele sunt afișate numai aproximativ.
+            </li>
             <li>Fără nume, contacte, locații, date exacte, texte sau sume.</li>
             <li>Fereastră de 365 de zile, recalculată la 15 minute.</li>
           </ul>
@@ -1493,7 +1916,11 @@ function SecuritySettings() {
       setSessions(nextSessions);
       setSecurityEmail(preferences.securityEmail);
     } catch (error) {
-      toast({ title: "Securitatea contului nu a fost încărcată", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Securitatea contului nu a fost încărcată",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     } finally {
       setLoadingSessions(false);
     }
@@ -1508,33 +1935,61 @@ function SecuritySettings() {
     setSecurityEmail(checked);
     if (demoMode) return;
     try {
-      await weddingOsApi.updateNotificationPreference({ securityEmail: checked });
+      await weddingOsApi.updateNotificationPreference({
+        securityEmail: checked,
+      });
     } catch (error) {
       setSecurityEmail(!checked);
-      toast({ title: "Preferința nu a fost salvată", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Preferința nu a fost salvată",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     }
   };
 
   const requestPasswordChange = async () => {
     if (!user || demoMode) {
-      toast({ title: "Mod demo", description: "Schimbarea parolei necesită un cont real.", variant: "info" });
+      toast({
+        title: "Mod demo",
+        description: "Schimbarea parolei necesită un cont real.",
+        variant: "info",
+      });
       return;
     }
     try {
       await weddingOsApi.requestPasswordReset(user.user.email);
-      toast({ title: "Link securizat trimis", description: "Verifică e-mailul pentru schimbarea parolei.", variant: "success" });
+      toast({
+        title: "Link securizat trimis",
+        description: "Verifică e-mailul pentru schimbarea parolei.",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Linkul nu a fost trimis", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Linkul nu a fost trimis",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     }
   };
 
   const revokeSession = async (session: SessionSummary) => {
     try {
       await weddingOsApi.revokeSession(session.id);
-      setSessions((current) => current.filter((item) => item.id !== session.id));
-      toast({ title: "Sesiune închisă", description: session.userAgent ?? "Dispozitiv", variant: "success" });
+      setSessions((current) =>
+        current.filter((item) => item.id !== session.id),
+      );
+      toast({
+        title: "Sesiune închisă",
+        description: session.userAgent ?? "Dispozitiv",
+        variant: "success",
+      });
     } catch (error) {
-      toast({ title: "Sesiunea nu a fost închisă", description: apiErrorMessage(error), variant: "error" });
+      toast({
+        title: "Sesiunea nu a fost închisă",
+        description: apiErrorMessage(error),
+        variant: "error",
+      });
     }
   };
 
@@ -1542,34 +1997,111 @@ function SecuritySettings() {
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       <div className="space-y-5">
         <Card>
-          <CardHeader><div><CardTitle className="flex items-center gap-2"><LockKeyhole className="size-4.5 text-brand" aria-hidden />Autentificare</CardTitle><CardDescription>Protejează accesul la datele evenimentului.</CardDescription></div></CardHeader>
+          <CardHeader>
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <LockKeyhole className="size-4.5 text-brand" aria-hidden />
+                Autentificare
+              </CardTitle>
+              <CardDescription>
+                Protejează accesul la datele evenimentului.
+              </CardDescription>
+            </div>
+          </CardHeader>
           <CardContent className="divide-y divide-line">
-            <div className="pb-4"><Switch checked={false} disabled label="Verificare în doi pași" description="Activarea pentru acest tip de cont nu este disponibilă încă." /></div>
-            <div className="py-4"><Switch checked={securityEmail} onCheckedChange={(checked) => void changeSecurityEmail(checked)} label="Alerte de securitate prin e-mail" description="Primește alerte pentru autentificări și modificări sensibile." /></div>
-            <div className="flex items-center justify-between gap-4 pt-4"><div><p className="text-sm font-medium text-ink">Parolă</p><p className="text-xs text-muted">Schimbarea parolei revocă toate sesiunile active</p></div><Button variant="outline" size="sm" onClick={() => void requestPasswordChange()}><KeyRound className="size-3.5" aria-hidden />Schimbă</Button></div>
+            <div className="pb-4">
+              <Switch
+                checked={false}
+                disabled
+                label="Verificare în doi pași"
+                description="Activarea pentru acest tip de cont nu este disponibilă încă."
+              />
+            </div>
+            <div className="py-4">
+              <Switch
+                checked={securityEmail}
+                onCheckedChange={(checked) => void changeSecurityEmail(checked)}
+                label="Alerte de securitate prin e-mail"
+                description="Primește alerte pentru autentificări și modificări sensibile."
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4 pt-4">
+              <div>
+                <p className="text-sm font-medium text-ink">Parolă</p>
+                <p className="text-xs text-muted">
+                  Schimbarea parolei revocă toate sesiunile active
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void requestPasswordChange()}
+              >
+                <KeyRound className="size-3.5" aria-hidden />
+                Schimbă
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><div><CardTitle>Sesiuni active</CardTitle><CardDescription>Dispozitive conectate în ultimele 30 de zile.</CardDescription></div></CardHeader>
+          <CardHeader>
+            <div>
+              <CardTitle>Sesiuni active</CardTitle>
+              <CardDescription>
+                Dispozitive conectate în ultimele 30 de zile.
+              </CardDescription>
+            </div>
+          </CardHeader>
           <CardContent className="divide-y divide-line">
-            {loadingSessions && <p className="py-4 text-sm text-muted">Se încarcă sesiunile…</p>}
-            {!loadingSessions && sessions.length === 0 && <p className="py-4 text-sm text-muted">Nu există sesiuni active în afara modului demo.</p>}
+            {loadingSessions && (
+              <p className="py-4 text-sm text-muted">Se încarcă sesiunile…</p>
+            )}
+            {!loadingSessions && sessions.length === 0 && (
+              <p className="py-4 text-sm text-muted">
+                Nu există sesiuni active în afara modului demo.
+              </p>
+            )}
             {sessions.map((session) => (
-              <Session key={session.id} session={session} onRevoke={() => void revokeSession(session)} />
+              <Session
+                key={session.id}
+                session={session}
+                onRevoke={() => void revokeSession(session)}
+              />
             ))}
           </CardContent>
         </Card>
       </div>
 
       <Card className="h-fit">
-        <CardHeader><div><CardTitle>Date și confidențialitate</CardTitle><CardDescription>Ai control asupra datelor contului.</CardDescription></div></CardHeader>
+        <CardHeader>
+          <div>
+            <CardTitle>Date și confidențialitate</CardTitle>
+            <CardDescription>
+              Ai control asupra datelor contului.
+            </CardDescription>
+          </div>
+        </CardHeader>
         <CardContent className="space-y-2">
-          <Link href="/settings?tab=privacy" className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm text-muted transition-colors hover:bg-subtle hover:text-ink">
-            <Download className="size-4 text-faint" aria-hidden /><span className="flex-1">Exportă datele contului</span><ChevronRight className="size-4 text-faint" aria-hidden />
+          <Link
+            href="/settings?tab=privacy"
+            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm text-muted transition-colors hover:bg-subtle hover:text-ink"
+          >
+            <Download className="size-4 text-faint" aria-hidden />
+            <span className="flex-1">Exportă datele contului</span>
+            <ChevronRight className="size-4 text-faint" aria-hidden />
           </Link>
-          <button type="button" disabled title="Disponibil într-o etapă viitoare" className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm text-muted opacity-60">
-            <ShieldCheck className="size-4 text-faint" aria-hidden /><span className="flex-1">Vezi jurnalul de acces</span><ChevronRight className="size-4 text-faint" aria-hidden />
+          <button
+            type="button"
+            disabled
+            title="Disponibil într-o etapă viitoare"
+            className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-2 py-2.5 text-left text-sm text-muted opacity-60"
+          >
+            <ShieldCheck className="size-4 text-faint" aria-hidden />
+            <span className="flex-1">
+              Jurnal de acces indisponibil · poți verifica sesiunile active
+            </span>
+            <ChevronRight className="size-4 text-faint" aria-hidden />
           </button>
         </CardContent>
       </Card>
@@ -1577,16 +2109,36 @@ function SecuritySettings() {
   );
 }
 
-function Session({ session, onRevoke }: { session: SessionSummary; onRevoke: () => void }) {
+function Session({
+  session,
+  onRevoke,
+}: {
+  session: SessionSummary;
+  onRevoke: () => void;
+}) {
   const isMobile = /iphone|android|mobile/i.test(session.userAgent ?? "");
   const Icon = isMobile ? Smartphone : Laptop;
-  const title = session.userAgent?.split(" ").slice(0, 4).join(" ") || "Dispozitiv necunoscut";
+  const title =
+    session.userAgent?.split(" ").slice(0, 4).join(" ") ||
+    "Dispozitiv necunoscut";
   const detail = `${session.ipAddress ?? "IP necunoscut"} · activ ${formatDateLong(session.lastSeenAt)}`;
   return (
     <div className="flex items-center gap-3 py-4 first:pt-0 last:pb-0">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-subtle text-muted"><Icon className="size-5" aria-hidden /></span>
-      <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="truncate text-sm font-medium text-ink">{title}</p>{session.current && <Badge variant="success">Curentă</Badge>}</div><p className="text-xs text-faint">{detail}</p></div>
-      {!session.current && <Button variant="ghost" size="sm" onClick={onRevoke}>Deconectează</Button>}
+      <span className="flex size-10 items-center justify-center rounded-xl bg-subtle text-muted">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-medium text-ink">{title}</p>
+          {session.current && <Badge variant="success">Curentă</Badge>}
+        </div>
+        <p className="text-xs text-faint">{detail}</p>
+      </div>
+      {!session.current && (
+        <Button variant="ghost" size="sm" onClick={onRevoke}>
+          Deconectează
+        </Button>
+      )}
     </div>
   );
 }

@@ -565,7 +565,7 @@ export default function TimelinePage() {
           {timeline.phases.map((phase) => {
             const isOpen = expanded.has(phase.id);
             return (
-              <Card key={phase.id}>
+              <Card key={phase.id} data-result-id={phase.id}>
                 <button
                   className="flex w-full items-center gap-3 p-4 text-left"
                   onClick={() =>
@@ -818,7 +818,7 @@ function MilestoneRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-line bg-elevated p-3">
+    <div data-result-id={milestone.id} className="flex items-center gap-3 rounded-lg border border-line bg-elevated p-3">
       <button
         onClick={onToggle}
         disabled={!canWrite}

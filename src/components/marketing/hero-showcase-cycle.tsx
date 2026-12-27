@@ -2,29 +2,56 @@
 
 import * as React from "react";
 import type { ReactNode } from "react";
+import { ArrowDown } from "lucide-react";
+import { heroInvitation as copy } from "@/content/marketing/sarbato";
+import { useInvitationPreview } from "./invitation-preview";
 import { HeroInvitationDemo } from "./hero-invitation-demo";
 import styles from "./product-first-control-room.module.css";
 
-const dashboardDwellMs = 3600;
+const dashboardDwellMs = 3000;
 const phoneMorphMs = 520;
 const invitationReviewMs = 3000;
 const phoneReturnMs = 520;
 
 type ShowcaseView = "dashboard" | "morphing" | "invitation" | "returning";
 
-export function HeroShowcaseCycle({
-  dashboard,
-}: {
-  dashboard: ReactNode;
-}) {
-  const [view, setView] = React.useState<ShowcaseView>("dashboard");
-  const [autoTransitionCancelled, setAutoTransitionCancelled] =
-    React.useState(false);
+export function HeroShowcaseCycle({ dashboard }: { dashboard: ReactNode }) {
+  const showcase = React.useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = React.useState(false);
+  const [cycleView, setView] = React.useState<ShowcaseView>("dashboard");
+  const [paused, setPaused] = React.useState(false);
+  const { confirmed, selected } = useInvitationPreview();
+  const view = selected ?? cycleView;
+  const autoTransitionCancelled = paused || selected !== null || confirmed;
   const [invitationPresentationComplete, setInvitationPresentationComplete] =
     React.useState(false);
 
   React.useEffect(() => {
-    if (autoTransitionCancelled) return;
+    const element = showcase.current;
+    if (!element || autoTransitionCancelled) return;
+    let inViewport = false;
+    const syncVisibility = () => {
+      const active = inViewport && !document.hidden;
+      setVisible(active);
+      if (!active) {
+        setView("dashboard");
+        setInvitationPresentationComplete(false);
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting;
+      syncVisibility();
+    });
+    observer.observe(element);
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, [autoTransitionCancelled]);
+
+  React.useEffect(() => {
+    if (!visible || autoTransitionCancelled) return;
     let nextView: ShowcaseView | undefined;
     let delay = 0;
 
@@ -47,7 +74,7 @@ export function HeroShowcaseCycle({
       setView(nextView);
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [autoTransitionCancelled, view]);
+  }, [autoTransitionCancelled, view, visible]);
 
   React.useEffect(() => {
     if (
@@ -66,7 +93,7 @@ export function HeroShowcaseCycle({
   }, [autoTransitionCancelled, invitationPresentationComplete, view]);
 
   const stopAutoCycle = React.useCallback(() => {
-    setAutoTransitionCancelled(true);
+    setPaused(true);
   }, []);
 
   const finishInvitationPresentation = React.useCallback(() => {
@@ -75,16 +102,26 @@ export function HeroShowcaseCycle({
 
   return (
     <div
+      ref={showcase}
       id="produs"
+      tabIndex={-1}
       className={styles.heroShowcaseCycle}
       data-hero-thread-end
       data-testid="product-showcase"
       data-showcase-view={view}
-      data-auto-cycle={autoTransitionCancelled ? "paused" : "running"}
+      data-auto-cycle={
+        !visible || autoTransitionCancelled ? "paused" : "running"
+      }
       role="region"
       aria-label="Previzualizare produs Sarbato"
-      onFocusCapture={stopAutoCycle}
-      onPointerDownCapture={stopAutoCycle}
+      onFocusCapture={(event) => {
+        if (event.target !== event.currentTarget) stopAutoCycle();
+      }}
+      onPointerDownCapture={(event) => {
+        if (view === "dashboard" && (event.target as Element).closest("a")) {
+          stopAutoCycle();
+        }
+      }}
     >
       <div
         className={styles.heroShowcaseDashboard}
@@ -120,6 +157,12 @@ export function HeroShowcaseCycle({
           </div>
         ) : null}
       </div>
+      {confirmed && view === "invitation" && (
+        <a className={styles.replyLink} href="#invitatii">
+          {copy.seeReply}
+          <ArrowDown aria-hidden size={16} />
+        </a>
+      )}
     </div>
   );
 }

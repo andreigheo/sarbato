@@ -82,7 +82,7 @@ export function StatCard({
   );
   if (href)
     return (
-      <Link href={href} className={classes}>
+      <Link prefetch={false} href={href} className={classes}>
         {content}
       </Link>
     );

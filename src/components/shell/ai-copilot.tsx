@@ -758,12 +758,9 @@ export function AICopilot() {
             </p>
           </div>
         ) : null}
-        {run?.status === "completed" && run.fallbackUsed ? (
-          <div className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
-            Providerul configurat nu a fost disponibil. Răspunsul a fost generat
-            prin fallback determinist; nu este prezentat ca răspuns AI extern.
-          </div>
-        ) : null}
+        {run?.status==="completed"&&<p className="rounded-lg border border-line bg-subtle px-3 py-2 text-xs text-muted">
+ {run.fallbackUsed?"Răspuns local de rezervă. Serviciul configurat nu a furnizat un rezultat utilizabil.":run.provider?.startsWith("deterministic")?"Sursă · reguli locale":run.provider?"Sursă · "+run.provider+(run.model?" · "+run.model:""):"Sursă indisponibilă"}
+ </p>}
 
         {run?.sources?.length ? (
           <div className="rounded-xl border border-line">

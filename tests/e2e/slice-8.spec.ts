@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import {
   expect,
   request as playwrightRequest,
@@ -837,7 +838,10 @@ test("E2E 29 — Demo Event Day performs zero API mutations", async ({
   ]);
   await page.goto("/event-day?demo=1");
   await expect(page.getByText(/demo/i).first()).toBeVisible();
-  await page.waitForTimeout(500);
+  await page.goto("/archive?demo=1");
+  await page.getByLabel("Caută în arhivă").fill("Familia Pop");
+  await expect(page.getByText("Planul meselor · Familia Pop")).toBeVisible();
+  await expect(page.getByText(/Restaurează/)).toHaveCount(0);
   expect(mutations).toBe(0);
 });
 
@@ -1368,7 +1372,11 @@ async function createVerifiedAccount(label: string): Promise<Account> {
   return { email, userId: registered.userId, api };
 }
 
-async function createReadyWorkspace(api: APIRequestContext, title: string) {
+async function createReadyWorkspace(
+  api: APIRequestContext,
+  title: string,
+  userId = owner.userId,
+) {
   const workspace = await apiData<{ id: string }>(
     await api.post("/api/v1/workspaces", {
       headers: mutationHeaders({
@@ -1386,13 +1394,13 @@ async function createReadyWorkspace(api: APIRequestContext, title: string) {
   );
   await ownerDatabase.workspaceSubscription.upsert({
     where: { workspaceId: workspace.id },
-    update: { planKey: "PRO", status: "ACTIVE", updatedById: owner.userId },
+    update: { planKey: "PRO", status: "ACTIVE", updatedById: userId },
     create: {
       workspaceId: workspace.id,
       planKey: "PRO",
       status: "ACTIVE",
-      createdById: owner.userId,
-      updatedById: owner.userId,
+      createdById: userId,
+      updatedById: userId,
     },
   });
   const draft = await apiData<{ version: number }>(
@@ -1507,3 +1515,207 @@ async function waitForJob(jobId: string) {
     .toBe("completed");
   return value;
 }
+
+test("E2E 30 — private gallery follows moderation, publication and withdrawal", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  page.setDefaultTimeout(15000);
+  const caption = "Apus în grădină",
+    name = "Album de seară";
+  const uploaded = await uploadGuestMoment(
+    validPng(),
+    "image/png",
+    "garden.png",
+    caption,
+  );
+  await waitForMoment(uploaded.id, "PENDING_REVIEW");
+  await authorizePage(page, owner);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/moments");
+  await page
+    .locator('[data-result-id="' + uploaded.id + '"]')
+    .getByRole("button", { name: "Aprobă" })
+    .click();
+  await waitForMoment(uploaded.id, "APPROVED");
+  await page.getByText("Galerie nouă", { exact: true }).click();
+  await page.getByLabel("Numele galeriei").fill(name);
+  await page.getByLabel("Evenimentul galeriei").selectOption(eventId);
+  await page.getByLabel("Cine poate vedea galeria").selectOption("family");
+  await page.getByRole("checkbox", { name: /Familia Izolată/ }).check();
+  await button("Creează galeria").click();
+  await button("Adaugă · " + caption).click();
+  await expect(button("Publică galeria")).toBeDisabled();
+  await button("Salvează selecția").click();
+  await expect(button("Publică galeria")).toBeEnabled();
+  const visible = async (token: string) =>
+    (
+      (await guestJson("/api/v1/guest/gallery?token=" + token)) as {
+        items: Resource[];
+      }
+    ).items.find((row) => row.name === name);
+  expect(await visible(secondGuestToken)).toBeUndefined();
+  const draft = await ownerDatabase.galleryCollection.findFirstOrThrow({
+    where: { workspaceId, name },
+  });
+  const hidden = await moderateMoment(
+    await waitForMoment(uploaded.id, "APPROVED"),
+    "HIDE",
+  );
+  const stale = await owner.api.post(
+    `/api/v1/workspaces/${workspaceId}/galleries/${draft.id}/publish`,
+    {
+      headers: mutationHeaders({
+        "If-Match": `"${draft.version}"`,
+        "Idempotency-Key": randomUUID(),
+      }),
+    },
+  );
+  expect(stale.status()).toBe(409);
+  await moderateMoment(hidden, "RESTORE");
+  await page.reload();
+  await page.getByLabel("Colecția activă").selectOption(draft.id);
+  await button("Publică galeria").click();
+  await button("Confirmă publicarea").click();
+  await expect(button("Retrage galeria")).toBeVisible();
+  expect(await visible(guestToken)).toBeUndefined();
+  expect(await visible(secondGuestToken)).toMatchObject({ id: draft.id });
+  expect(await visible(secondGuestToken)).not.toHaveProperty("householdIds");
+  const guest = await page.context().newPage();
+  await guest.goto("/guest/companion?token=" + secondGuestToken);
+  const photo = guest.getByRole("img", { name: caption });
+  await photo.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => photo.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await button("Retrage galeria").click();
+  await button("Confirmă retragerea").click();
+  await expect(button("Publică galeria")).toBeVisible();
+  expect(await visible(secondGuestToken)).toBeUndefined();
+  const preview = await guest.request.get(
+    `/api/v1/guest/moments/${uploaded.id}/preview?token=${secondGuestToken}`,
+    { maxRedirects: 0 },
+  );
+  expect([403, 404]).toContain(preview.status());
+  await guest.close();
+});
+
+test("E2E 31 — first list, second page check-in, CSV, guarded completion and archive", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  page.setDefaultTimeout(15000);
+  const account = await createVerifiedAccount("day-owner");
+  const { workspaceId: id } = await createReadyWorkspace(
+    account.api,
+    "Ziua evenimentului E2E",
+    account.userId,
+  );
+  const family = await ownerDatabase.household.create({
+    data: { workspaceId: id, name: "Grup E2E" },
+  });
+  await ownerDatabase.guest.createMany({
+    data: Array.from({ length: 105 }, (_, i) => ({
+      workspaceId: id,
+      householdId: family.id,
+      firstName: "Persoana",
+      lastName: "Test" + String(i).padStart(3, "0"),
+    })),
+  });
+  const base = "/api/v1/workspaces/" + id;
+  const first = await apiData<{ items: unknown[] }>(
+    await account.api.get(base + "/guests?limit=100&sort=last_name"),
+  );
+  expect(first.items).toHaveLength(100);
+  expect(JSON.stringify(first.items)).not.toContain("Test104");
+  await authorizePage(page, account);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/event-day");
+  await button("Creează planul operațional").click();
+  await button("Creează planul").click();
+  await button("Publică planul").click();
+  await button("Pornește live").click();
+  await expect(button("Pune pe pauză")).toBeVisible();
+  await page.goto("/event-day?checklistItem=all");
+  await page.getByLabel("Numele listei").fill("Intrare");
+  await button("Creează lista").click();
+  await page.getByLabel("Verificare nouă").fill("Verifică sala");
+  await button("Adaugă verificarea").click();
+  await expect(button("Finalizează")).toBeVisible();
+  await page.goto("/event-day?checkInSession=all");
+  await button("Creează sesiunea").click();
+  await button("Pregătește sesiunea").click();
+  await button("Deschide sesiunea").click();
+  await button("Check-in manual").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Caută invitatul").fill("Test104");
+  await dialog.locator("select").selectOption({ index: 1 });
+  await dialog.locator("textarea").fill("Verificat la intrare");
+  await button("Salvează").click();
+  await expect(
+    page.getByText("Check-in înregistrat", { exact: true }),
+  ).toBeVisible();
+  await button("Exportă").click();
+  await page.getByLabel("Raport").selectOption("CHECK_IN_MANIFEST");
+  const download = page.waitForEvent("download");
+  await button("Generează și descarcă").click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv.split("\n").find((line) => line.includes("Test104"))).toMatch(
+    /[,;"]CHECKED_IN/,
+  );
+  await page.goto("/post-event");
+  await expect(button("Închide evenimentul")).toBeDisabled();
+  const live = await ownerDatabase.weddingDayPlan.findFirstOrThrow({
+    where: { workspaceId: id, status: "LIVE" },
+  });
+  const denied = await account.api.post(
+    base + "/event-day/plans/" + live.id + "/complete",
+    {
+      headers: mutationHeaders({
+        "If-Match": `"${live.version}"`,
+        "Idempotency-Key": randomUUID(),
+      }),
+    },
+  );
+  expect(denied.status()).toBe(409);
+  await page.goto("/event-day?checkInSession=all");
+  await button("Închide sesiunea").click();
+  await button("Confirmă închiderea").click();
+  await expect(button("Creează sesiunea")).toBeVisible();
+  await page.goto("/event-day?checklistItem=all");
+  await button("Finalizează").click();
+  await expect(button("Redeschide")).toBeVisible();
+  await page.goto("/post-event");
+  await expect(button("Închide evenimentul")).toBeEnabled();
+  await button("Adaugă un pas").click();
+  await page.locator("#post-event-title").fill("Predă cheile");
+  await button("Creează pasul").click();
+  await expect(page.getByText("Predă cheile", { exact: true })).toBeVisible();
+  await expect(button("Închide evenimentul")).toBeDisabled();
+  await button("Finalizează").click();
+  await button("Închide evenimentul").click();
+  await button("Confirmă închiderea").click();
+  await page.getByText("Vezi istoricul în arhivă").click();
+  const item = await ownerDatabase.weddingDayChecklistItem.findFirstOrThrow({
+    where: { workspaceId: id },
+  });
+  const reopen = await account.api.post(
+    base + "/event-day/checklist-items/" + item.id + "/transitions",
+    {
+      headers: mutationHeaders({ "If-Match": `"${item.version}"` }),
+      data: { transition: "REOPEN" },
+    },
+  );
+  expect(reopen.status()).toBe(409);
+  const search = page.getByLabel("Caută în arhivă");
+  await search.fill("fără rezultate");
+  const saved = page.getByText(live.name, { exact: true });
+  await expect(saved).toHaveCount(0);
+  await search.fill(live.name);
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await expect(saved).toBeVisible();
+  await expect(page.getByText(/Restaurează/)).toHaveCount(0);
+});

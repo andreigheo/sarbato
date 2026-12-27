@@ -736,6 +736,31 @@ export class IntelligenceController {
     return apiResponse(request, data, { version: resourceVersion(data) });
   }
 
+  @Post("risks/:riskId/mitigations/:mitigationId/task")
+  @RequireCapability("risk.write")
+  async mitigationTask(
+    @CurrentAuth() auth: AuthenticatedSession,
+    @Param("workspaceId") workspaceId: string,
+    @Param("riskId") riskId: string,
+    @Param("mitigationId") mitigationId: string,
+    @Req() request: WeddingOsRequest,
+  ) {
+    if (!request.membership?.capabilities.includes("task.write"))
+      problem(
+        "FORBIDDEN",
+        HttpStatus.FORBIDDEN,
+        "Nu ai dreptul de a crea sarcini.",
+      );
+    return apiResponse(
+      request,
+      await this.service.mitigationTask(
+        auth.userId,
+        uuid(workspaceId),
+        uuid(riskId),
+        uuid(mitigationId),
+      ),
+    );
+  }
   @Post("risks/:riskId/mitigations")
   @RequireCapability("risk.write")
   async mitigation(
@@ -1109,7 +1134,7 @@ export class IntelligenceController {
   }
 
   @Get("automation-rules/:ruleId/executions")
-  @RequireCapability("automation.read")
+  @RequireCapability("automation.view_executions")
   async automationExecutions(
     @CurrentAuth() auth: AuthenticatedSession,
     @Param("workspaceId") workspaceId: string,
@@ -1122,6 +1147,7 @@ export class IntelligenceController {
         auth.userId,
         uuid(workspaceId),
         uuid(ruleId),
+        request.membership?.capabilities.includes("team.read") ?? false,
       ),
     );
   }
@@ -1294,6 +1320,26 @@ export class IntelligenceController {
     );
   }
 
+  @Post("automation-executions/:executionId/retry")
+  @RequireCapability("automation.execute")
+  async retryAutomation(
+    @CurrentAuth() auth: AuthenticatedSession,
+    @Param("workspaceId") workspaceId: string,
+    @Param("executionId") executionId: string,
+    @Headers("if-match") version: string | undefined,
+    @Req() request: WeddingOsRequest,
+  ) {
+    return apiResponse(
+      request,
+      await this.service.retryAutomation(
+        auth.userId,
+        uuid(workspaceId),
+        uuid(executionId),
+        parseVersion(version),
+        request.correlationId,
+      ),
+    );
+  }
   @Get("automation-executions")
   @RequireCapability("automation.view_executions")
   async allAutomationExecutions(

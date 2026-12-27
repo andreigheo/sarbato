@@ -54,6 +54,8 @@ export class PaddleService {
   get messageCreditsEnabled() {
     return (
       this.enabled &&
+      // No billable SMS/WhatsApp delivery adapter is connected yet.
+      this.paddleEnvironment === "sandbox" &&
       Boolean(this.environment.PADDLE_MESSAGE_CREDITS_100_PRICE_ID)
     );
   }
@@ -131,12 +133,8 @@ export class PaddleService {
         },
       }),
     });
-    if (!response.data.checkout.url)
-      problem(
-        "PADDLE_CHECKOUT_UNAVAILABLE",
-        HttpStatus.BAD_GATEWAY,
-        "Checkout Paddle indisponibil",
-      );
+    if (!response.data?.id || !response.data.checkout?.url)
+      this.requestFailed("/transactions");
     return {
       transactionId: response.data.id,
       checkoutUrl: response.data.checkout.url,
@@ -178,12 +176,8 @@ export class PaddleService {
         },
       }),
     });
-    if (!response.data.checkout.url)
-      problem(
-        "PADDLE_CHECKOUT_UNAVAILABLE",
-        HttpStatus.BAD_GATEWAY,
-        "Checkout Paddle indisponibil",
-      );
+    if (!response.data?.id || !response.data.checkout?.url)
+      this.requestFailed("/transactions");
     return {
       transactionId: response.data.id,
       checkoutUrl: response.data.checkout.url,
@@ -236,7 +230,12 @@ export class PaddleService {
   }
 
   checkoutUrl(transactionId: string) {
-    return `${this.environment.WEB_URL}/checkout?transaction_id=${encodeURIComponent(transactionId)}`;
+    const url = new URL(
+      this.environment.PADDLE_CHECKOUT_URL ??
+        `${this.environment.WEB_URL}/checkout`,
+    );
+    url.searchParams.set("_ptxn", transactionId);
+    return url.toString();
   }
 
   planFromProviderData(data: Record<string, unknown>): {
@@ -360,7 +359,7 @@ export class PaddleService {
       typeof (parsed as Record<string, unknown>).event_id !== "string" ||
       typeof (parsed as Record<string, unknown>).event_type !== "string" ||
       typeof (parsed as Record<string, unknown>).occurred_at !== "string" ||
-      typeof (parsed as Record<string, unknown>).data !== "object"
+      !objectValue((parsed as Record<string, unknown>).data)
     ) {
       problem(
         "SUBSCRIPTION_EVENT_INVALID",
@@ -447,6 +446,20 @@ export class PaddleService {
     this.verifiedPrices.add(priceId);
   }
 
+  private requestFailed(path: string): never {
+    if (path === "/transactions")
+      problem(
+        "CHECKOUT_RECOVERY_PENDING",
+        HttpStatus.BAD_GATEWAY,
+        "Plata necesită reconciliere. Reîncearcă mai târziu.",
+      );
+    problem(
+      "PADDLE_REQUEST_FAILED",
+      HttpStatus.BAD_GATEWAY,
+      "Paddle nu a răspuns.",
+    );
+  }
+
   private async call<T>(path: string, init: RequestInit): Promise<T> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
@@ -458,8 +471,14 @@ export class PaddleService {
         ...init.headers,
       },
       signal: AbortSignal.timeout(15_000),
-    });
+    }).catch(() => this.requestFailed(path));
+    if (
+      path === "/transactions" &&
+      (response.status >= 500 || response.status === 408)
+    )
+      this.requestFailed(path);
     const payload = (await response.json().catch(() => null)) as T | null;
+    if (response.ok && !payload) this.requestFailed(path);
     if (!response.ok || !payload)
       problem(
         "PADDLE_REQUEST_FAILED",

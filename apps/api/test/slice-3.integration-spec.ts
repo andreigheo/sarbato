@@ -5,7 +5,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import request from "supertest";
 import type { Prisma } from "@weddingos/database";
 import { PrismaClient } from "@weddingos/database";
-import { assertDestructiveDatabasePurpose } from "./database-identity";
+import { cleanIntegrationDatabase } from "./database-identity";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module";
 import { ProblemFilter } from "../src/common/problem.filter";
@@ -43,7 +43,7 @@ describe.sequential("Slice 3 guest journey integration", () => {
   let submissionVersion = 1;
 
   beforeAll(async () => {
-    await cleanDatabase();
+    await cleanIntegrationDatabase(database);
     const testingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -2083,23 +2083,94 @@ describe.sequential("Slice 3 guest journey integration", () => {
       where: { workspaceId, householdId, revokedAt: null },
       data: { preferredLanguage: "ro" },
     });
-    const segmentedCampaign = await owner.agent
-      .post(`/api/v1/workspaces/${workspaceId}/campaigns`)
-      .set("Origin", origin)
-      .set("Idempotency-Key", `campaign-segment-${randomUUID()}`)
+    const campaignPath = `/api/v1/workspaces/${workspaceId}/campaigns`;
+    const key = `campaign-segment-${randomUUID()}`;
+    const input = {
+      name: "Segment internațional",
+      purpose: "INFORMATION_UPDATE",
+      channel: "EMAIL",
+      invitationVersionId: site.body.data.published.id,
+      template: { subject: "Detalii", body: "Mesaj segmentat." },
+      audienceFilter: {
+        householdIds: [householdId],
+        countries: ["România"],
+        preferredLanguages: ["ro"],
+      },
+    };
+    const create = (name = input.name) =>
+      owner.agent
+        .post(campaignPath)
+        .set("Origin", origin)
+        .set("Idempotency-Key", key)
+        .send({ ...input, name });
+    const [initial, repeated] = await Promise.all([
+      create().expect(201),
+      create().expect(201),
+    ]);
+    expect(initial.body.data.id).toBe(repeated.body.data.id);
+    await create("Different payload").expect(409);
+    await database.idempotencyRecord.updateMany({
+      where: { workspaceId, operation: "campaign.create", key },
+      data: { expiresAt: new Date(0) },
+    });
+    const segmentedCampaign = await create().expect(201);
+    expect(segmentedCampaign.body.data.id).not.toBe(initial.body.data.id);
+    const original = initial.body.data;
+    const schedulePreview = await owner.agent
+      .get(`${campaignPath}/${original.id}/audience-preview`)
+      .expect(200);
+    const transition = (version: number) =>
+      owner.agent
+        .post(`${campaignPath}/${original.id}/transitions`)
+        .set("Origin", origin)
+        .set("If-Match", `"${version}"`)
+        .set("Idempotency-Key", randomUUID());
+    const scheduled = await transition(original.version)
       .send({
-        name: "Segment internațional",
-        purpose: "INFORMATION_UPDATE",
-        channel: "EMAIL",
-        invitationVersionId: site.body.data.published.id,
-        template: { subject: "Detalii", body: "Mesaj segmentat." },
-        audienceFilter: {
-          householdIds: [householdId],
-          countries: ["România"],
-          preferredLanguages: ["ro"],
-        },
+        transition: "SCHEDULE",
+        scheduledAt: new Date(Date.now() + 3000).toISOString(),
+        audienceRevision: schedulePreview.body.data.audienceRevision,
       })
       .expect(201);
+    const cancelled = await transition(scheduled.body.data.campaign.version)
+      .send({ transition: "CANCEL" })
+      .expect(201);
+    expect(cancelled.body.data.campaign.status).toBe("cancelled");
+    await expect
+      .poll(
+        async () =>
+          (
+            await database.backgroundJob.findUniqueOrThrow({
+              where: { id: scheduled.body.data.job.id },
+            })
+          ).result,
+        { timeout: 30000 },
+      )
+      .toMatchObject({
+        slice3: {
+          status: "cancelled",
+          queuedRecipients: 0,
+          deliveryIntentCommitted: false,
+        },
+      });
+    expect(
+      await database.campaignRecipient.count({
+        where: { campaignId: original.id, status: { not: "CANCELLED" } },
+      }),
+    ).toBe(0);
+    const listing = await owner.agent.get(campaignPath).expect(200);
+    expect(listing.body.data.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: original.id,
+          statistics: { total: 1, byStatus: { cancelled: 1 } },
+        }),
+        expect.objectContaining({
+          id: segmentedCampaign.body.data.id,
+          statistics: { total: 0, byStatus: {} },
+        }),
+      ]),
+    );
     const segmentedPreview = await owner.agent
       .get(
         `/api/v1/workspaces/${workspaceId}/campaigns/${segmentedCampaign.body.data.id}/audience-preview`,
@@ -3395,20 +3466,4 @@ async function waitForVerificationToken(email: string) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(`Verification email not delivered to ${email}`);
-}
-
-async function cleanDatabase() {
-  await assertDestructiveDatabasePurpose(database, "integration");
-  const tables = await database.$queryRaw<Array<{ tablename: string }>>`
-    SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public'
-      AND tablename NOT IN ('_prisma_migrations', 'database_identities', 'role_templates', 'vendor_role_templates', 'subscription_products', 'subscription_plans', 'subscription_prices', 'subscription_plan_entitlements', 'platform_fee_policies', 'platform_roles', 'legal_documents', 'legal_document_versions', 'consent_purposes', 'data_retention_policies', 'data_retention_rules')
-  `;
-  if (!tables.length) return;
-  const quoted = tables
-    .map(({ tablename }) => `"public"."${tablename.replaceAll('"', '""')}"`)
-    .join(", ");
-  await database.$executeRawUnsafe(
-    `TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE`,
-  );
 }

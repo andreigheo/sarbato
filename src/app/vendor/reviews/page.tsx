@@ -182,7 +182,7 @@ export default function VendorReviewsPage() {
             const content =
               versions.find((item) => item.id === review.publishedVersionId) ??
               versions.at(-1);
-            const hasDispute = disputes.some(
+            const dispute = disputes.find(
               (item) => item.reviewId === review.id,
             );
             return (
@@ -219,10 +219,28 @@ export default function VendorReviewsPage() {
                   <p className="mt-3 text-sm text-muted">
                     {String(content?.body ?? "")}
                   </p>
+                  {dispute && (
+                    <p className="text-xs">
+                      Contestație · {String(dispute.status)}{" "}
+                      {dispute.resolvedAt
+                        ? " · " +
+                          new Date(String(dispute.resolvedAt)).toLocaleString(
+                            "ro-RO",
+                          )
+                        : ""}{" "}
+                      ·{" "}
+                      {review.status === "PUBLISHED"
+                        ? "Recenzie vizibilă"
+                        : "Recenzie nepublicată"}
+                    </p>
+                  )}
                   {review.reply && typeof review.reply === "object" ? (
                     <div className="mt-3 rounded-lg bg-subtle p-3 text-sm text-muted">
-                      Răspuns:{" "}
-                      {String((review.reply as Record<string, unknown>).body)}
+                      {(review.reply as OperationResource).status ===
+                      "PUBLISHED"
+                        ? "Răspuns public"
+                        : "Răspuns nepublicat"}{" "}
+                      ·{String((review.reply as Record<string, unknown>).body)}
                     </div>
                   ) : null}
                   {context.can("vendor.review.reply") ||
@@ -242,7 +260,7 @@ export default function VendorReviewsPage() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          disabled={hasDispute}
+                          disabled={!!dispute}
                           onClick={() => {
                             setDisputedReview(review);
                             setDisputeReason("");
@@ -250,7 +268,9 @@ export default function VendorReviewsPage() {
                           }}
                         >
                           <AlertTriangle className="size-4" />
-                          {hasDispute ? "Contestație deschisă" : "Contestă"}
+                          {dispute
+                            ? "Contestație · " + String(dispute.status)
+                            : "Contestă"}
                         </Button>
                       ) : null}
                     </div>

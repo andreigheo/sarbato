@@ -9,25 +9,32 @@ export function PublicCookiePreferences() {
   const [visible, setVisible] = React.useState(false);
 
   React.useEffect(() => {
-    const timer = window.setTimeout(
-      () => setVisible(window.localStorage.getItem(STORAGE_KEY) === null),
-      0,
-    );
+    const timer = window.setTimeout(() => {
+      try {
+        setVisible(window.localStorage.getItem(STORAGE_KEY) === null);
+      } catch {
+        setVisible(true);
+      }
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
   const save = (analytics: boolean) => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        essential: true,
-        preferences: false,
-        analytics,
-        marketing: false,
-        policyVersion: "2026-07-21",
-        recordedAt: new Date().toISOString(),
-      }),
-    );
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          essential: true,
+          preferences: false,
+          analytics,
+          marketing: false,
+          policyVersion: "2026-07-21",
+          recordedAt: new Date().toISOString(),
+        }),
+      );
+    } catch {
+      // Storage may be disabled. Keep optional cookies off in that case.
+    }
     setVisible(false);
   };
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { downloadBlob } from "@/lib/download-blob";
+import {mergeCreative,useCreativeGuard} from "@/lib/studio";
 import * as React from "react";
 import Image from "next/image";
 import {
@@ -115,20 +117,17 @@ function ConnectedMoodboards({
     [],
   );
 
+  const dirty = JSON.stringify(state)!==JSON.stringify(draft);
+  useCreativeGuard(dirty);
   const save = async () => {
     if (!canWrite || !draft || !state) return;
     setSaving(true);
     try {
-      const value = await weddingOsApi.updateCreativeState(
-        workspaceId,
-        state.version,
-        {
-          conceptTitle: draft.conceptTitle,
-          conceptDescription: draft.conceptDescription,
-          palette: draft.palette,
-          boards: draft.boards,
-        },
-      );
+      const latest=await weddingOsApi.creativeState(workspaceId);
+      const merged=mergeCreative(state,draft,latest,label=>window.confirm(
+        `Conflict la „${label}”. OK păstrează modificarea ta, Anulare păstrează schimbarea colegului. Restul modificărilor se combină.`
+      ));
+      const value=await weddingOsApi.updateCreativeState(workspaceId,latest.version,merged);
       setState(value);
       setDraft(value);
       toast({
@@ -137,6 +136,7 @@ function ConnectedMoodboards({
           "Colecțiile sunt acum persistente și disponibile colaboratorilor autorizați.",
         variant: "success",
       });
+      return value;
     } catch (caught) {
       toast({
         title: "Moodboardurile nu au fost salvate",
@@ -303,16 +303,11 @@ function ConnectedMoodboards({
     const blob = new Blob([JSON.stringify(selectedBoard, null, 2)], {
       type: "application/json",
     });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${selectedBoard.name.toLocaleLowerCase("ro-RO").replace(/[^a-z0-9]+/gi, "-") || "moodboard"}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `${selectedBoard.name.toLocaleLowerCase("ro-RO").replace(/[^a-z0-9]+/gi, "-") || "moodboard"}.json`);
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div inert={saving} className="mx-auto max-w-7xl space-y-5">
       <PageHeader
         title="Moodboarduri"
         description="Colecții persistente de imagini, culori, idei, linkuri și furnizori pentru eveniment."
@@ -775,6 +770,7 @@ export default function MoodboardsPage() {
   if (!demoMode) {
     return currentWorkspace ? (
       <ConnectedMoodboards
+        key={currentWorkspace.id}
         workspaceId={currentWorkspace.id}
         canWrite={
           bootstrap?.membership.capabilities.includes("invitation.write") ??
@@ -921,7 +917,7 @@ export default function MoodboardsPage() {
               }
             >
               <Share2 className="size-3.5" aria-hidden />
-              <span className="hidden sm:inline">Partajează</span>
+              <span className="sr-only sm:not-sr-only">Partajează</span>
             </Button>
             <Button
               variant="outline"
