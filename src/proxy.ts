@@ -134,5 +134,17 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Only a real sign-in navigation may clear cookies. Next strips Flight
+  // headers inside proxy(), so exclude speculative requests in the matcher.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|sign-in/?$).*)",
+    {
+      source: "/sign-in",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+        { type: "header", key: "sec-purpose", value: "prefetch.*" },
+      ],
+    },
+  ],
 };

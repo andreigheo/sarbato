@@ -106,6 +106,7 @@ export default function VendorInvitationPage() {
           <AuthError message={error} />
           {token ? (
             <AuthActionLink
+              prefetch={false}
               href={`/sign-in?switch=1&returnTo=${encodeURIComponent(`/vendor-invitation?token=${encodeURIComponent(token)}`)}`}
               variant="outline"
             >

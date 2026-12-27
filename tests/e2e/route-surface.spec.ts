@@ -360,13 +360,29 @@ test("Account navigation — validate invitation destinations and clear the sess
       ).toBeVisible();
       await expect(page).toHaveURL(origin + "/start");
     }
+    const switches: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname === "/sign-in" && url.searchParams.has("switch"))
+        switches.push(url.pathname);
+    });
     for (const path of ["/invitation", "/vendor-invitation"]) {
       const destination = origin + path + "?token=test%2Binvite";
       await link.fill(destination);
       await open.click();
       await expect(page).toHaveURL(destination);
+      const switchAccount = page.getByRole("link", {
+        name: "Încearcă alt cont",
+      });
+      await expect(switchAccount).toBeVisible();
+      await switchAccount.hover();
       await page.goBack();
-      await expect(link).toBeVisible();
+      await expect(page).toHaveURL(origin + "/start");
+      await expect(link).toBeEditable();
+      expect(switches).toEqual([]);
+      expect((await context.request.get(origin + "/api/v1/me")).status()).toBe(
+        200,
+      );
     }
     await page
       .getByRole("button", { name: "Deconectare", exact: true })
@@ -379,6 +395,44 @@ test("Account navigation — validate invitation destinations and clear the sess
         ),
       )
       .toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Account navigation — prefetch preserves the session until an explicit switch", async ({
+  browser,
+}) => {
+  const context = await signedInContext(browser, "owner@weddingos.local");
+  try {
+    const page = await context.newPage();
+    await page.goto("/vendor-invitation?token=test%2Binvite");
+    const link = page.getByRole("link", { name: "Încearcă alt cont" });
+    await expect(link).toBeVisible();
+    const href = await link.getAttribute("href");
+    expect(href).toBeTruthy();
+    const prefetchHeaders: Record<string, string>[] = [
+      {
+        RSC: "1",
+        "Next-Router-Prefetch": "1",
+        "Next-Router-Segment-Prefetch": "/_tree",
+      },
+      { Purpose: "prefetch" },
+      { "Sec-Purpose": "prefetch;prerender" },
+    ];
+    for (const headers of prefetchHeaders) {
+      const prefetch = await context.request.get(origin + href, { headers });
+      expect(prefetch.ok()).toBe(true);
+      expect(prefetch.headers()["set-cookie"]).not.toBeDefined();
+      expect((await context.request.get(origin + "/api/v1/me")).status()).toBe(
+        200,
+      );
+    }
+    await link.click();
+    await expect(page).toHaveURL(origin + href);
+    expect((await context.request.get(origin + "/api/v1/me")).status()).toBe(
+      401,
+    );
   } finally {
     await context.close();
   }
