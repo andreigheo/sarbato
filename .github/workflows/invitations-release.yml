@@ -51,5 +51,9 @@ jobs:
           compression-level: 0
       - run: npm run typecheck
       - run: pnpm test:web --maxWorkers=2
+      - name: Prepare isolated database for the API contract tests
+        run: |
+          docker compose up -d --wait postgres redis
+          node scripts/prepare-isolated-database.mjs integration
       - run: pnpm --filter @weddingos/api run test --maxWorkers=1
       - run: pnpm --filter @weddingos/worker run test --maxWorkers=2
