@@ -113,6 +113,7 @@ export default function InvitationAcceptPage() {
           <AuthError message={error} />
           {token ? (
             <AuthActionLink
+              prefetch={false}
               href={`/sign-in?switch=1&returnTo=${encodeURIComponent(returnPath)}`}
               variant="outline"
             >
