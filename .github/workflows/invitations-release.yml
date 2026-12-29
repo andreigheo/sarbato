@@ -51,5 +51,5 @@ jobs:
           compression-level: 0
       - run: npm run typecheck
       - run: pnpm test:web --maxWorkers=2
-      - run: pnpm --filter @weddingos/api test --maxWorkers=2
-      - run: pnpm --filter @weddingos/worker test --maxWorkers=2
+      - run: pnpm --filter @weddingos/api run test --maxWorkers=1
+      - run: pnpm --filter @weddingos/worker run test --maxWorkers=2
