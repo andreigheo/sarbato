@@ -1132,6 +1132,11 @@ export class RsvpMenuService {
           [...submittedEventIds].some((id) => !validEventIds.has(id))
         )
           validation("RSVP must answer every active event for every member");
+        if (
+          config.perEventAttendance === false &&
+          new Set(memberInput.events.map((event) => event.attendance)).size > 1
+        )
+          validation("Alege un singur răspuns pentru toate momentele.");
         const accommodationEventIds =
           memberInput.accommodationRequests?.map(
             (request) => request.eventId,

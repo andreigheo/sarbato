@@ -1,0 +1,1409 @@
+/* Each reveal starts on the intact poster. Load the silhouettes before the tap. */
+.scene:not([data-opening]) i {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-opening]::before {
+  animation-name: dissolve;
+}
+@keyframes dissolve {
+  0% {
+    opacity: 1;
+  }
+  8%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hold {
+  0%,
+  16% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-model="pulsar"] i:first-child {
+  mask: url("/invitation-art/pulsar-inima.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="traduceri"] i:first-child {
+  mask: url("/invitation-art/traduceri-casti.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="emisie"] i:first-child {
+  mask: url("/invitation-art/emisie-mic.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="croi"] i:first-child {
+  mask: url("/invitation-art/croi-stanga.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="croi"] i:last-child {
+  mask: url("/invitation-art/croi-dreapta.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="picatura"] i:first-child {
+  mask: url("/invitation-art/picatura-apa.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="gantera"] i:first-child {
+  mask: url("/invitation-art/gantera-fonta.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="macheta"] i:first-child {
+  mask: url("/invitation-art/macheta-acoperis.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="macheta"] i:last-child {
+  mask: url("/invitation-art/macheta-casa.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="clopotelmic"] i:first-child {
+  mask: url("/invitation-art/clopotelmic-clopot.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="meserii"] i:first-child {
+  mask: url("/invitation-art/meserii-casca.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="creta"] i:first-child {
+  mask: url("/invitation-art/creta-baton.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="condei"] i:first-child {
+  mask: url("/invitation-art/condei-pana.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="surpriza"] i:first-child {
+  mask: url("/invitation-art/surpriza-balon.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="volan"] i:first-child {
+  mask: url("/invitation-art/volan-spite.svg") center/100% 100% no-repeat;
+}
+.scene[data-opening][data-model="pulsar"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="pulsar"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 34%;
+  animation-name: pulse;
+}
+@keyframes pulse {
+  3% {
+    transform: none;
+  }
+  7% {
+    transform: scale(1.09, 1.04);
+  }
+  10% {
+    transform: scale(0.96);
+  }
+  14% {
+    transform: scale(1.06, 1.04);
+  }
+  19% {
+    transform: scale(0.97);
+  }
+  25% {
+    transform: scale(1.13);
+  }
+  40% {
+    transform: scale(2);
+  }
+  27% {
+    opacity: 1;
+  }
+  39%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="pulsar"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background: #ffaba0;
+  inset: 61% 4% 29%;
+  clip-path: polygon(
+    0 48%,
+    25% 48%,
+    31% 29%,
+    37% 66%,
+    44% 0,
+    51% 95%,
+    58% 34%,
+    63% 48%,
+    100% 48%,
+    100% 52%,
+    62% 52%,
+    58% 42%,
+    51% 100%,
+    44% 10%,
+    37% 75%,
+    31% 36%,
+    26% 52%,
+    0 52%
+  );
+  transform-origin: left;
+  animation-name: cardiogram;
+}
+@keyframes cardiogram {
+  0%,
+  4% {
+    transform: scaleX(0);
+  }
+  23% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  37%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="traduceri"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="traduceri"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 13%;
+  animation-name: listen;
+}
+@keyframes listen {
+  3% {
+    transform: none;
+  }
+  13% {
+    transform: scale(1.21, 0.94);
+  }
+  18% {
+    transform: scale(1.06, 1.04);
+  }
+  35% {
+    transform: scale(3.7) translateY(-4%);
+  }
+  23% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="traduceri"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 43%;
+  background: repeating-radial-gradient(
+    ellipse 4% 3% at 50% 43%,
+    transparent 0 62%,
+    #ffe783 68% 79%,
+    transparent 85% 100%
+  );
+  mask: radial-gradient(ellipse 10% 9% at 50% 43%, black 40%, transparent 100%);
+  animation-name: channels;
+}
+@keyframes channels {
+  0%,
+  5% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  13% {
+    opacity: 0.9;
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+.scene[data-opening][data-model="solartech"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="solartech"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 39%;
+  clip-path: inset(15.5% 7% 36% 6.5%);
+  backface-visibility: hidden;
+  animation-name: tiltPanel;
+}
+@keyframes tiltPanel {
+  4% {
+    transform: none;
+  }
+  17% {
+    transform: rotateX(22deg) rotateY(-12deg);
+  }
+  34% {
+    transform: translateY(38%) rotateX(90deg);
+  }
+  24% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="solartech"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 17% 8% 38%;
+  background: linear-gradient(
+    114deg,
+    transparent 35%,
+    #fff5b4 49%,
+    transparent 60%
+  );
+  animation-name: sunbeam;
+}
+@keyframes sunbeam {
+  0%,
+  3% {
+    transform: translateX(-84%);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  20%,
+  100% {
+    transform: translateX(84%);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="emisie"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="emisie"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 40%;
+  animation-name: broadcast;
+}
+@keyframes broadcast {
+  4% {
+    transform: none;
+  }
+  12% {
+    transform: rotateX(13deg);
+  }
+  21% {
+    transform: rotateX(-10deg);
+  }
+  38% {
+    transform: translateY(-76%);
+  }
+  29% {
+    opacity: 1;
+  }
+  41%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="emisie"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 12% 0 71%;
+  background: repeating-linear-gradient(90deg, #77faff 0 1%, transparent 1% 3%);
+  mask: linear-gradient(90deg, black, transparent 29% 71%, black);
+  clip-path: polygon(
+    0 44%,
+    9% 12%,
+    15% 34%,
+    22% 0,
+    29% 34%,
+    71% 34%,
+    81% 9%,
+    87% 35%,
+    93% 22%,
+    100% 43%,
+    100% 57%,
+    93% 78%,
+    87% 65%,
+    81% 91%,
+    71% 66%,
+    29% 66%,
+    22% 100%,
+    15% 66%,
+    9% 88%,
+    0 56%
+  );
+  animation-name: voice;
+}
+@keyframes voice {
+  0%,
+  4% {
+    opacity: 0;
+    transform: scaleY(0.04);
+  }
+  10% {
+    opacity: 1;
+    transform: scaleY(0.9);
+  }
+  15% {
+    transform: scaleY(0.3);
+  }
+  20% {
+    transform: scaleY(1.5);
+  }
+  25% {
+    transform: scaleY(0.45);
+    opacity: 0.84;
+  }
+  37%,
+  100% {
+    transform: scaleY(2.7);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="croi"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 31.3%;
+  animation-name: firstBlade;
+}
+@keyframes firstBlade {
+  4% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(19deg);
+  }
+  17% {
+    transform: none;
+  }
+  24% {
+    transform: translateY(-5%) rotate(14deg);
+  }
+  29% {
+    transform: translateY(-15%);
+  }
+  44% {
+    transform: translateY(-75%);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="croi"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 31.3%;
+  animation-name: secondBlade;
+}
+@keyframes secondBlade {
+  4% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(-19deg);
+  }
+  17% {
+    transform: none;
+  }
+  24% {
+    transform: translateY(-5%) rotate(-14deg);
+  }
+  29% {
+    transform: translateY(-15%);
+  }
+  44% {
+    transform: translateY(-75%);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="croi"]::before {
+  background-position: bottom;
+  background-size: 100% 425%;
+  animation-name: cut;
+}
+@keyframes cut {
+  0%,
+  16% {
+    clip-path: polygon(0 0, 50% 0, 50% 30%, 50% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  32% {
+    clip-path: polygon(0 0, 10% 0, 50% 73%, 90% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  45%,
+  100% {
+    clip-path: polygon(
+      0 0,
+      0 100%,
+      50% 100%,
+      100% 100%,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+}
+.scene[data-opening][data-model="picatura"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="picatura"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 60%;
+  animation-name: fall;
+}
+@keyframes fall {
+  3% {
+    transform: none;
+  }
+  10% {
+    transform: translateY(-4%) scale(0.91, 1.04);
+  }
+  23% {
+    transform: translateY(20%) scale(0.81, 1.19);
+  }
+  27% {
+    transform: translateY(20%) scale(1.48, 0.13);
+  }
+  32% {
+    transform: translateY(21%) scale(1.7, 0.01);
+  }
+  20% {
+    opacity: 1;
+  }
+  32%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="picatura"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background: transparent;
+  inset: 76% 21% 16%;
+  border-radius: 50%;
+  border: 2px solid #eaffff;
+  box-shadow:
+    0 3px 6px #14767a,
+    inset 0 4px 5px #14767a;
+  animation-name: pond;
+}
+@keyframes pond {
+  0%,
+  21% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  27% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+    transform: scale(4);
+  }
+}
+.scene[data-opening][data-model="barbier"]::before {
+  animation-name: sign;
+}
+@keyframes sign {
+  0%,
+  23% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="barbier"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 18.9% 34.6% 44.6% 34.6%;
+  background:
+    linear-gradient(
+      90deg,
+      #10071780,
+      transparent 26%,
+      #fff7 32%,
+      transparent 54%,
+      #12111e7a
+    ),
+    repeating-linear-gradient(
+      141deg,
+      #bd2512 0 9%,
+      #fff5d5 9% 18%,
+      #103672 18% 27%,
+      #fff5d5 27% 36%
+    );
+  background-size: 100% 185%;
+  animation-timing-function: linear;
+  animation-name: spiral;
+}
+@keyframes spiral {
+  0% {
+    background-position-y: 0%;
+  }
+  22% {
+    background-position-y: 100%;
+  }
+  24% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    background-position-y: 164%;
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="barbier"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background-image: var(--inside);
+  animation-name: barberWipe;
+}
+@keyframes barberWipe {
+  0%,
+  17% {
+    clip-path: polygon(0 130%, 100% 100%, 100% 100%, 0 130%);
+  }
+  41%,
+  100% {
+    clip-path: polygon(0 0, 100% -30%, 100% 100%, 0 130%);
+  }
+}
+.scene[data-opening][data-model="gantera"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="gantera"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 14%;
+  animation-name: swing;
+}
+@keyframes swing {
+  5% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(-10deg) translateY(3%);
+  }
+  20% {
+    transform: rotate(8deg) translateY(-9%);
+  }
+  25% {
+    transform: rotate(-5deg) translateY(-7%);
+  }
+  40% {
+    transform: translateY(-69%) rotate(9deg);
+  }
+  31% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="gantera"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 57% 6% 33%;
+  background: radial-gradient(ellipse, #000a, transparent 68%);
+  z-index: -1;
+  animation-name: weightShadow;
+}
+@keyframes weightShadow {
+  0%,
+  8% {
+    opacity: 0.85;
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: scaleX(0.45);
+  }
+}
+.scene[data-opening][data-model="macheta"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="macheta"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 26%;
+  animation-name: roof;
+}
+@keyframes roof {
+  5% {
+    transform: none;
+  }
+  19% {
+    transform: translateY(-8%);
+  }
+  37% {
+    transform: translateY(-36%);
+  }
+  26% {
+    opacity: 1;
+  }
+  38%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="macheta"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 56% 45%;
+  animation-name: floor;
+}
+@keyframes floor {
+  7% {
+    transform: none;
+  }
+  19% {
+    transform: translateY(3%);
+  }
+  37% {
+    transform: translateY(54%) scale(1.6);
+  }
+  27% {
+    opacity: 1;
+  }
+  39%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="volan"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="volan"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 36%;
+  clip-path: ellipse(47.8% 24.7% at 50% 36%);
+  animation-name: turn;
+}
+@keyframes turn {
+  4% {
+    transform: none;
+  }
+  14% {
+    transform: rotate(-22deg);
+  }
+  25% {
+    transform: rotate(89deg);
+  }
+  39% {
+    transform: scale(4) rotate(118deg);
+  }
+  28% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="volan"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background: repeating-linear-gradient(transparent 0 7%, #fff9e0 7% 10%);
+  inset: 61% 48.5% 0;
+  z-index: -1;
+  animation-name: track;
+}
+@keyframes track {
+  0%,
+  14% {
+    opacity: 0;
+    transform: translateY(-7%);
+  }
+  22% {
+    opacity: 0.9;
+  }
+  38%,
+  100% {
+    opacity: 0;
+    transform: translateY(68%);
+  }
+}
+.scene[data-opening][data-model="clopotelmic"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="clopotelmic"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 12%;
+  animation-name: ringBell;
+}
+@keyframes ringBell {
+  3% {
+    transform: none;
+  }
+  9% {
+    transform: rotate(-21deg);
+  }
+  15% {
+    transform: rotate(18deg);
+  }
+  21% {
+    transform: rotate(-13deg);
+  }
+  27% {
+    transform: rotate(8deg);
+  }
+  43% {
+    transform: translateY(-67%) rotate(-7deg);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="clopotelmic"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 30% 5% 29%;
+  background: transparent;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-inline-color: #fff;
+  animation-name: chime;
+}
+@keyframes chime {
+  0%,
+  9% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  13% {
+    opacity: 0.9;
+  }
+  24% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  25% {
+    transform: scale(0.3);
+  }
+  29% {
+    opacity: 0.9;
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.scene[data-opening][data-model="boboci"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="boboci"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 35.6%;
+  clip-path: ellipse(43.6% 22.8% at 50% 35.6%);
+  animation-name: dance;
+}
+@keyframes dance {
+  4% {
+    transform: none;
+  }
+  16% {
+    transform: rotate(-18deg) scale(1.15);
+  }
+  28% {
+    transform: rotate(26deg) scale(1.7);
+  }
+  42% {
+    transform: rotate(80deg) scale(4);
+  }
+  27% {
+    opacity: 1;
+  }
+  39%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="boboci"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 35% 5% 45% 55%;
+  background:
+    radial-gradient(circle, #fff 3%, #ffd1f3a1 18%, transparent 66%),
+    linear-gradient(transparent 49%, white 50%, transparent 51%),
+    linear-gradient(90deg, transparent 49%, white 50%, transparent 51%);
+  mask: radial-gradient(black, transparent 70%);
+  animation-name: glint;
+}
+@keyframes glint {
+  0%,
+  4% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+  15% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 0.65;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: scale(7) rotate(45deg);
+  }
+}
+.scene[data-opening][data-model="meserii"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="meserii"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 52% 47%;
+  animation-name: fitHelmet;
+}
+@keyframes fitHelmet {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(9deg) translateY(-11%);
+  }
+  22% {
+    transform: rotate(-7deg) translateY(3%);
+  }
+  29% {
+    transform: rotate(1deg);
+  }
+  41% {
+    transform: scale(2.4) translateY(40%);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="meserii"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 58% 10% 40%;
+  background: repeating-linear-gradient(90deg, #ffbd64 0 1%, transparent 1% 5%);
+  border-top: 2px solid #ffbd64;
+  animation-name: measure;
+}
+@keyframes measure {
+  0%,
+  6% {
+    clip-path: inset(0 100% 0 0);
+  }
+  21% {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+  37%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="creta"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="creta"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 16% 47%;
+  animation-timing-function: linear;
+  animation-name: chalk;
+}
+@keyframes chalk {
+  4% {
+    transform: none;
+  }
+  11% {
+    transform: translate(18%, -3%) rotate(-11deg);
+  }
+  16% {
+    transform: translate(32%, 1%);
+  }
+  25% {
+    transform: translate(58%, -1%) rotate(9deg);
+  }
+  37% {
+    transform: translate(108%, -4%) rotate(-5deg);
+  }
+  31% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="creta"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 0 65%;
+  inset: 42% 19% auto 16%;
+  height: 7%;
+  background: linear-gradient(#ffffff, #ffffff) no-repeat;
+  clip-path: polygon(
+    0 67%,
+    28% 25%,
+    49% 82%,
+    89% 53%,
+    100% 42%,
+    100% 50%,
+    89% 61%,
+    49% 90%,
+    28% 33%,
+    0 75%
+  );
+  animation-timing-function: linear;
+  animation-name: chalkLine;
+}
+@keyframes chalkLine {
+  0%,
+  4% {
+    background-size: 0% 100%;
+  }
+  11% {
+    background-size: 27.7% 100%;
+  }
+  16% {
+    background-size: 49.2% 100%;
+  }
+  25% {
+    background-size: 89.2% 100%;
+  }
+  27% {
+    opacity: 1;
+    background-size: 100% 100%;
+  }
+  41%,
+  100% {
+    opacity: 0;
+    background-size: 100% 100%;
+  }
+}
+.scene[data-opening][data-model="condei"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="condei"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 11% 62%;
+  animation-timing-function: linear;
+  animation-name: nib;
+}
+@keyframes nib {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: translate(18%, -5%) rotate(-8deg);
+  }
+  17% {
+    transform: translate(25%, 1%) rotate(10deg);
+  }
+  23% {
+    transform: translate(42%, -2%) rotate(-6deg);
+  }
+  31% {
+    transform: translate(65%, 0%) rotate(12deg);
+  }
+  41% {
+    transform: translate(103%, -10%) rotate(-9deg);
+  }
+  31% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="condei"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 0 65%;
+  inset: 57% 24% auto 11%;
+  height: 7%;
+  background: linear-gradient(#ffc779, #ffc779) no-repeat;
+  clip-path: polygon(
+    0 70%,
+    27% 0,
+    38% 82%,
+    64% 38%,
+    78% 69%,
+    100% 68%,
+    78% 73%,
+    64% 44%,
+    38% 89%,
+    27% 9%,
+    0 75%
+  );
+  animation-timing-function: linear;
+  animation-name: nibLine;
+}
+@keyframes nibLine {
+  0%,
+  4% {
+    background-size: 0% 100%;
+  }
+  13% {
+    background-size: 27.7% 100%;
+  }
+  17% {
+    background-size: 38.5% 100%;
+  }
+  23% {
+    background-size: 64.6% 100%;
+  }
+  31% {
+    opacity: 1;
+    background-size: 100% 100%;
+  }
+  41%,
+  100% {
+    opacity: 0;
+    background-size: 100% 100%;
+  }
+}
+.scene[data-opening][data-model="onomastica"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="onomastica"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 41% 68%;
+  mask: radial-gradient(ellipse 66% 45% at 50% 32%, black 79%, transparent);
+  animation-name: sway;
+}
+@keyframes sway {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(6deg);
+  }
+  22% {
+    transform: rotate(-7deg);
+  }
+  38% {
+    transform: rotate(9deg) scale(1.58);
+  }
+  22% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="surpriza"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="surpriza"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 19%;
+  animation-name: takeoff;
+}
+@keyframes takeoff {
+  4% {
+    transform: none;
+  }
+  12% {
+    transform: translateY(2%) rotate(-6deg);
+  }
+  22% {
+    transform: translate(3%, -11%) rotate(5deg);
+  }
+  32% {
+    transform: translate(-4%, -31%) rotate(-4deg);
+  }
+  45% {
+    transform: translate(7%, -72%) rotate(6deg);
+  }
+  35% {
+    opacity: 1;
+  }
+  47%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="surpriza"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background:
+    radial-gradient(ellipse 24% 8% at 0% 50%, #fff5fb, transparent 90%),
+    radial-gradient(ellipse 30% 9% at 99% 31%, #fff8ed, transparent 94%);
+  animation-name: clouds;
+}
+@keyframes clouds {
+  0%,
+  6% {
+    opacity: 0;
+  }
+  19% {
+    opacity: 0.88;
+  }
+  43%,
+  100% {
+    opacity: 0;
+    transform: translateY(39%);
+  }
+}
+.scene[data-opening][data-model="patruzeci"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="patruzeci"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 49.5% 35.4%;
+  clip-path: inset(0 50% 0 0%);
+  mask: radial-gradient(
+    ellipse 47.6% 24.7% at 49.5% 35.4%,
+    black 98%,
+    transparent
+  );
+  animation-name: pith;
+}
+@keyframes pith {
+  3% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(19deg);
+  }
+  21% {
+    transform: translateX(-11%) rotate(9deg);
+  }
+  39% {
+    transform: translate(-67%, 20%) rotate(-96deg);
+  }
+  29% {
+    opacity: 1;
+  }
+  41%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="patruzeci"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 49.5% 35.4%;
+  clip-path: inset(0 0% 0 50%);
+  mask: radial-gradient(
+    ellipse 47.6% 24.7% at 49.5% 35.4%,
+    black 98%,
+    transparent
+  );
+  animation-name: pulp;
+}
+@keyframes pulp {
+  3% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(19deg);
+  }
+  21% {
+    transform: translateX(11%) rotate(29deg);
+  }
+  39% {
+    transform: translate(67%, 20%) rotate(96deg);
+  }
+  29% {
+    opacity: 1;
+  }
+  41%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="cincizeci"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 425%;
+}
+.scene[data-opening][data-model="cincizeci"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 49.8% 32.8%;
+  mask: radial-gradient(ellipse 52% 27% at 49.8% 32.8%, black 86%, transparent);
+  animation-name: rays;
+}
+@keyframes rays {
+  4% {
+    transform: none;
+  }
+  17% {
+    transform: rotate(18deg);
+  }
+  35% {
+    transform: scale(2.9) rotate(99deg);
+  }
+  23% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="cincizeci"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 49.8% 32.8%;
+  clip-path: ellipse(21.3% 11.1% at 49.8% 32.8%);
+  animation-name: sunFace;
+}
+@keyframes sunFace {
+  4% {
+    transform: none;
+  }
+  17% {
+    transform: scale(1.04);
+  }
+  35% {
+    transform: scale(3);
+  }
+  23% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="album"]::before {
+  animation-name: expose;
+}
+@keyframes expose {
+  0%,
+  20% {
+    opacity: 1;
+  }
+  39%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="album"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background-image: var(--inside);
+  animation-name: aperture;
+}
+@keyframes aperture {
+  0%,
+  13% {
+    clip-path: circle(0% at 50% 43%);
+  }
+  42%,
+  100% {
+    clip-path: circle(85% at 50% 43%);
+  }
+}
+.scene[data-opening][data-model="album"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 43%;
+  background: radial-gradient(
+    circle at 50% 43%,
+    #fff,
+    #fff1bf88 12%,
+    transparent 35%
+  );
+  animation-name: flash;
+}
+@keyframes flash {
+  0%,
+  6% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+  13% {
+    opacity: 0.88;
+  }
+  26%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}

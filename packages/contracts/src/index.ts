@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export * from "./operations";
 export * from "./accommodation-discovery";
@@ -6,6 +6,7 @@ export * from "./commercial";
 export * from "./marketing";
 export * from "./marketing-capability-manifest";
 
+export * from "./invitation-favorites";
 export * from "./slice3";
 export * from "./guest-messaging";
 

@@ -3,7 +3,11 @@
 import * as React from "react";
 import { Columns2, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isCollectionScene } from "@/lib/invitations/collection";
 import type { CinematicRevealSettings } from "./invitation-experience";
+import { Stationery } from "./stationery";
+import { SceneCover } from "./scene-cover";
+import sceneStyles from "./scene.module.css";
 import { WaxSeal } from "./wax-seal";
 import styles from "./cinematic-reveal.module.css";
 
@@ -59,7 +63,7 @@ export function CinematicReveal({
   children: React.ReactNode;
   onOpened?: (source: InvitationOpenSource) => void | Promise<void>;
   shouldAutoReveal?: boolean;
-  autoRevealDelayMs?: number;
+  autoRevealDelayMs?: number | null;
   variant?: "guest" | "embedded";
   showReplay?: boolean;
 }) {
@@ -123,7 +127,7 @@ export function CinematicReveal({
       setState(nextState);
       if (nextState === "closed" && !embedded) {
         focusFrame = window.requestAnimationFrame(() =>
-          openButtonRef.current?.focus(),
+          (settings.scene || settings.opening ? overlayRef : openButtonRef).current?.focus({ preventScroll: true }),
         );
       }
     }, 0);
@@ -131,7 +135,7 @@ export function CinematicReveal({
       window.clearTimeout(stateTimer);
       window.cancelAnimationFrame(focusFrame);
     };
-  }, [embedded, settings.enabled, settings.persistenceKey, shouldAutoReveal]);
+  }, [embedded, settings.enabled, settings.persistenceKey, settings.scene, settings.opening, shouldAutoReveal]);
 
   React.useEffect(() => {
     if (embedded || !settings.enabled || state === "open") return;
@@ -219,7 +223,7 @@ export function CinematicReveal({
   }, [completeOpening, focusInvitation, reportOpen, settings.durationMs, state]);
 
   React.useEffect(() => {
-    if (!embedded || !settings.enabled || state !== "closed") return;
+    if (!embedded || !settings.enabled || state !== "closed" || autoRevealDelayMs === null) return;
     const delay = reducedMotionRef.current
       ? 0
       : (autoRevealDelayMs ?? embeddedAutoRevealDelayMs);
@@ -242,9 +246,11 @@ export function CinematicReveal({
     window.requestAnimationFrame(() => openButtonRef.current?.focus());
   }, []);
 
+  const revealPaper = settings.scene && isCollectionScene(settings.scene);
   const contentHidden = settings.enabled && state !== "open";
+  const embeddedId = React.useId();
   const titleId = embedded
-    ? "hero-invitation-reveal-title"
+    ? "hero-invitation-reveal-title-" + embeddedId
     : "invitation-reveal-title";
   const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (embedded) return;
@@ -303,7 +309,7 @@ export function CinematicReveal({
       <div
         className={cn(
           styles.invitationLayer,
-          state === "opening" && styles.invitationEntering,
+          state === "opening" && (revealPaper ? sceneStyles.arrival : styles.invitationEntering),
         )}
         data-reveal-invitation
         inert={contentHidden ? true : undefined}
@@ -311,7 +317,7 @@ export function CinematicReveal({
       >
         {children}
       </div>
-      {settings.enabled && state === "opening" ? (
+      {settings.enabled && !settings.scene && state === "opening" ? (
         <div
           className={styles.transitionVeil}
           data-reveal-transition-veil
@@ -321,9 +327,12 @@ export function CinematicReveal({
       {settings.enabled && state !== "open" ? (
         <div
           ref={overlayRef}
-          className={cn(styles.overlay, state === "opening" && styles.opening)}
+          className={settings.scene
+            ? cn(sceneStyles.overlay, state === "opening" && sceneStyles.opening, revealPaper && sceneStyles.paperCover)
+            : cn(styles.overlay, state === "opening" && styles.opening)}
           role={embedded ? "region" : "dialog"}
           tabIndex={embedded ? undefined : -1}
+          data-opening-mode={settings.opening}
           data-texture={settings.texture}
           data-reveal-style={settings.style}
           aria-modal={embedded ? undefined : "true"}
@@ -331,6 +340,15 @@ export function CinematicReveal({
           onKeyDown={handleDialogKeyDown}
           onAnimationEnd={handleOverlayAnimationEnd}
         >
+          {settings.scene ? (
+            <SceneCover id={settings.scene} settings={settings} titleId={titleId}
+              buttonRef={openButtonRef} open={open} skip={() => finishImmediately("skip")}
+              opening={state === "opening"} />
+          ) : settings.opening ? (
+            <Stationery settings={settings} opening={state === "opening"}
+              titleId={titleId} open={open} buttonRef={openButtonRef}
+              skip={embedded ? undefined : () => finishImmediately("skip")} />
+          ) : <>
           <div className={styles.ambientGlow} aria-hidden />
           <div className={styles.ambientOrb} aria-hidden />
           {settings.style === "split_panels" ? (
@@ -438,6 +456,7 @@ export function CinematicReveal({
               </button>
             )}
           </div>
+          </>}
         </div>
       ) : null}
     </div>

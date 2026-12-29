@@ -1,0 +1,145 @@
+/* Each area is measured before the cover moves. Keep words intact until
+   the smallest readable type size, then let unusually long words wrap. */
+.frame [data-fit] {
+  text-wrap: balance;
+  overflow-wrap: normal;
+}
+.frame [data-fit][data-dense] {
+  overflow-wrap: anywhere;
+}
+
+.frame .dedication {
+  max-height: 12%;
+  line-height: 1.28;
+  font-size: max(13px, 3.6cqw);
+}
+.frame .dedication[data-dense] {
+  letter-spacing: 0.06em;
+  text-transform: none;
+  text-shadow: 0 1px 5px var(--cover-shadow, #0009);
+}
+[data-scene="confetti"] .frame,
+[data-scene="orbita"] .frame,
+[data-scene="zbor"] .frame {
+  --cover-shadow: #fff;
+}
+[data-scene="timp"] .frame .dedication {
+  top: auto;
+  bottom: 25%;
+  max-height: 8%;
+}
+
+.frame .action {
+  max-height: 15%;
+  font-size: max(15px, 1em);
+}
+[data-scene="timp"] .frame .action {
+  max-height: 10%;
+}
+.frame .action[data-dense] {
+  line-height: 1.1;
+  max-height: none;
+}
+.frame .action[data-dense] svg {
+  display: none;
+}
+
+.frame [data-part="letter"] span {
+  font-size: max(14px, 12cqw);
+  font-weight: 340;
+  letter-spacing: -0.035em;
+  top: 50%;
+  max-height: 6.8%;
+  transform: translateY(-50%) rotate(-4deg);
+}
+.frame [data-part="letter"] span[data-dense] {
+  top: 46%;
+  max-height: none;
+  background: #fae7ce;
+  box-shadow: 0 0 2cqw 1cqw #fae7ce;
+}
+
+.frame [data-part="gilding"] {
+  top: 23%;
+  transform: translateY(-50%);
+  height: auto;
+  max-height: 14.5%;
+  align-content: start;
+  gap: 1cqw;
+  line-height: 1.04;
+  font-size: max(14px, 16cqw);
+}
+.frame [data-part="gilding"] em {
+  font-size: clamp(13px, 0.6em, 6.5cqw);
+  line-height: 1.1;
+}
+.frame [data-part="gilding"][data-dense] {
+  left: 23%;
+  width: 65%;
+  max-height: none;
+  background: #778d8d;
+  box-shadow: 0 0 2cqw 1cqw #778d8d;
+}
+
+.frame .identity {
+  top: 30%;
+  left: 23.5%;
+  width: 56%;
+  max-height: 15%;
+  text-align: left;
+  font-size: max(14px, 8cqw);
+  text-shadow: 0 1px 4px #06080e;
+}
+.frame .identity strong,
+.frame .identity span {
+  display: block;
+  width: 100%;
+  overflow-wrap: inherit;
+  line-height: 1.06;
+}
+.frame .identity span {
+  font-size: max(12px, 3cqw);
+  letter-spacing: 0.13em;
+  margin-top: 2cqw;
+  line-height: 1.25;
+}
+.frame [data-part="badge"] b {
+  top: auto;
+  bottom: 34.7%;
+  max-height: 8%;
+  font-size: max(14px, 8.3cqw);
+  line-height: 1.05;
+  text-shadow: 0 1px 4px #06080e;
+}
+.frame .identity[data-dense] span {
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+.frame .identity[data-dense],
+.frame [data-part="badge"] b[data-dense] {
+  max-height: none;
+  background: #06080ed9;
+  box-shadow: 0 0 2cqw 1cqw #06080ed9;
+}
+
+/* The angled print on the reverse has a narrower usable face. */
+.frame .print {
+  width: 41%;
+  font-size: max(13px, 8cqw);
+}
+.frame .print > div {
+  max-height: 56%;
+}
+.frame .print small {
+  font-size: max(12px, 3cqw);
+  line-height: 1.15;
+}
+.frame .print strong {
+  display: block;
+  top: auto;
+  bottom: 0;
+  max-height: 40%;
+  font-size: max(13px, 4.7cqw);
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}

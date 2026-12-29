@@ -14,6 +14,7 @@ import {
 } from "@nestjs/common";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import {
+  invitationFavoriteChangeSchema,
   mfaChallengeRequestSchema,
   mfaVerificationRequestSchema,
   updateNotificationPreferenceSchema,
@@ -105,6 +106,30 @@ export class UsersController {
     return apiResponse(
       request,
       await this.users.updatePreference(auth.userId, input),
+    );
+  }
+
+  @Get("invitation-favorites")
+  async invitationFavorites(
+    @CurrentAuth() auth: AuthenticatedSession,
+    @Req() request: WeddingOsRequest,
+  ) {
+    return apiResponse(
+      request,
+      await this.users.invitationFavorites(auth.userId),
+    );
+  }
+
+  @Patch("invitation-favorites")
+  async changeInvitationFavorites(
+    @CurrentAuth() auth: AuthenticatedSession,
+    @Body() body: unknown,
+    @Req() request: WeddingOsRequest,
+  ) {
+    const input = parseWithSchema(invitationFavoriteChangeSchema, body);
+    return apiResponse(
+      request,
+      await this.users.invitationFavorites(auth.userId, input),
     );
   }
 

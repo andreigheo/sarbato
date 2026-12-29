@@ -19,7 +19,7 @@ import type {
   mediaPortalSettingsSchema,
   mediaPortalUploadSchema,
 } from "@weddingos/contracts";
-import type { z } from "zod";
+import type { z } from "zod/v3";
 import { DatabaseService } from "../common/database.service";
 import { API_ENVIRONMENT } from "../common/environment.module";
 import { AsyncService } from "../async/async.service";

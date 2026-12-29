@@ -11,7 +11,7 @@ import {
   Header,
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
-import { z } from "zod";
+import { z } from "zod/v3";
 import {
   mediaPortalLiveGallerySchema,
   mediaPortalSettingsSchema,

@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
-import { z } from "zod";
+import { z } from "zod/v3";
 import {
   createBackupSchema,
   createFeatureFlagSchema,

@@ -22,6 +22,9 @@ import {
   type InvitationEditorSnapshot,
   type InvitationSection,
 } from "@/lib/invitations/editor-model";
+import { isScene } from "@/lib/invitations/scenes";
+import { chapter, invitationPages } from "./invitation-pages";
+import { SceneHero } from "./scene-hero";
 import { resolveInvitationTextStyle } from "@/lib/invitations/editor-elements";
 import {
   invitationContentValue,
@@ -100,8 +103,52 @@ export function InvitationRenderer({
   const [editorGuide, setEditorGuide] = React.useState<EditorGuide | null>(null);
   const visibleSections = snapshot.sections.filter((section) => section.visible);
   const { design } = snapshot;
-  const hasEventDate = invitationContentText(visibleSections.find((section) => section.type === "hero")?.content.date);
+  const hasEventDate = invitationContentText(
+    visibleSections.find((section) => section.type === "hero")?.content.date,
+  );
+  const schedule = visibleSections.find((section) => section.type === "schedule");
   const defaultTimeZone = invitationTimeZone(snapshot.sections);
+
+  function renderSection(section: InvitationSection) {
+    const content = (
+      <InvitationSectionView
+        key={section.id}
+        section={
+          section.type === "countdown" &&
+          !hasEventDate &&
+          section.content.date === "2027-09-12T16:00"
+            ? { ...section, content: { ...section.content, date: "" } }
+            : section
+        }
+        agenda={schedule ? sectionAnchor(schedule) : undefined}
+        design={design}
+        resolveMedia={resolveMedia}
+        onAddCalendar={onAddCalendar}
+        onRsvp={onRsvp}
+        rsvpHref={rsvpHref}
+        onContentChange={onContentChange}
+        onContentFocus={onContentFocus}
+        activeContent={activeContent}
+        inlineEditing={inlineEditing}
+        editorDevice={editorDevice}
+        canvasScale={canvasScale}
+        onContentMove={onContentMove}
+        editorGuide={
+          editorGuide?.sectionId === section.id ? editorGuide : null
+        }
+        onEditorGuideChange={setEditorGuide}
+        defaultTimeZone={defaultTimeZone}
+      />
+    );
+
+    return (
+      <React.Fragment key={section.id}>
+        {renderSectionFrame
+          ? renderSectionFrame({ section, children: content })
+          : content}
+      </React.Fragment>
+    );
+  }
 
   return (
     <article
@@ -124,41 +171,7 @@ export function InvitationRenderer({
       data-template={design.template}
       data-invitation-renderer
     >
-      {visibleSections.map((section) => {
-        const content = (
-          <InvitationSectionView
-            key={section.id}
-            section={section.type === "countdown" && !hasEventDate && section.content.date === "2027-09-12T16:00"
-              ? { ...section, content: { ...section.content, date: "" } }
-              : section}
-            design={design}
-            resolveMedia={resolveMedia}
-            onAddCalendar={onAddCalendar}
-            onRsvp={onRsvp}
-            rsvpHref={rsvpHref}
-            onContentChange={onContentChange}
-            onContentFocus={onContentFocus}
-            activeContent={activeContent}
-            inlineEditing={inlineEditing}
-            editorDevice={editorDevice}
-            canvasScale={canvasScale}
-            onContentMove={onContentMove}
-            editorGuide={
-              editorGuide?.sectionId === section.id ? editorGuide : null
-            }
-            onEditorGuideChange={setEditorGuide}
-            defaultTimeZone={defaultTimeZone}
-          />
-        );
-
-        return (
-          <React.Fragment key={section.id}>
-            {renderSectionFrame
-              ? renderSectionFrame({ section, children: content })
-              : content}
-          </React.Fragment>
-        );
-      })}
+      {invitationPages(visibleSections, design, renderSection)}
       {!visibleSections.length &&
         (emptyState ?? (
           <div className="grid min-h-96 place-items-center p-8 text-center text-sm opacity-60">
@@ -170,6 +183,7 @@ export function InvitationRenderer({
 }
 
 type InvitationSectionViewProps = {
+  agenda?: string;
   section: InvitationSection;
   design: InvitationDesign;
   resolveMedia: InvitationMediaResolver;
@@ -199,6 +213,7 @@ export function InvitationSectionView(props: InvitationSectionViewProps) {
   const element = rendered as React.ReactElement<{
     className?: string;
     children?: React.ReactNode;
+    id?: string;
     "data-invitation-section"?: string;
   }>;
   return React.cloneElement(
@@ -211,10 +226,14 @@ export function InvitationSectionView(props: InvitationSectionViewProps) {
           styles.decoratedSection,
         (props.section.style.backgroundMode === "image" ||
           (props.section.type === "hero" &&
+            !isScene(props.design.template) &&
+            (props.design.template === "nocturne" || Boolean(props.section.content.mediaId || props.section.content.coverImage)) &&
             String(props.section.content.layout ?? "immersive") ===
               "immersive")) &&
           styles.imageBackedSection,
       ),
+      // Only a preview or guest document owns the public hash targets.
+      id: props.onContentFocus ? undefined : element.props.id,
       "data-invitation-section": props.section.type,
     },
     element.props.children,
@@ -232,6 +251,7 @@ export function InvitationSectionView(props: InvitationSectionViewProps) {
 }
 
 function InvitationSectionContent({
+  agenda,
   section,
   design,
   resolveMedia,
@@ -262,13 +282,17 @@ function InvitationSectionContent({
       : "font-sans font-semibold tracking-tight";
   const commonClass = cn("relative", styles.sectionPadding, alignClass);
   const tone = sectionTone(section, design, resolveMedia);
+  const onPaper = chapter(section) !== null;
+  const detailInk = onPaper
+    ? ensureReadableTextColor(tone.backgroundColor || design.surface, design.accent)
+    : design.accent;
   const commonStyle: React.CSSProperties = {
     ...tone,
-    paddingBlock: sectionPadding(section.style.padding, design.spacing),
+    paddingBlock: Math.round(sectionPadding(section.style.padding, design.spacing) * (onPaper ? 0.52 : 1)),
   };
   const buttonClass = invitationButtonClass(design);
   const editorMode = Boolean(onContentFocus);
-  const edit = (key: string, fallback = "") => {
+  const edit = (key: string, fallback = "", formatted?: React.ReactNode) => {
     const value = text(invitationContentValue(content, key), fallback);
     const label =
       invitationEditableField(section, key)?.label ??
@@ -290,6 +314,7 @@ function InvitationSectionContent({
       );
     return (
       <InvitationText
+        formatted={formatted}
         value={value}
         onCommit={
           onContentChange
@@ -345,6 +370,20 @@ function InvitationSectionContent({
       text(content.mediaId),
       text(content.coverImage),
     );
+    if (isScene(design.template)) {
+      return (
+        <section id={sectionAnchor(section)} className="relative">
+          <SceneHero id={design.template} design={design} content={content} edit={edit}
+            agenda={agenda} editorMode={editorMode} image={resolvedImage}
+            action={text(content.buttonLabel) ? <RsvpAction label={edit("buttonLabel")}
+              className={invitationButtonClass(design)}
+              design={design} inverted={false} onRsvp={onRsvp} href={rsvpHref} editorMode={editorMode} /> : null}
+            calendar={onAddCalendar && <button type="button" onClick={onAddCalendar}>
+              <CalendarPlus aria-hidden className="size-4" /> Adaugă în calendar
+            </button>} />
+        </section>
+      );
+    }
     const image =
       resolvedImage ||
       (design.template === "nocturne"
@@ -374,13 +413,11 @@ function InvitationSectionContent({
           {edit("eyebrow")}
         </p>
         <h1
-          className={cn(
-            headingClass,
-            styles.heroHeading,
-          )}
+          className={cn(headingClass, styles.heroHeading)}
+          data-extended={text(content.names).trim().length > 23 || undefined}
           style={{
             ...artDirectionStyle,
-            ...(!isImmersive ? { color: design.accent } : {}),
+            ...(!isImmersive ? sectionHeadingStyle(section, design) : {}),
           }}
         >
           {edit("names")}
@@ -506,6 +543,7 @@ function InvitationSectionContent({
           commonClass,
           "flex overflow-hidden",
           contentYClass(text(content.contentY, "bottom")),
+          !image && styles.typographicHero,
           styles.artDirected,
         )}
         style={{
@@ -564,7 +602,7 @@ function InvitationSectionContent({
           date={text(content.date)}
           center={center}
           headingClass={headingClass}
-          accent={design.accent}
+          accent={detailInk}
         />
       </section>
     );
@@ -577,7 +615,7 @@ function InvitationSectionContent({
         <div className={cn("mt-8", styles.scheduleList, center && "mx-auto max-w-xl", right && "ml-auto max-w-xl")}>
           {array(content.items).map((item, index) => (
             <div key={index} className={cn("grid grid-cols-[62px_minmax(0,1fr)] gap-4 border-t border-current/15 py-4 text-left first:border-t-0", styles.scheduleItem)}>
-              <p className={cn("text-sm font-semibold tabular-nums", styles.scheduleTime)} style={{ color: design.accent }}>
+              <p className={cn("text-sm font-semibold tabular-nums", styles.scheduleTime)} style={{ color: detailInk }}>
                 {inspect(`items.${index}.time`, invitationDisplayTime(text(item.time)))}
               </p>
               <div>
@@ -599,7 +637,7 @@ function InvitationSectionContent({
           {array(content.items).map((item, index) => {
             const url = safeLink(text(item.url));
             const cardClass = cn("block border border-current/15 p-5 text-left transition-colors", radiusClass(design.radius), url && "hover:bg-black/[.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current");
-            const card = <><MapPin className="size-5" style={{ color: design.accent }} aria-hidden /><p className="mt-4 text-sm font-semibold">{edit(`items.${index}.name`)}</p><p className="mt-1 text-xs leading-relaxed opacity-65">{edit(`items.${index}.address`)}</p>{url ? <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-4">Deschide harta<ExternalLink className="size-3" aria-hidden /></span> : null}</>;
+            const card = <><MapPin className="size-5" style={{ color: detailInk }} aria-hidden /><p className="mt-4 text-sm font-semibold">{edit(`items.${index}.name`)}</p><p className="mt-1 text-xs leading-relaxed opacity-65">{edit(`items.${index}.address`)}</p>{url ? <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-4">Deschide harta<ExternalLink className="size-3" aria-hidden /></span> : null}</>;
             return url && !editorMode ? <a key={index} href={url} target="_blank" rel="noreferrer" className={cardClass}>{card}</a> : <div key={index} className={cardClass}>{card}</div>;
           })}
         </div>
@@ -760,17 +798,17 @@ function SectionHeading({ section, design, className, children }: { section: Inv
   return <h2 className={cn("text-3xl", className)} style={sectionHeadingStyle(section, design)}>{children}</h2>;
 }
 
-function InvitationText({ value, onCommit, onFocus, label, contentKey, active = false, style, device = "desktop", canvasScale = 1, offsetX = 0, offsetY = 0, locked = false, onMove, onGuideChange }: { value: string; onCommit?: (value: string) => void; onFocus?: () => void; label: string; contentKey?: string; active?: boolean; style?: React.CSSProperties; device?: InvitationDevice; canvasScale?: number; offsetX?: number; offsetY?: number; locked?: boolean; onMove?: (position: { offsetX: number; offsetY: number }) => void; onGuideChange?: (guide: { x?: number; y?: number } | null) => void }) {
+function InvitationText({ formatted, value, onCommit, onFocus, label, contentKey, active = false, style, device = "desktop", canvasScale = 1, offsetX = 0, offsetY = 0, locked = false, onMove, onGuideChange }: { formatted?: React.ReactNode; value: string; onCommit?: (value: string) => void; onFocus?: () => void; label: string; contentKey?: string; active?: boolean; style?: React.CSSProperties; device?: InvitationDevice; canvasScale?: number; offsetX?: number; offsetY?: number; locked?: boolean; onMove?: (position: { offsetX: number; offsetY: number }) => void; onGuideChange?: (guide: { x?: number; y?: number } | null) => void }) {
   if (!onCommit)
     return Object.keys(style ?? {}).length ? (
-      <span className={styles.editableText} style={style}>{value}</span>
+      <span className={styles.editableText} style={style}>{formatted ?? value}</span>
     ) : (
-      <>{value}</>
+      <>{formatted ?? value}</>
     );
-  return <EditableInvitationText value={value} onCommit={onCommit} onFocus={onFocus} label={label} contentKey={contentKey} active={active} style={style} device={device} canvasScale={canvasScale} offsetX={offsetX} offsetY={offsetY} locked={locked} onMove={onMove} onGuideChange={onGuideChange} />;
+  return <EditableInvitationText formatted={formatted} value={value} onCommit={onCommit} onFocus={onFocus} label={label} contentKey={contentKey} active={active} style={style} device={device} canvasScale={canvasScale} offsetX={offsetX} offsetY={offsetY} locked={locked} onMove={onMove} onGuideChange={onGuideChange} />;
 }
 
-function EditableInvitationText({ value, onCommit, onFocus, label, contentKey, active, style, device, canvasScale, offsetX, offsetY, locked, onMove, onGuideChange }: { value: string; onCommit: (value: string) => void; onFocus?: () => void; label: string; contentKey?: string; active: boolean; style?: React.CSSProperties; device: InvitationDevice; canvasScale: number; offsetX: number; offsetY: number; locked: boolean; onMove?: (position: { offsetX: number; offsetY: number }) => void; onGuideChange?: (guide: { x?: number; y?: number } | null) => void }) {
+function EditableInvitationText({ formatted, value, onCommit, onFocus, label, contentKey, active, style, device, canvasScale, offsetX, offsetY, locked, onMove, onGuideChange }: { formatted?: React.ReactNode; value: string; onCommit: (value: string) => void; onFocus?: () => void; label: string; contentKey?: string; active: boolean; style?: React.CSSProperties; device: InvitationDevice; canvasScale: number; offsetX: number; offsetY: number; locked: boolean; onMove?: (position: { offsetX: number; offsetY: number }) => void; onGuideChange?: (guide: { x?: number; y?: number } | null) => void }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const [editing, setEditing] = React.useState(false);
   const dragRef = React.useRef<DragState | null>(null);
@@ -847,10 +885,9 @@ function EditableInvitationText({ value, onCommit, onFocus, label, contentKey, a
           onFocus?.();
           return;
         }
-        if (event.pointerType === "touch" && !active) {
-          onFocus?.();
-          return;
-        }
+        // Let scrolling a phone pass over text without opening the editor.
+        // A completed tap is handled by onClick.
+        if (event.pointerType === "touch" && !active) return;
         const node = event.currentTarget;
         const section = node.closest<HTMLElement>("[data-invitation-section]");
         if (!section) return;
@@ -999,7 +1036,7 @@ function EditableInvitationText({ value, onCommit, onFocus, label, contentKey, a
         }
       }}
     >
-      {value}
+      {editing ? value : formatted ?? value}
     </span>
   );
 }
@@ -1495,24 +1532,11 @@ function sectionTone(section: InvitationSection, design: InvitationDesign, resol
     };
   }
   if (design.template === "nocturne") {
-    if (section.type === "countdown")
-      return { backgroundColor: "#251629", color: "#FFF8EE" };
-    if (section.type === "locations")
-      return { backgroundColor: "#F1DCCB", color: "#251629" };
-    if (section.type === "rsvp")
-      return {
-        backgroundColor: validColor(design.accent),
-        color: ensureReadableTextColor(
-          validColor(design.accent),
-          "#251629",
-        ),
-      };
-    if (
-      section.type === "dress_code" ||
-      section.type === "faq" ||
-      section.type === "contact"
-    )
-      return { backgroundColor: "#3B183F", color: "#FFF8EE" };
+    const backgroundColor = validColor(design.background);
+    return {
+      backgroundColor,
+      color: ensureReadableTextColor(backgroundColor, validColor(design.surface)),
+    };
   }
   const backgroundColor = validColor(design.surface);
   return {
@@ -1540,16 +1564,7 @@ function sectionHeadingStyle(section: InvitationSection, design: InvitationDesig
       ? validColor(section.style.backgroundColor || design.surface)
       : section.style.tone === "soft"
         ? mixHex(design.accent, design.surface, 0.08)
-        : design.template === "nocturne" && section.type === "countdown"
-          ? "#251629"
-          : design.template === "nocturne" && section.type === "locations"
-            ? "#F1DCCB"
-            : design.template === "nocturne" &&
-                (section.type === "dress_code" ||
-                  section.type === "faq" ||
-                  section.type === "contact")
-              ? "#3B183F"
-              : validColor(design.surface);
+        : validColor(design.template === "nocturne" ? design.background : design.surface);
   return {
     color: ensureReadableTextColor(
       backgroundColor,

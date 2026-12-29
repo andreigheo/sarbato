@@ -1,0 +1,543 @@
+import { examples } from "./programme";
+export const ritm = {
+  delta: {
+    event: "wedding",
+    name: "Jurăminte pe apă",
+    description:
+      "Nuntă în Delta Dunării · Pelicani și stuf în stil Art Nouveau",
+    action: "Pornește pe canal",
+    names: "Mara & Radu",
+    eyebrow: "Nuntă în Deltă",
+    button: "Urcăm în barcă",
+    agenda: "Itinerarul nunții",
+    accent: "#175252",
+    background: "#174342",
+    surface: "#DAF3EA",
+    text: "#123838",
+    foil: "#754621",
+  },
+  gemeni: {
+    event: "private_party",
+    name: "Două boabe de mazăre",
+    description: "Petrecere pentru gemeni · Miniaturi croșetate",
+    action: "Deschide păstaia",
+    names: "Bucurie la dublu",
+    eyebrow: "Doi bebeluși pe drum",
+    button: "Vin la petrecere",
+    agenda: "Planuri în doi",
+    accent: "#3A5627",
+    background: "#455424",
+    surface: "#FFF3CE",
+    text: "#35411B",
+    foil: "#66411D",
+  },
+  gradinita: {
+    event: "other",
+    name: "Ghiozdanul cu soare",
+    description: "Absolvire de grădiniță · Desen în creioane cerate",
+    action: "Ridică fermoarul",
+    names: "Grupa Soarelui",
+    eyebrow: "Ultima serbare de grădiniță",
+    button: "Vin la serbare",
+    agenda: "Momentele serbării",
+    accent: "#124881",
+    background: "#1C6296",
+    surface: "#FFF9EF",
+    text: "#173757",
+    foil: "#9B381D",
+  },
+  pian: {
+    event: "other",
+    name: "Între două note",
+    description: "Recital de pian · Fotografie minimalistă în cobalt",
+    action: "Apasă clapele",
+    names: "Nocturne",
+    eyebrow: "Recital de pian solo",
+    button: "Rezerv un loc",
+    agenda: "Programul recitalului",
+    accent: "#E2E9FF",
+    background: "#102477",
+    surface: "#090B13",
+    text: "#F9FAFC",
+    foil: "#C3D3FF",
+  },
+  detectiv: {
+    event: "corporate",
+    name: "Dosarul de la miezul nopții",
+    description: "Seară de mister pentru echipă · Fotografie de film noir",
+    action: "Urmărește amprenta",
+    names: "Cazul 27",
+    eyebrow: "O anchetă între colegi",
+    button: "Intru în joc",
+    agenda: "Etapele anchetei",
+    accent: "#254331",
+    background: "#173628",
+    surface: "#ECD4A7",
+    text: "#302319",
+    foil: "#693A22",
+  },
+  tenis: {
+    event: "other",
+    name: "Minge de meci",
+    description: "Turneu de tenis la dublu · Geometrie pe zgură",
+    action: "Servește mingea",
+    names: "Cupa de vară",
+    eyebrow: "Dublu pentru amatori",
+    button: "Înscriu echipa",
+    agenda: "Ordinea meciurilor",
+    accent: "#632308",
+    background: "#963507",
+    surface: "#FFD09C",
+    text: "#422111",
+    foil: "#6C2A0A",
+  },
+  western: {
+    event: "private_party",
+    name: "Rodeo în roz",
+    description: "Petrecerea burlăcițelor · Strasuri roz pe denim",
+    action: "Ridică pălăria",
+    names: "Gașca Ilincăi",
+    eyebrow: "Petrecerea burlăcițelor",
+    button: "Vin cu fetele",
+    agenda: "Planul fetelor",
+    accent: "#81204B",
+    background: "#253653",
+    surface: "#F7DBE5",
+    text: "#431C37",
+    foil: "#762449",
+  },
+  tabara: {
+    event: "other",
+    name: "Focul de seară",
+    description: "Tabără de vară · Afiș de drumeție în serigrafie",
+    action: "Aprinde felinarul",
+    names: "Micii exploratori",
+    eyebrow: "Prima noapte la cort",
+    button: "Rezerv un loc",
+    agenda: "Ziua de tabără",
+    accent: "#FFD081",
+    background: "#18362C",
+    surface: "#102F27",
+    text: "#FFF5DB",
+    foil: "#FFD28F",
+  },
+  zmeie: {
+    event: "festival",
+    name: "Vânt de joacă",
+    description: "Festival de zmeie · Colaj tropical pe hârtie",
+    action: "Dă drumul zmeului",
+    names: "Cerul în culori",
+    eyebrow: "Festival de zmeie la mare",
+    button: "Vin pe plajă",
+    agenda: "Orele de zbor",
+    accent: "#104687",
+    background: "#063B78",
+    surface: "#CAEDFF",
+    text: "#103452",
+    foil: "#8B3321",
+  },
+  brutar: {
+    event: "corporate",
+    name: "Prima pâine",
+    description: "Deschidere de brutărie · Natură statică în lumină caldă",
+    action: "Rupe pâinea",
+    names: "Miez",
+    eyebrow: "Brutărie cu maia",
+    button: "Vin la degustare",
+    agenda: "Orele cuptorului",
+    accent: "#723719",
+    background: "#512711",
+    surface: "#F1D5A9",
+    text: "#412414",
+    foil: "#66341E",
+  },
+} as const;
+export type Ritm = keyof typeof ritm;
+export function isRitm(id: string): id is Ritm {
+  return Object.hasOwn(ritm, id);
+}
+export const ritmDates = {
+  delta: { date: "19 iunie 2027", iso: "2027-06-19", deadline: "10 mai 2027" },
+  gemeni: {
+    date: "21 martie 2027",
+    iso: "2027-03-21",
+    deadline: "7 martie 2027",
+  },
+  gradinita: {
+    date: "17 iunie 2027",
+    iso: "2027-06-17",
+    deadline: "10 iunie 2027",
+  },
+  pian: {
+    date: "18 noiembrie 2027",
+    iso: "2027-11-18",
+    deadline: "11 noiembrie 2027",
+  },
+  detectiv: {
+    date: "28 octombrie 2027",
+    iso: "2027-10-28",
+    deadline: "18 octombrie 2027",
+  },
+  tenis: { date: "10 iulie 2027", iso: "2027-07-10", deadline: "1 iulie 2027" },
+  western: { date: "29 mai 2027", iso: "2027-05-29", deadline: "1 mai 2027" },
+  tabara: {
+    date: "7 august 2027",
+    iso: "2027-08-07",
+    deadline: "15 iulie 2027",
+  },
+  zmeie: { date: "8 mai 2027", iso: "2027-05-08", deadline: "30 aprilie 2027" },
+  brutar: {
+    date: "10 aprilie 2027",
+    iso: "2027-04-10",
+    deadline: "3 aprilie 2027",
+  },
+} satisfies Record<Ritm, { date: string; iso: string; deadline: string }>;
+export const ritmCopy = {
+  delta: examples({
+    story: [
+      "Locul unde am tăcut amândoi",
+      "Am ieșit la răsărit să căutăm pelicani și am uitat să facem fotografii. Acolo, între două maluri de stuf, am hotărât să ne căsătorim.",
+      "Vă așteptăm la ponton, cu locuri păstrate în barcă.",
+    ],
+    countdown: "Până ridicăm ancora",
+    scheduleTitle: "Din port până la dans",
+    schedule: [
+      ["14:00", "Plecarea din Tulcea", "De pe pontonul mic"],
+      ["16:00", "Jurămintele", "Pe mal, la umbra sălciilor"],
+      ["17:30", "Fotografii pe apă", "În bărcile cu nuferi"],
+      ["19:00", "Cina și dansul", "Pe terasa pensiunii"],
+    ],
+    places: [
+      ["Pontonul mic", "Faleza Dunării, Tulcea"],
+      ["Casa dintre sălcii", "Strada Principală 16, Crișan"],
+    ],
+    rsvp: [
+      "Câte locuri în barcă?",
+      "Confirmați dacă veniți cu barca de la Tulcea și dacă rămâneți peste noapte.",
+    ],
+    dress: [
+      "Pe ponton",
+      "Pantofi cu talpă joasă și un șal pentru briza serii.",
+      ["#184E50", "#81AF98", "#F7CCAE", "#F5F0DC"],
+    ],
+    questions: [
+      [
+        "Unde lăsăm mașina?",
+        "În parcarea din port. Trimitem pinul odată cu lista pasagerilor.",
+      ],
+      [
+        "Când ne întoarcem?",
+        "Barca pleacă duminică la ora 11, după micul dejun.",
+      ],
+    ],
+  }),
+  gemeni: examples({
+    story: [
+      "Două perechi de botoșei",
+      "Mama a început o pereche de botoșei în ziua în care i-am dat vestea. La următoarea ecografie am aflat că mai are de lucru.",
+      "Acum tricotăm în patru și alegem nume câte două.",
+    ],
+    countdown: "Până ne strângem",
+    scheduleTitle: "O duminică la noi",
+    schedule: [
+      ["14:00", "Limonadă și povești", "În sufragerie"],
+      ["14:30", "Două cutii cu scrisori", "Un gând pentru fiecare copil"],
+      ["15:00", "Ghiciți numele", "Cu bilețele și indicii"],
+      ["16:00", "Desertul", "Două tarte mici"],
+    ],
+    places: [["La Ana și Tudor", "Strada Merilor 8, Bistrița"]],
+    rsvp: [
+      "Îți păstrăm loc?",
+      "Spune-ne câți veniți, ca să știm câte farfurioare punem pe masă.",
+    ],
+    dress: [
+      "Moale și comod",
+      "Vino în puloverul tău preferat, în nuanțe de unt sau fistic.",
+      ["#63854B", "#CCDD98", "#FFF3D1", "#B37852"],
+    ],
+    questions: [
+      [
+        "Pot veni și copiii?",
+        "Da, le pregătim o masă cu plastilină și creioane.",
+      ],
+      [
+        "Ce scriem în cutii?",
+        "Câte o dorință pe care să o citească fiecare la 18 ani.",
+      ],
+    ],
+  }),
+  gradinita: examples({
+    story: [
+      "Când eram mici",
+      "La prima serbare au cântat mai mult părinții. Acum copiii și-au ales singuri cântecele, au desenat decorurile și ne-au rugat să stăm cuminți în public.",
+      "Vă așteptăm în primul rând, cu aplauzele pregătite.",
+    ],
+    countdown: "Până sună clopoțelul",
+    scheduleTitle: "De la rimă la diplomă",
+    schedule: [
+      ["16:30", "Expoziția de desene", "Pe holul grupei"],
+      ["17:00", "Spectacolul copiilor", "În sala mare"],
+      ["17:40", "Primele diplome", "Cu doamnele educatoare"],
+      ["18:00", "Poza de grup", "Lângă leagăne"],
+    ],
+    places: [["Grădinița Soarelui", "Strada Crinilor 7, Ploiești"]],
+    rsvp: [
+      "Câte scaune pregătim?",
+      "Spuneți-ne câți adulți și câți frați sau surori vin să aplaude.",
+    ],
+    dress: [
+      "O pată de culoare",
+      "Copiii poartă tricourile pictate la grupă. Părinții își aleg culoarea preferată.",
+      ["#E24528", "#F4B91D", "#2386B8", "#5A953D"],
+    ],
+    questions: [
+      [
+        "Când aducem copiii?",
+        "La ora 16, în sala grupei, pentru schimbat și repetiție.",
+      ],
+      [
+        "Pot veni bunicii?",
+        "Da, îi rugăm să fie incluși în numărul de locuri.",
+      ],
+    ],
+  }),
+  pian: examples({
+    story: [
+      "Un pian în mijlocul sălii",
+      "Am mutat pianul de lângă perete, iar scaunele le-am așezat în semicerc. Din orice loc se văd mâinile pianistei și mișcarea ciocănelelor.",
+      "Irina Stan vă invită la primul ei recital solo.",
+    ],
+    countdown: "Până la primul acord",
+    scheduleTitle: "Două părți, o pauză",
+    schedule: [
+      ["18:30", "Accesul în sală", "Prin foaierul de sticlă"],
+      ["19:00", "Preludii", "Prima parte"],
+      ["19:35", "Pauză", "În foaier"],
+      ["19:50", "Nocturne", "A doua parte"],
+    ],
+    places: [["Sala Studio", "Strada Muzicii 14, Iași"]],
+    rsvp: [
+      "Unde preferi să stai?",
+      "Spune-ne câte locuri rezervăm și dacă ai nevoie de acces fără trepte.",
+    ],
+    dress: [
+      "Alb, negru și cobalt",
+      "O ținută de seară cu un mic accent de albastru.",
+      ["#0B0B11", "#254BDE", "#D3D7E0", "#FFFFFF"],
+    ],
+    questions: [
+      [
+        "Cât durează recitalul?",
+        "Ultima piesă se încheie în jurul orei 20:30.",
+      ],
+      [
+        "Ce fac dacă întârzii?",
+        "Un coleg te va conduce în sală între două piese.",
+      ],
+    ],
+  }),
+  detectiv: examples({
+    story: [
+      "Un indiciu pe fiecare birou",
+      "La ora 23:59, cheia arhivei a dispărut din sertarul încuiat. Avem trei martori, două versiuni și o urmă de cerneală. Ne lipsesc detectivii.",
+      "Priviți atent invitația. Ora e primul indiciu.",
+    ],
+    countdown: "Până deschidem dosarul",
+    scheduleTitle: "O seară în patru acte",
+    schedule: [
+      ["18:00", "Ridicarea dosarelor", "Recepția hotelului"],
+      ["18:30", "Audierea martorilor", "În bibliotecă"],
+      ["19:15", "Schimbul de indicii", "La masa echipei"],
+      ["20:00", "Verdictul și cina", "În salon"],
+    ],
+    places: [["Hotelul Central", "Piața Unirii 27, Oradea"]],
+    rsvp: [
+      "Cu cine faci echipă?",
+      "Trimite-ne numele colegilor cu care vrei să investighezi sau lasă-ne să alegem noi.",
+    ],
+    dress: [
+      "Un detaliu de epocă",
+      "O pălărie, o vestă ori un carnet mic de detectiv.",
+      ["#1D392F", "#9C6C39", "#E7CFAB", "#37251C"],
+    ],
+    questions: [
+      [
+        "Câți suntem într-o echipă?",
+        "Patru persoane. Completăm grupurile înainte de joc.",
+      ],
+      [
+        "Trebuie să joc un rol?",
+        "Poți să urmărești indiciile și să notezi deducțiile echipei.",
+      ],
+    ],
+  }),
+  tenis: examples({
+    story: [
+      "Schimbăm partenerii",
+      "Tot anul am jucat pe terenuri alăturate. Sâmbătă tragem perechile la sorți pentru primul meci, apoi jucăm cu partenerul ales.",
+      "Cine pierde primul set alege muzica de la picnic.",
+    ],
+    countdown: "Până la primul serviciu",
+    scheduleTitle: "O zi pe zgură",
+    schedule: [
+      ["08:30", "Confirmarea echipelor", "La terenul central"],
+      ["09:00", "Dublu surpriză", "Perechi trase la sorți"],
+      ["10:30", "Grupele", "Cu partenerul ales"],
+      ["16:00", "Finala", "Urmată de picnic"],
+    ],
+    places: [["Baza sportivă", "Aleea Sportivilor 4, Constanța"]],
+    rsvp: [
+      "Cine joacă la fileu?",
+      "Scrie-ne numele partenerului. Dacă vii singur, îți găsim noi pereche.",
+    ],
+    dress: [
+      "Pe zgură",
+      "Pantofi de tenis pentru zgură și o șapcă pentru soare.",
+      ["#C14C22", "#EBEF41", "#FFF7DE", "#3A3429"],
+    ],
+    questions: [
+      ["Aduceți voi mingile?", "Da, fiecare teren primește un tub nou."],
+      ["Dacă plouă?", "Păstrăm orele și mutăm turneul în balonul acoperit."],
+    ],
+  }),
+  western: examples({
+    story: [
+      "Secretul din geantă",
+      "Ilinca știe doar că plecăm din oraș. Am rezervat tot hanul, am ascuns cizmele în portbagaj și am rugat-o pe sora ei să aducă fotografiile din liceu.",
+      "Păstrați surpriza până trecem de poarta hanului.",
+    ],
+    countdown: "Până plecăm",
+    scheduleTitle: "De la denim la dans",
+    schedule: [
+      ["15:00", "Check-in", "În casa mare"],
+      ["16:00", "Atelier de pălării", "Pe verandă"],
+      ["18:00", "Fotografii la apus", "Lângă grajd"],
+      ["20:00", "Cină și dans", "În hambar"],
+    ],
+    places: [["Hanul de la deal", "Strada Fânului 11, Râșnov"]],
+    rsvp: [
+      "Îți ținem un pat?",
+      "Spune-ne dacă rămâi peste noapte și cu cine vrei să împarți camera.",
+    ],
+    dress: [
+      "Denim și roz",
+      "O pereche de blugi și ceva strălucitor. Pălăriile sunt din partea noastră.",
+      ["#263960", "#E35491", "#FCE2EB", "#B8B8BF"],
+    ],
+    questions: [
+      [
+        "Cum ajungem acolo?",
+        "Plecăm împreună din Brașov la ora 14, cu microbuzul.",
+      ],
+      [
+        "Putem posta fotografii?",
+        "După ce Ilinca descoperă surpriza și ne dă undă verde.",
+      ],
+    ],
+  }),
+  tabara: examples({
+    story: [
+      "O noapte sub stele",
+      "Ne întâlnim la lizieră cu rucsacuri, hărți și lanterne. Copiii ridică împreună cu părinții primul lor cort și învață să găsească Steaua Polară.",
+      "Dimineață facem clătite în tigaia cea mare.",
+    ],
+    countdown: "Până întindem corturile",
+    scheduleTitle: "Din poiană la foc",
+    schedule: [
+      ["14:00", "Întâlnirea", "La cabană"],
+      ["15:00", "Montarea corturilor", "În poiana de lângă cabană"],
+      ["17:00", "Joc de orientare", "Cu hărți desenate de copii"],
+      ["20:30", "Povești la foc", "Lângă lac"],
+    ],
+    places: [["Cabana din poiană", "Drumul Lacului 9, Colibița"]],
+    rsvp: [
+      "Pentru câți pregătim cortul?",
+      "Spuneți-ne numărul copiilor și al adulților însoțitori și dacă veniți cu propriul cort.",
+    ],
+    dress: [
+      "Haine pentru seară",
+      "Un polar, pantaloni lungi și încălțăminte de drumeție.",
+      ["#23432F", "#ECA23F", "#EAD5A6", "#7C4322"],
+    ],
+    questions: [
+      [
+        "Copiii pot veni singuri?",
+        "Fiecare copil participă alături de un adult din familie.",
+      ],
+      [
+        "La ce oră se încheie tabăra?",
+        "Duminică la ora 11, după micul dejun și strângerea corturilor.",
+      ],
+    ],
+  }),
+  zmeie: examples({
+    story: [
+      "Un cer desenat de noi",
+      "Anul trecut am găsit pe plajă un zmeu cu coadă de panglici. Proprietarul lui a venit să ne arate cum se face unul. Anul acesta îl învățăm împreună.",
+      "Alegeți o culoare pe care o puteți recunoaște de departe.",
+    ],
+    countdown: "Până prindem vânt",
+    scheduleTitle: "La marginea mării",
+    schedule: [
+      ["10:00", "Ridicarea truselor", "La cortul galben"],
+      ["10:30", "Atelier în familie", "Bețe, hârtie și panglici"],
+      ["12:00", "Primul zbor", "Pe nisip"],
+      ["14:00", "Parada zmeielor", "În dreptul digului"],
+    ],
+    places: [["Plaja de la dig", "Faleza Nord, Eforie Nord"]],
+    rsvp: [
+      "Câte zmeie construim?",
+      "Spuneți-ne câte truse doriți sau dacă veniți cu zmeul vostru.",
+    ],
+    dress: [
+      "Culori pe nisip",
+      "Haine ușoare, o șapcă și o jachetă care ține vântul.",
+      ["#0652B1", "#FFCD23", "#E33135", "#38B9C9"],
+    ],
+    questions: [
+      [
+        "Pot participa fără zmeu?",
+        "Da, păstrăm truse pentru cei înscriși la atelier.",
+      ],
+      [
+        "Dacă nu bate vântul?",
+        "Facem parada pe jos și premiem cea mai creativă coadă de zmeu.",
+      ],
+    ],
+  }),
+  brutar: examples({
+    story: [
+      "Trei ani într-un borcan",
+      "Am adus maiaua din bucătăria noastră într-un borcan mic. A crescut odată cu brutăria. Sâmbătă scoatem prima pâine la vânzare și o împărțim cu vecinii.",
+      "Prima felie, încă fierbinte, e din partea casei.",
+    ],
+    countdown: "Până scoatem pâinea",
+    scheduleTitle: "O dimineață la brutărie",
+    schedule: [
+      ["08:00", "Ridicăm obloanele", "Cafea pe trotuar"],
+      ["08:30", "Prima șarjă", "Pâine albă și secară"],
+      ["09:30", "Mâini în aluat", "Atelier cu brutarul"],
+      ["11:00", "Schimb de maia", "La tejghea"],
+    ],
+    places: [["Brutăria Miez", "Strada Morii 12, Sibiu"]],
+    rsvp: [
+      "Îți păstrăm maia?",
+      "Spune-ne dacă vii la atelier și dacă dorești o porție de maia pentru acasă.",
+    ],
+    dress: [
+      "Șorțurile sunt la noi",
+      "Pentru atelier alege haine comode, cu mâneci ușor de suflecat.",
+      ["#7B3D1D", "#C7803E", "#E7C194", "#FFF0D5"],
+    ],
+    questions: [
+      [
+        "Aduc un borcan?",
+        "Da, pentru maia pregătește un borcan curat, cu capac.",
+      ],
+      [
+        "Atelierul e pentru începători?",
+        "Da, începem de la cântărirea făinii și ajungem la prima împăturire.",
+      ],
+    ],
+  }),
+} satisfies Record<Ritm, ReturnType<typeof examples>>;

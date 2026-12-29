@@ -57,7 +57,7 @@ export function renderCampaignInvitationEmail({
   const monogramLength = Array.from(presentation.monogram.trim()).length;
   const monogramFontSize =
     monogramLength > 5 ? 14 : monogramLength > 3 ? 18 : 23;
-  const monogramLineHeight = monogramLength > 3 ? 18 : 72;
+  const monogramLineHeight = monogramLength > 3 ? 18 : 26;
   const frontMessage = escapeHtml(presentation.frontMessage);
   const safeBody = escapeHtml(body).replaceAll("\n", "<br>");
   const panel = safeColor(presentation.panelColor, "#3B183F");
@@ -79,18 +79,18 @@ export function renderCampaignInvitationEmail({
                           <td align="center" style="padding:24px 18px 30px;">
                             <div style="font-size:10px;line-height:14px;letter-spacing:2px;text-transform:uppercase;color:#6D6670;">Sarbato · invitație</div>
                             <table role="presentation" width="72" height="72" cellspacing="0" cellpadding="0" border="0" style="width:72px;height:72px;margin:16px auto 13px;border:1px solid ${accent};border-radius:50%;">
-                              <tr><td align="center" valign="middle" style="padding:6px;font-family:Georgia,'Times New Roman',serif;font-size:${monogramFontSize}px;line-height:${monogramLineHeight}px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${monogram}</td></tr>
+                              <tr><td align="center" valign="middle" style="padding:4px;font-family:Georgia,'Times New Roman',serif;font-size:${monogramFontSize}px;line-height:${monogramLineHeight}px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${monogram}</td></tr>
                             </table>
-                            <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:25px;font-weight:700;">${frontMessage}</div>
+                            <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:25px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${frontMessage}</div>
                           </td>
                         </tr>
                       </table>
                     </td>
                   </tr>
                   <tr>
-                    <td align="center" bgcolor="#6C4C70" style="padding:24px 18px 26px;background:#6C4C70;border-radius:0 0 8px 8px;">
-                      <div style="margin:-43px auto 10px;width:54px;height:54px;border:5px solid ${panel};border-radius:50%;background:${accent};color:${accentText};font-size:18px;line-height:54px;font-weight:700;">✦</div>
-                      <div style="font-size:11px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:#FFF9FF;">Un plic pentru tine</div>
+                    <td align="center" bgcolor="${panel}" style="padding:24px 18px 26px;background:${panel};border:1px solid ${accent};border-radius:0 0 8px 8px;">
+                      <div style="margin:-43px auto 10px;width:54px;height:54px;border:5px solid ${panel};border-radius:50%;background:${accent};color:${accentText};font-size:18px;line-height:54px;font-family:Georgia,serif;font-weight:700;">S</div>
+                      <div style="font-size:11px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:${panelText};">Un plic pentru tine</div>
                     </td>
                   </tr>
                 </table>`
@@ -104,9 +104,9 @@ export function renderCampaignInvitationEmail({
                     <td colspan="2" align="center" bgcolor="#FFF9F1" style="padding:20px 18px 24px;background:#FFF9F1;color:#29182C;">
                       <div style="margin-top:-132px;margin-bottom:54px;">
                         <table role="presentation" width="72" height="72" cellspacing="0" cellpadding="0" border="0" bgcolor="${panel}" style="width:72px;height:72px;margin:0 auto 14px;border:1px solid ${accent};border-radius:50%;background:${panel};color:${panelText};">
-                          <tr><td align="center" valign="middle" style="padding:6px;font-family:Georgia,'Times New Roman',serif;font-size:${monogramFontSize}px;line-height:${monogramLineHeight}px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${monogram}</td></tr>
+                          <tr><td align="center" valign="middle" style="padding:4px;font-family:Georgia,'Times New Roman',serif;font-size:${monogramFontSize}px;line-height:${monogramLineHeight}px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${monogram}</td></tr>
                         </table>
-                        <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:25px;font-weight:700;color:${panelText};">${frontMessage}</div>
+                        <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:25px;font-weight:700;color:${panelText};overflow-wrap:anywhere;word-break:break-word;">${frontMessage}</div>
                       </div>
                       <div style="font-size:11px;line-height:16px;letter-spacing:1px;text-transform:uppercase;color:#6D6670;">Două panouri pentru tine</div>
                     </td>
@@ -117,9 +117,9 @@ export function renderCampaignInvitationEmail({
                     <td align="center" style="padding:28px 22px 30px;">
                       <div style="font-size:10px;line-height:14px;letter-spacing:2px;text-transform:uppercase;color:#6D6670;">Invitație personală</div>
                       <table role="presentation" width="72" height="72" cellspacing="0" cellpadding="0" border="0" style="width:72px;height:72px;margin:16px auto 13px;border:1px solid ${accent};border-radius:50%;">
-                        <tr><td align="center" valign="middle" style="padding:6px;font-family:Georgia,'Times New Roman',serif;font-size:${monogramFontSize}px;line-height:${monogramLineHeight}px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${monogram}</td></tr>
+                        <tr><td align="center" valign="middle" style="padding:4px;font-family:Georgia,'Times New Roman',serif;font-size:${monogramFontSize}px;line-height:${monogramLineHeight}px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${monogram}</td></tr>
                       </table>
-                      <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:25px;font-weight:700;">${frontMessage}</div>
+                      <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:25px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${frontMessage}</div>
                     </td>
                   </tr>
                 </table>`;
@@ -145,14 +145,14 @@ export function renderCampaignInvitationEmail({
             <tr>
               <td align="center" bgcolor="${panel}" style="padding:42px 20px 0;background:${panel};color:${panelText};">
                 <div style="font-size:12px;line-height:18px;letter-spacing:2px;text-transform:uppercase;opacity:.76;">O invitație personală</div>
-                <div style="padding:12px 0 28px;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:38px;font-weight:700;">${names}</div>
+                <div style="padding:12px 0 28px;font-family:Georgia,'Times New Roman',serif;font-size:34px;line-height:38px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;">${names}</div>
 
                 ${openingArtwork}
               </td>
             </tr>
             <tr>
               <td align="center" style="padding:36px 32px 40px;background:#FFFFFF;">
-                <div style="max-width:460px;font-size:16px;line-height:25px;color:#3F3942;">${safeBody}</div>
+                <div style="max-width:460px;font-size:16px;line-height:25px;color:#3F3942;overflow-wrap:anywhere;word-break:break-word;">${safeBody}</div>
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:28px;">
                   <tr>
                     <td bgcolor="${accent}" style="background:${accent};border-radius:8px;">
@@ -184,7 +184,7 @@ function text(value: unknown) {
 
 function initials(names: string) {
   const parts = names
-    .split(/\s*(?:&|și|si|\+)\s*/i)
+    .split(/\s*(?:&|\+|\n)\s*|\s+(?:și|si)\s+/i)
     .map((part) => part.trim())
     .filter(Boolean);
   const result = parts

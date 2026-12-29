@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const platformReasonSchema = z.object({
   reason: z.string().trim().min(8).max(2000),

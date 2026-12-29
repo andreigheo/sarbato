@@ -3,6 +3,7 @@ import { createDefaultSection } from "./editor-model";
 import {
   firstInvitationEditableField,
   invitationContentValue,
+  removeInvitationItem,
   invitationEditableFields,
   setInvitationContentValue,
 } from "./editor-content";
@@ -34,5 +35,21 @@ describe("invitation editor content registry", () => {
       path: "title",
       direct: true,
     });
+  });
+});
+
+it("keeps the correct row styles after deleting a repeated item", () => {
+  const later = { mobile: { fontSize: 24 } };
+  const content = {
+    items: [{ title: "Prima" }, { title: "A doua" }],
+    textStyles: {
+      "items.0.title": { mobile: { fontSize: 18 } },
+      "items.1.title": later,
+      title: { all: { fontSize: 42 } },
+    },
+  };
+  expect(removeInvitationItem(content, 0)).toEqual({
+    items: [content.items[1]],
+    textStyles: { "items.0.title": later, title: content.textStyles.title },
   });
 });

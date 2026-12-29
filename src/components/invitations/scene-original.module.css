@@ -1,0 +1,169 @@
+.original[data-scene="herbar"] [data-part="rule"] {
+  /* Symmetric leaf ornament, independent of decorative font coverage. */
+  color: transparent;
+  background: center / 12cqw 6cqw no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 32'%3E%3Cg fill='%23935b26'%3E%3Cpath d='M32 17Q25 10 32 2Q39 10 32 17M29 17Q20 16 19 8Q28 9 29 17M35 17Q36 9 45 8Q44 16 35 17M27 21Q14 24 3 14Q16 12 27 21M37 21Q48 12 61 14Q50 24 37 21M30 22Q27 29 17 29Q22 21 30 22M34 22Q42 21 47 29Q37 29 34 22'/%3E%3Ccircle cx='32' cy='20.5' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.original[data-scene="herbar"] [data-part="details"] > div + div {
+  font-size: max(12px, 3.55cqw);
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-wrap: balance;
+}
+
+.original[data-scene="herbar"] [data-part="actions"] > a {
+  font-size: max(15px, 4.25cqw);
+  gap: 1.5cqw;
+}
+
+.original[data-scene="prisma"] [data-part="details"] > div {
+  gap: 3cqw;
+}
+
+.original[data-scene="prisma"] [data-part="actions"] > a {
+  font-size: max(16px, 4.9cqw);
+}
+
+.original[data-scene="luna"] [data-part="details"] {
+  text-wrap: balance;
+  font-weight: 450;
+}
+
+.original[data-scene="luna"] [data-part="actions"] {
+  gap: 4.3cqw;
+}
+
+/* The scene overlay owns the clock. Only the moving pieces change their path. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-state="opening"] .original [data-part="seal"] {
+    animation-name: unfasten;
+  }
+
+  [data-reveal-state="opening"] .original [data-part="letter"] {
+    animation-name: extract;
+    transform-origin: 50% 62%;
+  }
+
+  [data-reveal-state="opening"] .original [data-part="balloon"] {
+    animation-name: ascend;
+  }
+
+  [data-reveal-state="opening"] .original [data-part="badge"] {
+    animation-name: pivot;
+  }
+
+  [data-reveal-state="opening"] .original [data-part="badge"]::after {
+    animation: reflection calc(var(--reveal-duration) * 0.37) ease-out both;
+  }
+
+  [data-reveal-state="opening"] .original [data-part="details"],
+  [data-reveal-state="opening"] .original [data-part="actions"] {
+    animation: settle var(--reveal-duration) both;
+  }
+
+  [data-reveal-state="opening"] .original [data-part="actions"] {
+    --arrival: 5cqw;
+  }
+}
+
+@keyframes unfasten {
+  0% {
+    transform: none;
+  }
+  5% {
+    transform: scale(0.94);
+  }
+  14% {
+    transform: translate3d(3%, 2%, 85px) rotate(-8deg);
+  }
+  23% {
+    transform: translate3d(24%, 28%, 0) rotate(4deg);
+    opacity: 1;
+  }
+  26%,
+  100% {
+    transform: translate(24%, 29%) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+/* Hold the lower edge behind the pocket through the entire handoff. */
+@keyframes extract {
+  0%,
+  15% {
+    transform: translateY(23%) rotate(5deg);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  55% {
+    transform: none;
+  }
+  69% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1.36) rotate(3deg);
+  }
+}
+
+@keyframes ascend {
+  0%,
+  15% {
+    transform: translateY(36%) scale(0.65) rotate(-5deg);
+    opacity: 0;
+  }
+  29% {
+    opacity: 1;
+  }
+  48% {
+    transform: translateY(-1.1%) rotate(1.6deg);
+  }
+  64% {
+    transform: none;
+  }
+  100% {
+    transform: translate(-1.5%, -14%) rotate(-2.5deg);
+  }
+}
+
+@keyframes pivot {
+  0% {
+    transform: none;
+  }
+  11% {
+    transform: translate3d(1%, -4%, 65px) rotateZ(-3deg);
+  }
+  21% {
+    transform: translate3d(-9%, -7%, 100px) rotateY(27deg);
+    opacity: 1;
+  }
+  30%,
+  100% {
+    transform: translate3d(-32%, -7%, 135px) rotateY(73deg);
+    opacity: 0;
+  }
+}
+
+@keyframes reflection {
+  from {
+    background-position: 110% 0;
+  }
+  to {
+    background-position: -10% 0;
+  }
+}
+
+@keyframes settle {
+  0%,
+  73% {
+    opacity: 0;
+    transform: translateY(var(--arrival, 2cqw));
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

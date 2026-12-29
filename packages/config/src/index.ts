@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 

@@ -14,6 +14,8 @@ import type {
   CreateTeamInvitationRequest,
   CreateWorkspaceRequest,
   CurrentUser,
+  InvitationFavoriteChange,
+  InvitationFavorites,
   EmailVerification,
   NotificationPreference,
   NotificationList,
@@ -1535,6 +1537,10 @@ export const weddingOsApi = {
     request<void>(`/me/sessions/${encodeURIComponent(sessionId)}`, {
       method: "DELETE",
     }),
+  invitationFavorites: () =>
+    request<InvitationFavorites>("/me/invitation-favorites", { cache: "no-store" }),
+  changeInvitationFavorites: (body: InvitationFavoriteChange) =>
+    request<InvitationFavorites>("/me/invitation-favorites", { method: "PATCH", body }),
   preference: () => request<UserPreference>("/me/preferences"),
   updatePreference: (input: UpdateUserPreference) =>
     request<UserPreference>("/me/preferences", {

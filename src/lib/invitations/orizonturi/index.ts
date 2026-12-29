@@ -1,0 +1,191 @@
+import { arena } from "./arena";
+import { vitrina } from "./vitrina";
+import { scena } from "./scena";
+import { familie } from "./familie";
+import { profesii } from "./profesii";
+import { sarbatori } from "./sarbatori";
+import { prilejuri } from "./prilejuri";
+
+export function isPrilej(id: string): id is keyof typeof prilejuri {
+  return Object.hasOwn(prilejuri, id);
+}
+
+const catalog = {
+  ...arena,
+  ...vitrina,
+  ...scena,
+  ...familie,
+  ...profesii,
+  ...sarbatori,
+  ...prilejuri,
+} as const;
+export type Orizonturi = keyof typeof catalog;
+export function isOrizonturi(id: string): id is Orizonturi {
+  return Object.hasOwn(catalog, id);
+}
+export function orizonturiSearchTerms(id: string) {
+  return isOrizonturi(id) ? catalog[id].terms : "";
+}
+function column<K extends keyof (typeof catalog)[Orizonturi]>(key: K) {
+  return Object.fromEntries(
+    Object.entries(catalog).map(([id, value]) => [id, value[key]]),
+  ) as { [Id in Orizonturi]: (typeof catalog)[Id][K] };
+}
+export const orizonturi = column("scene");
+export const orizonturiCopy = column("pages");
+export const orizonturiDates = column("calendar");
+
+export function invitationPrint(id: string) {
+  return isOrizonturi(id) ? catalog[id].print : undefined;
+}
+
+export const orizonturiSans = new Set<string>([
+  "casetofon",
+  "douazeci",
+  "secret",
+  "optclase",
+  "firma",
+  "primazi",
+  "onlineconf",
+  "crampoane",
+  "handbal",
+  "volei",
+  "paleta",
+  "padel",
+  "tinta",
+  "manusa",
+  "carabina",
+  "schi",
+  "caiac",
+  "maraton",
+  "velodrom",
+  "unghii",
+  "lentile",
+  "veterinar",
+  "lesa",
+  "plante",
+  "viniluri",
+  "atelierfoto",
+  "incarcare",
+  "spalatorie",
+  "locjoaca",
+  "depozit",
+  "improv",
+  "comedie",
+  "rock",
+  "casti",
+  "benzi",
+  "expo",
+  "negativ",
+  "banda",
+  "copilarie",
+  "tatic",
+  "admitere",
+  "ecuson",
+  "stiinta",
+  "startup",
+  "coaching",
+  "tastatura",
+  "produs",
+  "podcastlive",
+  "presa",
+  "fabrici",
+  "sediu",
+  "retragere",
+  "voluntari",
+  "sindicat",
+  "urbanism",
+  "bilant",
+  "gogosi",
+  "constructii",
+  "pirat",
+  "spatiu",
+  "gaming",
+  "masina",
+  "magnet",
+  "cort",
+  "steag",
+] satisfies Orizonturi[]);
+export const orizonturiPills = new Set<string>([
+  "bunvenit",
+  "veste",
+  "secret",
+  "casetofon",
+  "douazeci",
+  "primazi",
+  "crampoane",
+  "handbal",
+  "volei",
+  "biliard",
+  "tinta",
+  "manusa",
+  "schi",
+  "caiac",
+  "busolaverde",
+  "maraton",
+  "ritmica",
+  "sahrapid",
+  "golf",
+  "velodrom",
+  "arcasi",
+  "receptie",
+  "sauna",
+  "unghii",
+  "cosmetica",
+  "lentile",
+  "veterinar",
+  "lesa",
+  "cercei",
+  "plante",
+  "atelierfoto",
+  "spalatorie",
+  "pensiune",
+  "locjoaca",
+  "aplaud",
+  "marioneta",
+  "comedie",
+  "cor",
+  "fanfarista",
+  "violoncel",
+  "casti",
+  "librarie",
+  "negativ",
+  "lutars",
+  "binecuvantare",
+  "mir",
+  "confirmare",
+  "craciun",
+  "nicolae",
+  "valentin",
+  "optmartie",
+  "copilarie",
+  "bunic",
+  "verisori",
+  "rasfat",
+  "burlaci",
+  "padrini",
+  "tatic",
+  "admitere",
+  "stiinta",
+  "startup",
+  "afaceri",
+  "tastatura",
+  "podcastlive",
+  "voluntari",
+  "mentor",
+  "bilant",
+  "gogosi",
+  "dinoatelier",
+  "pirat",
+  "unicorn",
+  "sirena",
+  "spatiu",
+  "basme",
+  "gaming",
+  "magnet",
+  "portelanrece",
+  "cerc",
+  "moriscaapa",
+  "bostan",
+  "colind",
+] satisfies Orizonturi[]);

@@ -1005,6 +1005,7 @@ model User {
   oneTimeTokens                  AuthOneTimeToken[]
   memberships                    WorkspaceMembership[]
   acceptedInvitations            TeamInvitation[]           @relation("InvitationAcceptedBy")
+  invitationFavorites            InvitationFavorite[]
   preference                     UserPreference?
   notificationPreference         NotificationPreference?
   publicAggregateConsentsGranted PublicAggregateConsent[]   @relation("PublicAggregateConsentedBy")
@@ -1427,6 +1428,16 @@ model TeamInvitation {
   @@index([workspaceId, status])
   @@index([email, status])
   @@map("team_invitations")
+}
+
+model InvitationFavorite {
+  userId     String   @map("user_id") @db.Uuid
+  templateId String   @map("template_id") @db.VarChar(80)
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, templateId])
+  @@map("invitation_favorites")
 }
 
 model UserPreference {

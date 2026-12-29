@@ -8,6 +8,7 @@ import cookieParser from "cookie-parser";
 import type { NextFunction, Request, Response } from "express";
 import helmet from "helmet";
 import { parseApiEnvironment } from "@weddingos/config";
+import { activityExportBodyParser } from "./common/activity-export-body-parser";
 import { apiRuntimeEnvironment } from "./common/runtime-environment";
 import { AppModule } from "./app.module";
 import { ProblemFilter } from "./common/problem.filter";
@@ -40,6 +41,11 @@ async function bootstrap() {
     }),
   );
   application.use(cookieParser());
+  // Keep the larger JSON limit scoped to exports and preserve raw webhook bodies.
+  application.use(
+    "/api/v1/workspaces/:workspaceId/activity-exports",
+    activityExportBodyParser,
+  );
   application.use(
     (_request: Request, response: Response, next: NextFunction) => {
       response.setHeader("Cache-Control", "no-store");

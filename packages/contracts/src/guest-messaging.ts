@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const phoneChannelSchema = z.enum(["SMS", "WHATSAPP"]);
 export const guestMessageInputSchema = z

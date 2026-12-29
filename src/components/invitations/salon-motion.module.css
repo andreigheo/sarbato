@@ -1,0 +1,803 @@
+/* Salon artwork. Coordinates are fractions of the original 1:2 plates.
+   End by 54%, just before the paper and editable type come into view. */
+.scene {
+  isolation: isolate;
+}
+.scene[data-opening]::before {
+  animation-name: clear;
+}
+.scene[data-opening] i {
+  background: var(--cover) center/100% 100% no-repeat;
+}
+@keyframes clear {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  17%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hold {
+  0%,
+  38% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Sliding lift doors stay behind their brass jambs. */
+.scene[data-opening][data-model="decou"]::before {
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 66%,
+    16% 66%,
+    16% 14%,
+    84% 14%,
+    84% 66%,
+    0 66%
+  );
+  z-index: 1;
+  animation-name: foyer;
+}
+.scene[data-model="decou"] i {
+  clip-path: inset(13.8% 49.8% 33.8% 15.8%);
+  animation-name: lift;
+}
+.scene[data-model="decou"] i:last-child {
+  --hand: -1;
+  clip-path: inset(13.8% 15.8% 33.8% 49.8%);
+}
+.scene[data-opening][data-model="decou"]::after {
+  content: "";
+  position: absolute;
+  inset: 13% 0 34%;
+  background: linear-gradient(
+    90deg,
+    transparent 11%,
+    #fdb64577 44%,
+    #fff5b9 50%,
+    #fdb64577 56%,
+    transparent 89%
+  );
+  animation: glow var(--reveal-duration) both;
+}
+@keyframes glow {
+  0%,
+  3% {
+    transform: scaleX(0.01);
+    opacity: 0;
+  }
+  10% {
+    transform: scaleX(0.15);
+    opacity: 0.95;
+  }
+  27%,
+  100% {
+    transform: scaleX(0.87);
+    opacity: 0;
+  }
+}
+@keyframes foyer {
+  0%,
+  26% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes lift {
+  0%,
+  7% {
+    transform: none;
+  }
+  28% {
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translateX(calc(-53% * var(--hand, 1)));
+    opacity: 0;
+  }
+}
+
+/* Separate the carved lid from the chest at the iron catch. */
+.scene[data-model="maramures"] i:first-child {
+  clip-path: inset(0 0 74%);
+  transform-origin: 50% 2%;
+  animation-name: lid;
+}
+.scene[data-model="maramures"] i:last-child {
+  clip-path: inset(25.9% 0 0);
+  animation-name: chest;
+}
+@keyframes lid {
+  0%,
+  6% {
+    transform: none;
+  }
+  13% {
+    transform: rotateX(-21deg);
+    opacity: 1;
+  }
+  32%,
+  100% {
+    transform: rotateX(-83deg) translateY(-18%);
+    opacity: 0;
+  }
+}
+@keyframes chest {
+  0%,
+  10% {
+    transform: none;
+  }
+  26% {
+    transform: translateY(25%) scale(1.05);
+    opacity: 1;
+  }
+  49%,
+  100% {
+    transform: translateY(78%) scale(1.18);
+    opacity: 0;
+  }
+}
+
+/* A breeze lifts the tied bouquet and a few individual florets. */
+.scene[data-opening][data-model="lavanda"]::before {
+  mask-image: radial-gradient(ellipse at 34% 31%, black 33%, transparent 67%);
+  mask-size: 320% 320%;
+  mask-repeat: no-repeat;
+  animation-name: bouquet;
+  transform-origin: 40% 42%;
+}
+.scene[data-opening][data-model="lavanda"] i {
+  background: linear-gradient(135deg, #ebe0fc, #786096);
+  border-radius: 78% 12%;
+  width: 2.7%;
+  height: 2%;
+  inset: 24% auto auto 66%;
+  box-shadow:
+    6cqw -8cqw #9675ab,
+    19cqw 6cqw #c8a9da,
+    -15cqw -8cqw #c2a8e8,
+    -5cqw 16cqw #9474b1;
+  animation-name: breeze;
+}
+.scene[data-opening][data-model="lavanda"] i:last-child {
+  inset: 14% auto auto 42%;
+  --wind: -1;
+}
+@keyframes bouquet {
+  0%,
+  4% {
+    mask-position: 23% 22%;
+    transform: none;
+  }
+  18% {
+    mask-position: 39% 27%;
+    transform: scale(1.15) rotate(-6deg) translateX(-2%);
+    opacity: 1;
+  }
+  48%,
+  100% {
+    mask-position: 100% 100%;
+    transform: scale(1.22) rotate(-20deg) translate(-36%, -12%);
+    opacity: 0;
+  }
+}
+@keyframes breeze {
+  0%,
+  6% {
+    opacity: 0;
+  }
+  19% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    transform: translate(calc(20cqw * var(--wind, 1)), 55cqw)
+      rotate(calc(160deg * var(--wind, 1)));
+    opacity: 0;
+  }
+}
+
+/* Match the red umbrella in the street to the one above the couple. */
+.scene[data-model="ploaie"] i:first-child {
+  clip-path: polygon(
+    6% 30%,
+    11% 19%,
+    30% 11%,
+    51% 9%,
+    71% 12%,
+    88% 21%,
+    91% 32%,
+    82% 43%,
+    68% 50%,
+    43% 50%,
+    20% 45%
+  );
+  transform-origin: 49% 29%;
+  animation-name: umbrella;
+}
+.scene[data-opening][data-model="ploaie"] i:last-child {
+  inset: -36% -16%;
+  background: repeating-linear-gradient(
+    104deg,
+    transparent 0 6.7%,
+    #fffd 6.8%,
+    transparent 6.95% 11%
+  );
+  mask: repeating-linear-gradient(
+    0deg,
+    #000 0 1%,
+    transparent 2% 5%,
+    black 5.3% 6.7%,
+    transparent 7% 15%
+  );
+  animation-name: shower;
+}
+@keyframes umbrella {
+  0%,
+  5% {
+    transform: none;
+  }
+  15% {
+    transform: rotate(21deg) scale(1.04);
+  }
+  29% {
+    transform: translate(-5%, -8%) scale(0.56, 0.28) rotate(-8deg);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    transform: translate(-5%, -9%) scale(0.51, 0.21);
+    opacity: 0;
+  }
+}
+@keyframes shower {
+  0% {
+    opacity: 0;
+    transform: translate(6%, -18%);
+  }
+  9%,
+  28% {
+    opacity: 0.42;
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: translate(-7%, 19%);
+  }
+}
+
+/* Raise the lid, leaving the base in place while the stone catches light. */
+.scene[data-opening][data-model="safir"]::before {
+  clip-path: polygon(0 0, 100% 0, 100% 45%, 80% 50.3%, 20% 50.3%, 0 45%);
+  transform-origin: 50% 14%;
+  animation-name: hinge;
+}
+.scene[data-model="safir"] i:first-child {
+  clip-path: polygon(
+    0 44.9%,
+    20% 50.1%,
+    80% 50.1%,
+    100% 44.9%,
+    100% 100%,
+    0 100%
+  );
+  animation-name: base;
+}
+.scene[data-opening][data-model="safir"] i:last-child {
+  inset: 28% 22% 44% 18%;
+  background: radial-gradient(circle, #fff 2%, #c6e1ff66 14%, transparent 60%);
+  animation-name: glint;
+}
+.scene[data-opening][data-model="safir"] i:last-child::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background: white;
+  clip-path: polygon(
+    50% 0,
+    54% 46%,
+    100% 50%,
+    54% 54%,
+    50% 100%,
+    46% 54%,
+    0 50%,
+    46% 46%
+  );
+}
+@keyframes hinge {
+  0%,
+  5% {
+    transform: none;
+  }
+  14% {
+    transform: rotateX(40deg);
+    opacity: 1;
+  }
+  29%,
+  100% {
+    transform: rotateX(88deg);
+    opacity: 0;
+  }
+}
+@keyframes base {
+  0%,
+  6% {
+    transform: none;
+    opacity: 1;
+  }
+  /* Align the silver clasp on both paintings before crossfading. */
+  16% {
+    transform: translateY(4.5%);
+    opacity: 1;
+  }
+  27%,
+  100% {
+    transform: translateY(4.5%);
+    opacity: 0;
+  }
+}
+@keyframes glint {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  28% {
+    opacity: 1;
+    transform: rotate(32deg);
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: rotate(85deg) scale(0.24);
+  }
+}
+
+/* Draw a morning sunbeam across the blanket, then rock the cradle. */
+.scene[data-opening][data-model="casmir"]::before {
+  transform-origin: 30% 46%;
+  animation-name: knit;
+}
+.scene[data-opening][data-model="casmir"] i:first-child {
+  background-image: var(--inside);
+  transform-origin: 50% 58%;
+  animation-name: rock;
+}
+.scene[data-opening][data-model="casmir"] i:last-child {
+  inset: -60% -120%;
+  background: repeating-linear-gradient(
+    130deg,
+    transparent 0 15%,
+    #fffae440 16%,
+    #fff5cead 21%,
+    transparent 24% 31%
+  );
+  animation-name: window;
+}
+@keyframes knit {
+  0%,
+  6% {
+    transform: none;
+  }
+  30%,
+  100% {
+    transform: translate(-23%, 12%) rotate(-7deg);
+    opacity: 0;
+  }
+}
+@keyframes rock {
+  0%,
+  10% {
+    transform: scale(1.13) rotate(-5deg);
+    opacity: 0;
+  }
+  23% {
+    transform: scale(1.09) rotate(3deg);
+    opacity: 1;
+  }
+  38% {
+    transform: scale(1.06) rotate(-2deg);
+  }
+  54%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes window {
+  0% {
+    opacity: 0;
+    transform: translateX(-20%);
+  }
+  17% {
+    opacity: 0.94;
+  }
+  47%,
+  100% {
+    opacity: 0;
+    transform: translateX(15%);
+  }
+}
+
+/* Lift the china lid off the rim, then look down into the nest. */
+.scene[data-opening][data-model="portelan"]::before {
+  animation-name: caseFade;
+}
+.scene[data-model="portelan"] i:first-child {
+  z-index: 1;
+  clip-path: ellipse(46% 14.5% at 50% 35.4%);
+  transform-origin: 50% 35%;
+  animation-name: china;
+}
+.scene[data-opening][data-model="portelan"] i:last-child {
+  background: var(--inside) center/100% 100% no-repeat;
+  transform-origin: 47% 50%;
+  animation-name: nest;
+}
+@keyframes caseFade {
+  0%,
+  21% {
+    opacity: 1;
+  }
+  37%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes china {
+  0%,
+  4% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(-8%) rotate(-6deg);
+  }
+  29%,
+  100% {
+    transform: translate(18%, -61%) rotate(18deg);
+  }
+}
+@keyframes nest {
+  0%,
+  5% {
+    clip-path: ellipse(0 0 at 50% 44%);
+    transform: scale(0.88);
+  }
+  18% {
+    clip-path: ellipse(48% 13% at 50% 42%);
+    transform: scale(0.94);
+  }
+  42%,
+  100% {
+    clip-path: ellipse(134% 87% at 50% 44%);
+    transform: none;
+  }
+}
+
+/* The mortarboard leaves the books; the light settles on the dome. */
+.scene[data-opening][data-model="lauri"]::before {
+  animation-name: books;
+}
+.scene[data-model="lauri"] i:first-child {
+  clip-path: polygon(
+    0 11%,
+    34% 7%,
+    97% 15%,
+    76% 18%,
+    82% 25%,
+    91% 55%,
+    100% 60%,
+    100% 65%,
+    67% 65%,
+    72% 31%,
+    70% 22%,
+    60% 19%,
+    56% 30%,
+    42% 34%,
+    0 32%
+  );
+  transform-origin: 39% 20%;
+  animation-name: toss;
+}
+.scene[data-opening][data-model="lauri"] i:last-child {
+  background: radial-gradient(
+    ellipse at 50% 6%,
+    #fffae4 0%,
+    #ffe4a3a6 18%,
+    transparent 51%
+  );
+  transform-origin: center 6%;
+  animation-name: skylight;
+}
+@keyframes books {
+  0%,
+  4% {
+    transform: none;
+  }
+  23%,
+  100% {
+    transform: translateY(14%) scale(1.04);
+    opacity: 0;
+  }
+}
+@keyframes toss {
+  0%,
+  5% {
+    transform: none;
+  }
+  15% {
+    transform: translate(7%, -8%) rotate(-11deg);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    transform: translate(25%, -52%) rotate(-42deg);
+    opacity: 0;
+  }
+}
+@keyframes skylight {
+  0%,
+  5% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  17% {
+    opacity: 0.95;
+    transform: scale(1.3);
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+/* The velvet gathers towards the upper right. Keep the plinth stationary. */
+.scene[data-opening][data-model="vernissage"]::before {
+  animation-name: clear;
+}
+.scene[data-model="vernissage"] i:first-child {
+  clip-path: polygon(
+    0 47%,
+    2% 45%,
+    3% 39%,
+    6% 34%,
+    11% 30%,
+    17% 27%,
+    26% 20%,
+    34% 15%,
+    40% 13%,
+    55% 10%,
+    66% 5%,
+    72% 3.5%,
+    80% 3%,
+    86% 5%,
+    91% 9%,
+    93% 15%,
+    91% 24%,
+    92% 39%,
+    96% 45%,
+    95% 51%,
+    90% 60%,
+    92% 61%,
+    24% 61.5%,
+    7% 70%,
+    0 70%
+  );
+  transform-origin: 73% 4%;
+  animation-name: cloth;
+}
+.scene[data-opening][data-model="vernissage"] i:last-child {
+  background: linear-gradient(
+    125deg,
+    transparent 39%,
+    #eac58c70 44%,
+    transparent 59%
+  );
+  inset: -40% -90%;
+  animation-name: studio;
+}
+@keyframes cloth {
+  0%,
+  5% {
+    transform: none;
+  }
+  17% {
+    transform: translate(1%, -4%) scaleX(0.99) skewY(-6deg);
+  }
+  34% {
+    transform: translate(14%, -36%) scaleX(0.82) skewY(-17deg);
+  }
+  46%,
+  100% {
+    transform: translate(35%, -86%) scaleX(0.63) skewY(-12deg);
+  }
+}
+@keyframes studio {
+  0%,
+  12% {
+    transform: translateX(-45%);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: translateX(48%);
+    opacity: 0;
+  }
+}
+
+/* A rotating faceted skylight opens into the planted atrium. */
+.scene[data-opening][data-model="forum"]::before {
+  animation-name: hold;
+}
+.scene[data-opening][data-model="forum"] i {
+  background: linear-gradient(135deg, #d9ffff, #35606099 58%, white);
+  transform-origin: 47% 32%;
+  animation-name: aperture;
+}
+.scene[data-opening][data-model="forum"] i:last-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: aperture;
+  animation-delay: calc(0.018 * var(--reveal-duration));
+}
+@keyframes aperture {
+  0%,
+  4% {
+    transform: scale(1.16) rotate(-13deg);
+    clip-path: polygon(47% 32%, 47% 32%, 47% 32%, 47% 32%, 47% 32%, 47% 32%);
+  }
+  17% {
+    clip-path: polygon(48% 18%, 72% 23%, 72% 42%, 45% 47%, 22% 39%, 22% 23%);
+  }
+  43%,
+  100% {
+    clip-path: polygon(
+      50% -52%,
+      156% -4%,
+      163% 97%,
+      41% 153%,
+      -62% 111%,
+      -61% -9%
+    );
+    transform: none;
+  }
+}
+
+/* The foil heart and both ribbons leave together, above the cake. */
+.scene[data-opening][data-model="majorat"]::before {
+  animation-name: rose;
+}
+.scene[data-opening][data-model="majorat"] i:first-child {
+  transform-origin: 50% 48%;
+  /* Each ribbon has open space inside the curl. A single outline would
+     carry patches of the pink backdrop over the cake. */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 812' preserveAspectRatio='none'%3E%3Cpath d='M193 393C102 318 0 230 1 124C1 15 102 -20 197 65C283 -17 387 16 387 124C379 230 292 310 193 393Z M186 389Q156 398 154 422Q171 424 190 396Q214 433 227 421Q231 401 199 389Z M185 397C153 446 78 419 88 478C96 525 230 513 235 575C239 614 142 674 122 654C140 667 235 608 235 575C235 506 82 524 90 458C95 435 168 436 185 397Z M190 396C176 444 99 478 138 539C99 491 169 439 180 401Z M194 397C214 460 284 490 227 555Q205 571 178 566Q213 566 236 530C263 487 198 469 194 397Z M189 397C182 449 152 465 190 519C225 565 103 571 115 620C120 648 193 644 194 671C195 690 168 709 154 716C202 708 210 649 170 638C48 600 226 586 189 505C162 452 198 436 189 397Z'/%3E%3Cpath fill='none' stroke='black' stroke-width='3' d='M127 502Q124 536 162 564M158 568Q154 608 123 646Q123 666 180 679'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  animation-name: floatHeart;
+}
+.scene[data-opening][data-model="majorat"] i:last-child {
+  background: linear-gradient(110deg, transparent 41%, #fffd 49%, transparent 58%) 100% 0 / 300% 100%;
+  mix-blend-mode: screen;
+  animation-name: glint;
+}
+@keyframes rose {
+  0%, 9% { opacity: 1; }
+  24%, 100% { opacity: 0; }
+}
+@keyframes floatHeart {
+  0%, 8% { transform: none; }
+  18% { transform: translate(-2%, -6%) rotate(-5deg); }
+  44%, 100% { transform: translate(10%, -105%) rotate(9deg); }
+}
+@keyframes glint {
+  0% { background-position: 100% 0; opacity: 0; }
+  8% { opacity: 0.6; }
+  20%, 100% { background-position: 0 0; opacity: 0; }
+}
+
+/* Reflections move out from the rings on the water. */
+.scene[data-opening][data-model="argint"]::before {
+  animation-name: silverLake;
+}
+.scene[data-opening][data-model="argint"] i {
+  inset: 42% 23% 48%;
+  border-radius: 50%;
+  border: 1px solid #def8ff;
+  background: transparent;
+  box-shadow: 0 0 8px #f4fbff88, inset 0 0 6px #b1dbf899;
+  animation-name: ripple;
+}
+.scene[data-opening][data-model="argint"] i:last-child {
+  animation-delay: calc(var(--reveal-duration) * 0.06);
+}
+@keyframes silverLake {
+  0%, 6% { clip-path: circle(120% at 50% 47%); opacity: 1; }
+  33%, 100% { clip-path: circle(0% at 50% 47%); opacity: 0; }
+}
+@keyframes ripple {
+  0%, 4% { transform: scale(0.65); opacity: 0; }
+  12% { opacity: 0.85; }
+  42%, 100% { transform: scale(4, 5); opacity: 0; }
+}
+
+.scene[data-opening][data-model="catalog"]::before {
+  animation-name: rose;
+}
+.scene[data-opening][data-model="catalog"] i:first-child {
+  clip-path: polygon(0 20%, 77% 12%, 100% 44%, 100% 53%, 19% 62%);
+  transform-origin: 10% 42%;
+  animation-name: register;
+}
+.scene[data-opening][data-model="catalog"] i:last-child {
+  background: linear-gradient(110deg, #ffeac2aa, transparent 57%);
+  animation-name: rose;
+}
+@keyframes register {
+  0%, 7% { transform: none; opacity: 1; }
+  28% { opacity: 1; }
+  43%, 100% { transform: rotate3d(0.23,1,0,-118deg); opacity: 0; }
+}
+
+.scene[data-opening][data-model="lampioane"]::before {
+  animation-name: lanternNight;
+}
+.scene[data-opening][data-model="lampioane"] i:first-child {
+  clip-path: polygon(50% 11%,54% 11%,55% 16%,63% 17%,63% 20%,76% 21%,86% 28%,86% 39%,76% 46%,63% 48%,64% 51%,54% 52%,53% 69%,39% 66%,50% 52%,42% 52%,41% 48%,27% 46%,16% 39%,15% 29%,24% 22%,40% 19%,41% 16%,49% 16%);
+  transform-origin: 52% 11%;
+  animation-name: swing;
+}
+.scene[data-opening][data-model="lampioane"] i:last-child {
+  background: radial-gradient(ellipse at 52% 36%, #fffcd0 1%, #ffb13b99 18%, transparent 51%);
+  mix-blend-mode: screen;
+  animation-name: kindle;
+}
+@keyframes swing {
+  0% { transform: none; }
+  11% { transform: rotate(-8deg); }
+  21% { transform: rotate(5deg); opacity: 1; }
+  37%, 100% { transform: translate(0,-18%) scale(0.6); opacity: 0; }
+}
+@keyframes lanternNight {
+  0%, 14% { opacity: 1; }
+  31%, 100% { opacity: 0; }
+}
+@keyframes kindle {
+  0%, 4% { opacity: 0; transform: scale(0.6); }
+  22% { opacity: 1; }
+  43%, 100% { opacity: 0; transform: scale(2.2); }
+}
+
+/* The solar disc opens a window onto the observatory. */
+.scene[data-opening][data-model="eclipsa"]::before {
+  animation-name: hold;
+}
+.scene[data-opening][data-model="eclipsa"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: nightSky;
+}
+.scene[data-opening][data-model="eclipsa"] i:last-child {
+  background: radial-gradient(circle at 75% 18%, white, #ffc67b88 7%, transparent 26%);
+  transform-origin: 75% 18%;
+  mix-blend-mode: screen;
+  animation-name: kindle;
+}
+@keyframes nightSky {
+  0%, 4% { clip-path: circle(0 at 49% 32%); }
+  18% { clip-path: circle(23% at 49% 32%); }
+  45%, 100% { clip-path: circle(100% at 49% 32%); }
+}

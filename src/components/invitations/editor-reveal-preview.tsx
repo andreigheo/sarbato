@@ -21,7 +21,8 @@ export function editorRevealSettings(
   coverImageUrl: string,
 ) {
   const settings = invitationExperienceFromResource({
-    settings: { experience: snapshot.experience },
+    settings: { experience: snapshot.experience, template: snapshot.design.template },
+    document: { sections: snapshot.sections },
   });
   return {
     ...settings,
@@ -34,6 +35,7 @@ export function editorRevealSettings(
 export function EditorRevealPreview({
   open,
   onClose,
+  onRsvp,
   snapshot,
   device,
   coverImageUrl,
@@ -41,6 +43,7 @@ export function EditorRevealPreview({
 }: {
   open: boolean;
   onClose: () => void;
+  onRsvp: () => void;
   snapshot: InvitationEditorSnapshot;
   device: InvitationDevice;
   coverImageUrl: string;
@@ -59,8 +62,8 @@ export function EditorRevealPreview({
       title="Cum se deschide invitația"
       description={
         settings.enabled
-          ? "Exact animația pe care o vede invitatul când deschide linkul personal, redată la lățimea dispozitivului selectat."
-          : "Deschiderea este dezactivată, deci invitatul vede imediat conținutul. Alege plicul sau panourile ca să ai o animație de început."
+          ? "Apasă pe copertă pentru a vedea animația, apoi explorează invitația."
+          : "Invitatul vede direct conținutul, fără introducere."
       }
       size="full"
     >
@@ -83,9 +86,11 @@ export function EditorRevealPreview({
                 key={replay}
                 settings={settings}
                 variant="embedded"
+                autoRevealDelayMs={null}
               >
                 <InvitationRenderer
                   snapshot={snapshot}
+                  onRsvp={onRsvp}
                   resolveMedia={resolveMedia}
                   emptyState={
                     <div className="grid min-h-72 place-items-center p-8 text-center text-sm opacity-60">

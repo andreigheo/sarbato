@@ -1,0 +1,1051 @@
+/* Each reveal starts on the intact poster. Load the silhouettes before the tap. */
+.scene:not([data-opening]) i {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-opening]::before {
+  animation-name: dissolve;
+}
+@keyframes dissolve {
+  0% {
+    opacity: 1;
+  }
+  8%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hold {
+  0%,
+  16% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-model="baric"] i:first-child {
+  mask: url("/invitation-art/baric-robinet.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="orb"] i:first-child {
+  mask: url("/invitation-art/orb-banderola.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="cas"] i:first-child {
+  mask: url("/invitation-art/cas-felie.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="ulei"] i:first-child {
+  mask: url("/invitation-art/ulei-carafa.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="clopot"] i:first-child {
+  mask: url("/invitation-art/clopot-cupola.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="terasaverde"] i:first-child {
+  mask: url("/invitation-art/terasaverde-stanga.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="terasaverde"] i:last-child {
+  mask: url("/invitation-art/terasaverde-dreapta.svg") center/100% 100%
+    no-repeat;
+}
+.scene[data-model="prajitorie"] i:first-child {
+  mask: url("/invitation-art/prajitorie-maner.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="bere"] i:first-child {
+  mask: url("/invitation-art/bere-halba.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="mixolog"] i:first-child {
+  mask: url("/invitation-art/mixolog-shaker.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="pescarie"] i:first-child {
+  mask: url("/invitation-art/pescarie-peste.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="gelato"] i:first-child {
+  mask: url("/invitation-art/gelato-capsuna.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="gelato"] i:last-child {
+  mask: url("/invitation-art/gelato-fistic.svg") center/100% 100% no-repeat;
+}
+.scene[data-opening][data-model="baric"]::before {
+  animation-name: cellar;
+}
+@keyframes cellar {
+  0%,
+  17% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="baric"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 51% 43.3%;
+  animation-name: tap;
+}
+@keyframes tap {
+  2% {
+    transform: none;
+  }
+  12% {
+    transform: rotateY(80deg);
+  }
+  21% {
+    transform: rotateY(180deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  32%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="baric"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  inset: 55.5% 48.5% 0 49.5%;
+  background: linear-gradient(90deg, #470e27, #a4444d, #460d18);
+  border-radius: 2px;
+  animation-name: pour;
+}
+@keyframes pour {
+  0%,
+  10% {
+    clip-path: inset(0 0 100%);
+  }
+  22% {
+    clip-path: inset(0);
+  }
+  25% {
+    opacity: 1;
+  }
+  37%,
+  100% {
+    clip-path: inset(100% 0 0);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="spumant"]::before {
+  transform-origin: 50% 62%;
+  animation-name: toast;
+}
+@keyframes toast {
+  6% {
+    transform: none;
+  }
+  17% {
+    transform: scale(1.33) translateY(-4%) rotate(7deg);
+  }
+  35% {
+    transform: scale(1.6) translateY(-6%);
+  }
+  23% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="spumant"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background:
+    radial-gradient(circle at 50% 10%, #fff 0 0.45%, transparent 0.58%),
+    radial-gradient(circle at 59% 17%, #fff 0 0.9%, transparent 1.1%),
+    radial-gradient(circle at 47% 20%, #fff 0 0.7%, transparent 0.95%),
+    radial-gradient(circle at 39% 13%, #fff 0 0.6%, transparent 0.85%),
+    radial-gradient(circle at 54% 21%, #fff 0 0.4%, transparent 0.6%);
+  animation-name: bubbles;
+}
+@keyframes bubbles {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(12%);
+  }
+  14% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translateY(-22%) scale(1.3);
+  }
+}
+.scene[data-opening][data-model="orb"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 42% 23%;
+  animation-name: unblind;
+}
+@keyframes unblind {
+  7% {
+    transform: none;
+  }
+  19% {
+    transform: translate(18%, 9%) rotate(12deg);
+  }
+  29% {
+    transform: translate(52%, 13%) rotate(-12deg);
+  }
+  39% {
+    transform: translateX(110%) rotate(28deg);
+  }
+  28% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="orb"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background: #e5160c;
+  animation-name: redSun;
+}
+@keyframes redSun {
+  0%,
+  12% {
+    clip-path: circle(100% at 50% 22%);
+  }
+  35%,
+  100% {
+    clip-path: circle(0% at 50% 22%);
+  }
+}
+.scene[data-opening][data-model="cas"]::before {
+  animation-name: wheel;
+}
+@keyframes wheel {
+  0%,
+  8% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="cas"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 63% 43%;
+  animation-name: slice;
+}
+@keyframes slice {
+  10% {
+    transform: none;
+  }
+  18% {
+    transform: translate(6%, 3%);
+  }
+  28% {
+    transform: rotate(-24deg) scale(1.26);
+  }
+  43% {
+    transform: translateY(62%) rotate(53deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="ulei"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="ulei"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 55% 55%;
+  animation-name: drizzle;
+}
+@keyframes drizzle {
+  5% {
+    transform: none;
+  }
+  14% {
+    transform: translate(-12%, -10%) rotate(12deg);
+  }
+  28% {
+    transform: translate(-24%, -6%) rotate(63deg);
+  }
+  43% {
+    transform: translate(-40%, 3%) rotate(91deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="clopot"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 29%;
+  animation-name: serve;
+}
+@keyframes serve {
+  5% {
+    transform: none;
+  }
+  12% {
+    transform: translateY(-2%) rotate(-4deg);
+  }
+  18% {
+    transform: rotate(3deg);
+  }
+  34% {
+    transform: translateY(-47%) rotate(7deg);
+  }
+  23% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="clopot"]::before {
+  animation-name: revealDish;
+}
+@keyframes revealDish {
+  0%,
+  6% {
+    clip-path: inset(0);
+  }
+  14% {
+    clip-path: inset(51% 0 0);
+  }
+  37%,
+  100% {
+    clip-path: inset(100% 0 0);
+  }
+}
+.scene[data-opening][data-model="bistro"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 0 50%;
+  clip-path: inset(0 49.75% 0 0);
+  backface-visibility: hidden;
+  animation-name: saloonLeft;
+}
+@keyframes saloonLeft {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: rotateY(-12deg);
+  }
+  35% {
+    transform: rotateY(-91deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="terasaverde"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 0 65%;
+  animation-name: monsteraLeft;
+}
+@keyframes monsteraLeft {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(4deg);
+  }
+  32% {
+    transform: rotate(-39deg);
+  }
+  45% {
+    transform: rotate(-75deg);
+  }
+  33% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="bistro"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 100% 50%;
+  clip-path: inset(0 0 0 50%);
+  backface-visibility: hidden;
+  animation-name: saloonRight;
+}
+@keyframes saloonRight {
+  4% {
+    transform: none;
+  }
+  17% {
+    transform: rotateY(12deg);
+  }
+  39% {
+    transform: rotateY(91deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="terasaverde"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 100% 65%;
+  animation-name: monsteraRight;
+}
+@keyframes monsteraRight {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(-4deg);
+  }
+  32% {
+    transform: rotate(39deg);
+  }
+  45% {
+    transform: rotate(75deg);
+  }
+  33% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="terasaverde"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background: radial-gradient(
+    circle at 50% 32%,
+    #dd4e39 0 24%,
+    transparent 24.2%
+  );
+  animation-name: sunset;
+}
+@keyframes sunset {
+  0%,
+  12% {
+    transform: scale(1);
+  }
+  34%,
+  100% {
+    transform: translateY(30%);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="pizza"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 40%;
+  clip-path: ellipse(47% 23.5% at 50% 40%);
+  animation-name: spin;
+}
+@keyframes spin {
+  0%,
+  5% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-9%) rotate(88deg) scale(0.8);
+  }
+  36% {
+    transform: rotate(255deg) scale(1.03);
+  }
+  49%,
+  100% {
+    transform: rotate(395deg) scale(0.12);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="pizza"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="prajitorie"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 480%;
+}
+.scene[data-opening][data-model="prajitorie"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  clip-path: inset(20% 0 0);
+  animation-name: roast;
+}
+@keyframes roast {
+  0%,
+  17% {
+    opacity: 1;
+  }
+  31%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="prajitorie"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 48% 18%;
+  animation-name: grind;
+}
+@keyframes grind {
+  3% {
+    transform: none;
+  }
+  13% {
+    transform: rotateY(114deg);
+  }
+  23% {
+    transform: rotateY(261deg);
+  }
+  34% {
+    transform: rotateY(360deg);
+  }
+  24% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="maia"]::before {
+  animation-name: score;
+}
+@keyframes score {
+  0%,
+  6% {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      51% 21%,
+      51% 21%,
+      51% 21%,
+      51% 21%,
+      51% 21%,
+      0 0
+    );
+  }
+  18% {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      51% 21%,
+      50% 39%,
+      51% 55%,
+      52% 39%,
+      51% 21%,
+      0 0
+    );
+  }
+  41%,
+  100% {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% -80%,
+      -100% 39%,
+      50% 190%,
+      200% 39%,
+      50% -80%,
+      0 0
+    );
+  }
+}
+.scene[data-opening][data-model="trufe"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 20.5%;
+  clip-path: inset(20.3% 14% 42% 14.5%);
+  backface-visibility: hidden;
+  animation-name: pralines;
+}
+@keyframes pralines {
+  5% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(-2%) scale(1.04);
+  }
+  37% {
+    transform: rotateX(115deg) translateY(-7%);
+  }
+  24% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="trufe"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="bere"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="bere"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 48% 65%;
+  animation-name: cheers;
+}
+@keyframes cheers {
+  5% {
+    transform: none;
+  }
+  15% {
+    transform: translate(-4%, -6%) rotate(-11deg);
+  }
+  22% {
+    transform: translate(6%, -10%) rotate(14deg);
+  }
+  29% {
+    transform: translate(-3%, -8%) rotate(-2deg);
+  }
+  41% {
+    transform: translateY(-76%);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="mixolog"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 49% 35%;
+  animation-name: shake;
+}
+@keyframes shake {
+  5% {
+    transform: none;
+  }
+  10% {
+    transform: translate(10%, -9%) rotate(17deg);
+  }
+  15% {
+    transform: translate(-7%, 4%) rotate(-13deg);
+  }
+  20% {
+    transform: translate(12%, -10%) rotate(19deg);
+  }
+  25% {
+    transform: translate(-5%, 2%) rotate(-11deg);
+  }
+  38% {
+    transform: translate(40%, -50%) rotate(73deg);
+  }
+  27% {
+    opacity: 1;
+  }
+  39%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="mixolog"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 520%;
+}
+.scene[data-opening][data-model="pescarie"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="pescarie"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 70% 38%;
+  animation-name: swim;
+}
+@keyframes swim {
+  4% {
+    transform: none;
+  }
+  11% {
+    transform: rotate(-8deg) translateX(-6%);
+  }
+  17% {
+    transform: rotate(6deg) translateX(7%);
+  }
+  24% {
+    transform: rotate(-8deg) translateX(26%);
+  }
+  31% {
+    transform: rotate(5deg) translateX(52%);
+  }
+  42% {
+    transform: translateX(108%);
+  }
+  31% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="jar"]::before {
+  transform-origin: 50% 35%;
+  animation-name: embers;
+}
+@keyframes embers {
+  6% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.13);
+  }
+  35% {
+    transform: scale(1.6);
+  }
+  21% {
+    opacity: 1;
+  }
+  33%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="jar"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  background:
+    radial-gradient(ellipse at 50% 46%, #ffc74499, transparent 39%),
+    radial-gradient(ellipse at 38% 36%, #ffb320 0 0.55%, transparent 0.9%),
+    radial-gradient(ellipse at 67% 30%, #ff862b 0 0.5%, transparent 1%),
+    radial-gradient(ellipse at 53% 37%, #ffa020 0 0.7%, transparent 0.9%);
+  animation-name: flame;
+}
+@keyframes flame {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+    transform: translateY(-8%);
+  }
+  36%,
+  100% {
+    opacity: 0;
+    transform: translateY(-46%) scale(1.5);
+  }
+}
+.scene[data-opening][data-model="gelato"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="gelato"]::before {
+  animation-name: cone;
+}
+@keyframes cone {
+  0%,
+  5% {
+    clip-path: inset(0);
+  }
+  5.1%,
+  100% {
+    clip-path: polygon(
+      25% 40%,
+      45% 39%,
+      60% 40%,
+      70% 39%,
+      73% 45%,
+      70% 50%,
+      65% 50%,
+      51% 71.5%,
+      46% 71.5%,
+      34% 50%,
+      29% 50%,
+      24% 45%
+    );
+  }
+  28% {
+    transform: none;
+  }
+  43%,
+  100% {
+    transform: translateY(77%);
+  }
+}
+.scene[data-opening][data-model="gelato"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 30%;
+  animation-name: strawberry;
+}
+@keyframes strawberry {
+  6% {
+    transform: none;
+  }
+  16% {
+    transform: translate(2%, -8%) rotate(9deg);
+  }
+  25% {
+    transform: translateY(1%);
+  }
+  31% {
+    transform: translateY(-3%);
+  }
+  44% {
+    transform: translateY(96%) rotate(-12deg);
+  }
+  33% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="gelato"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 35%;
+  animation-name: pistachio;
+}
+@keyframes pistachio {
+  9% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(-3%);
+  }
+  24% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(3%);
+  }
+  44% {
+    transform: translateY(87%) rotate(12deg);
+  }
+  33% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="ciuperci"]::before {
+  transform-origin: 100% 50%;
+  backface-visibility: hidden;
+  animation-name: folio;
+}
+@keyframes folio {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: rotateY(12deg);
+  }
+  38% {
+    transform: rotateY(99deg);
+  }
+  28% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="ospat"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="ospat"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 40%;
+  clip-path: polygon(
+    15% 23%,
+    85% 22%,
+    85% 56%,
+    76% 56%,
+    76% 23%,
+    25% 23%,
+    25% 56%,
+    15% 56%
+  );
+  animation-name: cutlery;
+}
+@keyframes cutlery {
+  5% {
+    transform: none;
+  }
+  15% {
+    transform: scaleX(1.13);
+  }
+  34% {
+    transform: scaleX(1.9);
+  }
+  22% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="ospat"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 40%;
+  clip-path: ellipse(25% 13% at 50% 40.5%);
+  animation-name: plate;
+}
+@keyframes plate {
+  5% {
+    transform: none;
+  }
+  18% {
+    transform: scale(0.89);
+  }
+  39% {
+    transform: scale(4.5);
+  }
+  27% {
+    opacity: 1;
+  }
+  39%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="toamna"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="toamna"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 12%;
+  clip-path: polygon(
+    evenodd,
+    2% 36%,
+    11% 29%,
+    16% 28%,
+    28% 17%,
+    45% 13%,
+    62% 14%,
+    76% 18%,
+    82% 25%,
+    94% 23%,
+    99% 32%,
+    94% 33%,
+    97% 47%,
+    92% 52%,
+    100% 63%,
+    51% 65%,
+    0 64%,
+    10% 51%,
+    2% 36%,
+    20% 27%,
+    29% 19%,
+    41% 16%,
+    56% 16%,
+    69% 19%,
+    77% 26%,
+    71% 25%,
+    67% 21%,
+    62% 24%,
+    52% 23%,
+    46% 20%,
+    46% 23%,
+    39% 27%,
+    34% 30%,
+    27% 26%,
+    20% 27%
+  );
+  animation-name: basket;
+}
+@keyframes basket {
+  3% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(-7deg) scale(1.04);
+  }
+  24% {
+    transform: rotate(6deg) scale(0.94);
+  }
+  43% {
+    transform: translateY(-91%) rotate(-8deg);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}

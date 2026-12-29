@@ -1,0 +1,708 @@
+/* Two full bleed illustrations, registered to the 1:2 scene frame.
+   The final hold leaves room for the scene-to-paper transition. */
+.scene,
+.scene::before,
+.scene i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene {
+  overflow: hidden;
+  perspective: 1000px;
+}
+.scene::before {
+  content: "";
+  background: var(--cover) center/100% 100% no-repeat;
+}
+.scene i {
+  display: none;
+}
+.scene[data-opening] i,
+.scene[data-opening]::before {
+  display: block;
+  animation-duration: var(--reveal-duration);
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.44, 0.03, 0.24, 1);
+}
+
+/* Enter the headlight, emerge from the steam. */
+.scene[data-opening][data-model="expres"]::before {
+  transform-origin: 50% 31.3%;
+  animation-name: approach;
+}
+.scene[data-model="expres"] i:first-child {
+  background: radial-gradient(
+    circle at 50% 31.3%,
+    #fffdeb 4%,
+    #ffe4a8 7%,
+    #ffb45788 12%,
+    transparent 23%
+  );
+  transform-origin: 50% 31.3%;
+  animation-name: headlight;
+}
+.scene[data-model="expres"] i:last-child {
+  background: linear-gradient(
+    transparent 30%,
+    #fff2c1 31.3%,
+    transparent 32.6%
+  );
+  animation-name: flare;
+}
+@keyframes approach {
+  0% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.34);
+    opacity: 1;
+  }
+  29%,
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@keyframes headlight {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  15% {
+    opacity: 0.85;
+    transform: scale(1.7);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(7);
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: scale(10);
+  }
+}
+@keyframes flare {
+  0%,
+  6% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  16% {
+    opacity: 0.75;
+    transform: scaleX(1);
+  }
+  26%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Concentric ripples travel out from the flower. */
+.scene[data-opening][data-model="nuferi"]::before {
+  animation-name: hold;
+}
+.scene[data-model="nuferi"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: pond;
+}
+.scene[data-model="nuferi"] i:last-child {
+  inset: 36% auto auto 50%;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #fff9d1;
+  box-shadow:
+    0 0 0 2cqw #fffdd338,
+    0 0 0 3cqw #04282155,
+    0 0 0 7cqw #fffde713,
+    0 0 0 7.5cqw #ffeccf85,
+    inset 0 0 4cqw #fff8cc88;
+  animation-name: ripple;
+}
+@keyframes hold {
+  0%,
+  43% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pond {
+  0%,
+  3% {
+    clip-path: circle(0% at 50% 36%);
+  }
+  45%,
+  100% {
+    clip-path: circle(100% at 50% 36%);
+  }
+}
+@keyframes ripple {
+  0%,
+  3% {
+    transform: translate(-50%, -50%) scale(0.02);
+    opacity: 0;
+  }
+  10%,
+  23% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    transform: translate(-50%, -50%) scale(3.6);
+    opacity: 0;
+  }
+}
+
+/* Light the pierced brass and swing the lantern away on its chain. */
+.scene[data-opening][data-model="riad"]::before {
+  animation-name: dusk;
+}
+/* Fetch the cutout while the cover is still closed. */
+.scene[data-model="riad"]:not([data-opening]) i:first-child,
+.scene[data-model="gambit"]:not([data-opening]) i:first-child {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-model="riad"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  mask: url("/invitation-art/riad-lantern.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 0;
+  animation-name: swing;
+}
+.scene[data-model="riad"] i:last-child {
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      #fff8c4 1%,
+      #ffab3edd 6%,
+      #ff780f66 24%,
+      transparent 60%
+    ),
+    repeating-conic-gradient(
+      from 25deg at 50% 40%,
+      #ffb3484d,
+      transparent 11deg 20deg
+    );
+  transform-origin: 50% 0;
+  mask-image: radial-gradient(ellipse at 50% 40%, black 4%, transparent 70%);
+  animation-name: amber;
+}
+@keyframes dusk {
+  0%,
+  11% {
+    opacity: 1;
+  }
+  20%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes swing {
+  0%,
+  10% {
+    transform: none;
+  }
+  20% {
+    transform: translate(0, 0) rotate(-9deg);
+  }
+  45%,
+  100% {
+    transform: translate(-45%, -32%) rotate(70deg);
+  }
+}
+@keyframes amber {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  20% {
+    transform: translate(0, 0) rotate(-9deg);
+    opacity: 0.68;
+  }
+  34%,
+  100% {
+    transform: rotate(45deg);
+    opacity: 0;
+  }
+}
+
+/* A foamy wave climbs past the whale, then the bubbles disperse. */
+.scene[data-opening][data-model="balena"]::before {
+  animation-name: dive;
+}
+.scene[data-model="balena"] i:first-child {
+  inset: auto -40% -140%;
+  height: 140%;
+  background:
+    radial-gradient(ellipse at 50% 100%, #e6ffff 48%, transparent 50%) 0 0/24cqw
+      13cqw repeat-x,
+    linear-gradient(
+      transparent 12cqw,
+      #e6ffff 12cqw,
+      #80d9df 19cqw,
+      #2a91b59e 32%,
+      #227ba600 63%
+    );
+  animation-name: splash;
+}
+.scene[data-model="balena"] i:last-child {
+  inset: -25% -10%;
+  background:
+    radial-gradient(circle, #fff6 1.1cqw, #fff 1.7cqw, transparent 2cqw) 0
+      0/25cqw 34cqw,
+    radial-gradient(circle, #e8ffff66 2.4cqw, #fff 2.8cqw, transparent 3.2cqw) 0
+      0/41cqw 58cqw;
+  animation-name: bubbles;
+}
+@keyframes dive {
+  0% {
+    transform: none;
+  }
+  14% {
+    transform: translateY(4%) scale(1.12);
+    opacity: 1;
+  }
+  18%,
+  100% {
+    transform: translateY(-13%) scale(1.34);
+    opacity: 0;
+  }
+}
+@keyframes splash {
+  0%,
+  3% {
+    transform: translate(0, 0) rotate(-8deg);
+  }
+  21% {
+    transform: translate(-9%, -61%) rotate(5deg);
+    opacity: 1;
+  }
+  42%,
+  100% {
+    transform: translate(-19%, 10%) rotate(-8deg);
+    opacity: 1;
+  }
+}
+@keyframes bubbles {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translateY(30%);
+  }
+  28% {
+    opacity: 0.8;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translateY(-30%);
+  }
+}
+
+/* Match the zigzag on both shell halves before they separate. */
+.scene[data-opening][data-model="jurasic"]::before {
+  animation-name: hatch;
+}
+.scene[data-model="jurasic"] i {
+  background: var(--cover) center/100% 100%;
+  transform-origin: 50% 44%;
+  animation-name: breakShell;
+}
+.scene[data-model="jurasic"] i:first-child {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 43%,
+    84% 47%,
+    70% 41%,
+    60% 46%,
+    48% 40%,
+    36% 47%,
+    26% 41%,
+    13% 46%,
+    0 42%
+  );
+}
+.scene[data-model="jurasic"] i:last-child {
+  --side: -1;
+  clip-path: polygon(
+    0 42%,
+    13% 46%,
+    26% 41%,
+    36% 47%,
+    48% 40%,
+    60% 46%,
+    70% 41%,
+    84% 47%,
+    100% 43%,
+    100% 100%,
+    0 100%
+  );
+}
+@keyframes hatch {
+  0%,
+  5% {
+    opacity: 1;
+  }
+  9%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes breakShell {
+  0%,
+  4% {
+    transform: none;
+  }
+  10% {
+    transform: translateY(calc(-2.5% * var(--side, 1))) rotate(-2deg);
+  }
+  15% {
+    transform: translateY(calc(-1% * var(--side, 1))) rotate(1deg);
+  }
+  39%,
+  100% {
+    transform: translateY(calc(-68% * var(--side, 1)))
+      rotate(calc(-16deg * var(--side, 1)));
+  }
+}
+
+/* CRT power line, pixel-stepped zoom and fading scan lines. */
+.scene[data-opening][data-model="arcade"]::before {
+  animation-name: hold;
+}
+.scene[data-model="arcade"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  transform-origin: 50% 37%;
+  animation-name: level;
+  animation-timing-function: steps(14);
+}
+.scene[data-model="arcade"] i:last-child {
+  background:
+    repeating-linear-gradient(#10072e66 0 2px, transparent 2px 6px),
+    linear-gradient(
+      transparent 27%,
+      #67ffff 36%,
+      white 37%,
+      #67ffff 38%,
+      transparent 47%
+    );
+  animation-name: scan;
+}
+@keyframes level {
+  0%,
+  8% {
+    clip-path: inset(37% 23% 63% round 8%);
+    transform: scale(0.6);
+  }
+  15%,
+  20% {
+    clip-path: inset(21% 10% 47% round 9%);
+    transform: scale(0.6);
+  }
+  42%,
+  100% {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+@keyframes scan {
+  0% {
+    opacity: 0;
+    clip-path: inset(28% 24% 54%);
+  }
+  8% {
+    opacity: 1;
+    clip-path: inset(28% 24% 54%);
+  }
+  18% {
+    opacity: 0.25;
+    clip-path: inset(28% 24% 54%);
+  }
+  34% {
+    opacity: 0.38;
+    clip-path: inset(0);
+  }
+  48%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0);
+    transform: translateY(50%);
+  }
+}
+
+/* Three separate strips of screen printed stock, lifted on successive beats. */
+.scene[data-opening][data-model="jazz"]::before,
+.scene[data-model="jazz"] i {
+  background: var(--cover) center/100% 100%;
+  clip-path: inset(0 66.5% 0 0);
+  animation-name: downbeat;
+}
+.scene[data-model="jazz"] i:first-child {
+  clip-path: inset(0 33.2% 0 33.2%);
+  animation-name: offbeat;
+}
+.scene[data-model="jazz"] i:last-child {
+  clip-path: inset(0 0 0 66.5%);
+  animation-name: upbeat;
+}
+@keyframes downbeat {
+  0% {
+    transform: none;
+  }
+  7% {
+    transform: translateY(4%);
+  }
+  31%,
+  100% {
+    transform: translateY(-101%);
+  }
+}
+@keyframes offbeat {
+  0%,
+  7% {
+    transform: none;
+  }
+  13% {
+    transform: translateY(-4%);
+  }
+  38%,
+  100% {
+    transform: translateY(101%);
+  }
+}
+@keyframes upbeat {
+  0%,
+  14% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(4%);
+  }
+  45%,
+  100% {
+    transform: translateY(-101%);
+  }
+}
+
+/* An opening cut through the honeycomb with a warm wax rim. */
+.scene[data-opening][data-model="stup"]::before {
+  animation-name: hold;
+}
+.scene[data-model="stup"] i {
+  background: #ffd56a;
+  transform-origin: 52% 46%;
+  clip-path: polygon(
+    52% 29%,
+    81% 37.5%,
+    81% 54.5%,
+    52% 63%,
+    23% 54.5%,
+    23% 37.5%
+  );
+  animation-name: wax;
+}
+.scene[data-model="stup"] i:last-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: comb;
+}
+@keyframes wax {
+  0%,
+  5% {
+    transform: scale(0);
+  }
+  18% {
+    transform: scale(1.02);
+  }
+  43%,
+  100% {
+    transform: scale(4.6);
+  }
+}
+@keyframes comb {
+  0%,
+  6% {
+    clip-path: polygon(52% 46%, 52% 46%, 52% 46%, 52% 46%, 52% 46%, 52% 46%);
+  }
+  18% {
+    clip-path: polygon(52% 30%, 79% 38%, 79% 54%, 52% 62%, 25% 54%, 25% 38%);
+  }
+  43%,
+  100% {
+    clip-path: polygon(
+      52% -29%,
+      180% 8%,
+      180% 84%,
+      52% 121%,
+      -76% 84%,
+      -76% 8%
+    );
+  }
+}
+
+/* The knight jumps over the board, moving two ranks before turning. */
+.scene[data-opening][data-model="gambit"]::before {
+  animation-name: square;
+}
+.scene[data-model="gambit"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  mask: url("/invitation-art/gambit-knight.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 63%;
+  animation-name: move;
+}
+.scene[data-model="gambit"] i:last-child {
+  background: conic-gradient(
+      #1a1715 25%,
+      #eee9df 0 50%,
+      #1a1715 0 75%,
+      #eee9df 0
+    )
+    0 0/50cqw 50cqw;
+  transform-origin: 50% 64%;
+  mask-image: linear-gradient(transparent 25%, black 53% 66%, transparent 97%);
+  animation-name: board;
+}
+@keyframes square {
+  0%,
+  3% {
+    opacity: 1;
+  }
+  8%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes move {
+  0%,
+  3% {
+    transform: none;
+  }
+  19% {
+    transform: translateY(-28%) scale(0.53);
+  }
+  30% {
+    transform: translate(24%, -18%) scale(0.32);
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translate(24%, -13%) scale(0.28);
+    opacity: 0;
+  }
+}
+@keyframes board {
+  0% {
+    transform: rotateX(72deg) scale(1.7);
+    opacity: 0;
+  }
+  12% {
+    transform: rotateX(60deg) scale(1.2);
+    opacity: 0.55;
+  }
+  31%,
+  100% {
+    transform: rotateX(45deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* Separate the faceted stopper from its bottle before the bloom. */
+.scene[data-opening][data-model="parfum"]::before {
+  animation-name: square;
+}
+.scene[data-model="parfum"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  transform-origin: 50% 24%;
+  clip-path: polygon(
+    25.5% 21.3%,
+    34% 17.4%,
+    53% 14.5%,
+    68% 17.5%,
+    75% 21%,
+    70% 24.5%,
+    58% 29%,
+    41% 29%,
+    30% 24.7%
+  );
+  animation-name: crystal;
+}
+.scene[data-model="parfum"] i:last-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: polygon(
+    41% 28.9%,
+    59% 28.9%,
+    64% 30%,
+    62% 34%,
+    78% 37%,
+    84% 43%,
+    75% 58%,
+    70% 64%,
+    29% 64%,
+    24% 58%,
+    15.5% 43%,
+    22% 37%,
+    38% 34%,
+    36% 30%
+  );
+  animation-name: uncork;
+}
+.scene[data-opening][data-model="parfum"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  animation: mist var(--reveal-duration) ease-out both;
+  background:
+    radial-gradient(circle, #fff6cb 0.3cqw, #ffb84caa 0.6cqw, transparent 1cqw)
+      0 0/14cqw 17cqw,
+    radial-gradient(circle, #ffe697 0.3cqw, transparent 0.7cqw) 0 0/11cqw 13cqw;
+  mask-image: radial-gradient(ellipse at 50% 28%, black, transparent 54%);
+  transform-origin: 50% 29%;
+}
+@keyframes uncork {
+  0%,
+  19% {
+    transform: none;
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translateY(55%);
+    opacity: 0;
+  }
+}
+@keyframes crystal {
+  0%,
+  5% {
+    transform: none;
+  }
+  16% {
+    transform: translate(10%, -14%) rotate(18deg);
+  }
+  30%,
+  100% {
+    transform: translate(30%, -42%) rotate(45deg);
+  }
+}
+@keyframes mist {
+  0%,
+  9% {
+    opacity: 0;
+    transform: scale(0.03);
+  }
+  23% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    transform: scale(1.9) rotate(25deg);
+    opacity: 0;
+  }
+}

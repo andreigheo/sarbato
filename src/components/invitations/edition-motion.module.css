@@ -1,0 +1,645 @@
+/* Two registered paintings per edition. All timings follow the host's
+   reveal duration. The final quarter belongs to the handoff to the paper. */
+.scene,
+.scene::before,
+.scene i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene {
+  overflow: hidden;
+  perspective: 900px;
+}
+.scene::before {
+  content: "";
+  background: var(--cover) center/100% 100%;
+}
+.scene i {
+  display: none;
+}
+.scene[data-opening]::before,
+.scene[data-opening] i {
+  animation: dissolve var(--reveal-duration) cubic-bezier(0.39, 0.04, 0.22, 1)
+    both;
+}
+.scene[data-opening] i {
+  display: block;
+  animation-name: none;
+}
+@keyframes dissolve {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  24%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The rose rotates around its central medallion. */
+.scene[data-model="vitraliu"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: ellipse(50% 24.7% at 50% 36.8%);
+  transform-origin: 50% 36.8%;
+  animation-name: rose;
+}
+.scene[data-model="vitraliu"] i:last-child {
+  background: repeating-conic-gradient(
+    from 25deg at 50% 36.8%,
+    #fff8ac80 0deg,
+    transparent 9deg 30deg
+  );
+  mask-image: radial-gradient(circle at 50% 36.8%, black, transparent 65%);
+  animation-name: radiance;
+}
+@keyframes rose {
+  0%,
+  5% {
+    transform: none;
+  }
+  21% {
+    transform: scale(1.15) rotate(37deg);
+    opacity: 1;
+  }
+  42%,
+  100% {
+    transform: scale(2.4) rotate(83deg);
+    opacity: 0;
+  }
+}
+@keyframes radiance {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  54%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Unfold the silk around the pin. The tassel stays on the base painting. */
+.scene[data-opening][data-model="evantai"]::before {
+  animation-name: silk;
+}
+.scene[data-model="evantai"] i {
+  background: var(--inside) center/100% 100%;
+  transform-origin: 50% 53.5%;
+  animation-name: unfold;
+  clip-path: polygon(
+    0 35%,
+    10% 27%,
+    20% 18%,
+    30% 13%,
+    40% 12.5%,
+    50.2% 12%,
+    50.2% 54.5%,
+    0 42%
+  );
+}
+.scene[data-model="evantai"] i:last-child {
+  clip-path: polygon(
+    49.8% 12%,
+    60% 12.5%,
+    70% 13%,
+    80% 18%,
+    90% 27%,
+    100% 35%,
+    100% 42%,
+    49.8% 54.5%
+  );
+  animation-name: unfoldRight;
+}
+@keyframes silk {
+  0%,
+  32% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes unfold {
+  0%,
+  3% {
+    transform: scaleX(0.18) rotateY(45deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  37%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes unfoldRight {
+  0%,
+  3% {
+    transform: scaleX(0.18) rotateY(-45deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  37%,
+  100% {
+    transform: none;
+  }
+}
+
+/* Enter the snow globe. Two planes of snow drift past at different speeds. */
+.scene[data-opening][data-model="polara"]::before {
+  transform-origin: 53% 44%;
+  animation-name: globe;
+}
+.scene[data-model="polara"] i {
+  background:
+    radial-gradient(circle, #fff 1px, transparent 2px) 0 0/19cqw 23cqw,
+    radial-gradient(circle, #e5fbffbd 1px, transparent 2.5px) 0 0/33cqw 29cqw;
+  inset: -50% -25%;
+  animation-name: snow;
+}
+.scene[data-model="polara"] i:last-child {
+  background-size:
+    41cqw 53cqw,
+    39cqw 47cqw;
+  animation-timing-function: linear;
+  filter: blur(1px);
+}
+@keyframes globe {
+  0% {
+    transform: none;
+  }
+  16% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  37%,
+  100% {
+    transform: scale(3.1);
+    opacity: 0;
+  }
+}
+@keyframes snow {
+  0% {
+    transform: translate(-9%, -18%);
+    opacity: 0;
+  }
+  15%,
+  40% {
+    opacity: 0.85;
+  }
+  70%,
+  100% {
+    transform: translate(8%, 24%);
+    opacity: 0;
+  }
+}
+
+/* Flash, eject, then fill the viewport with the three developing prints. */
+.scene[data-opening][data-model="instant"]::before {
+  animation-name: silk;
+}
+.scene[data-model="instant"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  transform-origin: 50% 57%;
+  animation-name: print;
+}
+.scene[data-model="instant"] i:last-child {
+  background: radial-gradient(
+    circle at 25% 33%,
+    white 11%,
+    #fff5cd9c 55%,
+    transparent
+  );
+  animation-name: flash;
+}
+@keyframes flash {
+  0%,
+  15%,
+  100% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+}
+@keyframes print {
+  0%,
+  6% {
+    transform: translate(5%, -14%) scale(0.85);
+    clip-path: polygon(17% 77%, 73% 77%, 73% 77%, 17% 77%);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  21% {
+    transform: translate(5%, 10%) scale(0.85);
+    clip-path: polygon(9% 46.5%, 66% 46.5%, 74% 73.5%, 18% 77.5%);
+  }
+  42%,
+  100% {
+    transform: none;
+    clip-path: polygon(9% 46.5%, 65% 42.5%, 74% 73.5%, 18% 77.5%);
+  }
+}
+
+/* Hide the stationary silhouette behind each moving figure. */
+.scene:is([data-model="carusel"], [data-model="fluture"]) {
+  background: #240821;
+}
+.scene[data-model="carusel"] {
+  background: #9db7c7;
+}
+.scene[data-model="carusel"][data-opening] {
+  animation: land var(--reveal-duration) both;
+}
+.scene[data-model="fluture"][data-opening] {
+  animation: land var(--reveal-duration) both;
+  animation-timing-function: ease-in;
+}
+@keyframes land {
+  0%,
+  32% {
+    opacity: 1;
+  }
+  53%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The central horse leaves the carousel in a small arc. */
+.scene[data-opening][data-model="carusel"]::before {
+  transform-origin: 52% 50%;
+  animation-name: spin;
+}
+/* Fetch the cutout while the cover is still closed. */
+.scene[data-model="carusel"]:not([data-opening]) i:first-child,
+.scene[data-model="bal"]:not([data-opening]) i:first-child {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-model="carusel"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  mask: url("/invitation-art/carusel-horse.svg") center/100% 100% no-repeat;
+  animation-name: canter;
+}
+.scene[data-model="carusel"] i:last-child {
+  background:
+    radial-gradient(circle at 25% 48%, #fff7cd, transparent 8%),
+    radial-gradient(circle at 75% 40%, #fff7cd, transparent 5%),
+    radial-gradient(circle at 54% 62%, #fff7cd, transparent 6%);
+  animation-name: sparks;
+}
+@keyframes spin {
+  0% {
+    transform: none;
+  }
+  15% {
+    transform: scale(1.23) rotateY(-14deg);
+    opacity: 1;
+  }
+  31%,
+  100% {
+    transform: scale(1.7) rotateY(19deg);
+    opacity: 0;
+  }
+}
+@keyframes canter {
+  0%,
+  10% {
+    transform: translate(-8%, 9%) scale(0.3);
+    opacity: 0;
+  }
+  27% {
+    transform: translate(3%, -3%) scale(1.06) rotate(-5deg);
+    opacity: 1;
+  }
+  42%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes sparks {
+  0%,
+  9% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  21% {
+    opacity: 0.85;
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* Spin the compass needle, then open a circular window to the island. */
+.scene[data-opening][data-model="insula"]::before {
+  animation-name: map;
+}
+.scene[data-model="insula"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: ellipse(40.2% 19.8% at 50% 43.5%);
+  transform-origin: 50% 43.5%;
+  animation-name: north;
+}
+.scene[data-model="insula"] i:last-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: island;
+}
+@keyframes map {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  48%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes north {
+  0% {
+    transform: none;
+  }
+  22%,
+  100% {
+    transform: rotate(315deg);
+  }
+}
+@keyframes island {
+  0%,
+  19% {
+    clip-path: circle(0% at 50% 43.5%);
+  }
+  43%,
+  100% {
+    clip-path: circle(90% at 50% 43.5%);
+  }
+}
+
+/* Launch through the visor. The light strip travels along the lower edge. */
+.scene[data-opening][data-model="sprint"]::before {
+  animation-name: silk;
+}
+.scene[data-model="sprint"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: visor;
+}
+.scene[data-model="sprint"] i:last-child {
+  background: linear-gradient(transparent 40%, #dbff38 41%, transparent 42%);
+  animation-name: signal;
+}
+@keyframes visor {
+  0%,
+  6% {
+    clip-path: inset(42% 13% 58% round 40% / 15%);
+    transform: none;
+  }
+  18%,
+  21% {
+    clip-path: inset(26% 11% 58% round 48% / 19%);
+  }
+  34% {
+    clip-path: inset(0 round 0);
+    transform: scale(1.09);
+  }
+  47%,
+  100% {
+    transform: none;
+    clip-path: inset(0);
+  }
+}
+@keyframes signal {
+  0%,
+  3% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  11% {
+    opacity: 0.85;
+    transform: scaleX(0.62);
+  }
+  24%,
+  100% {
+    opacity: 0;
+    transform: translateY(17%) scaleX(1);
+  }
+}
+
+/* Open both eyelets first, then lift the mask by its central jewel. */
+.scene[data-opening][data-model="bal"]::before {
+  animation-name: plate;
+}
+.scene[data-model="bal"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  mask: url("/invitation-art/bal-mask.svg") center/100% 100% no-repeat;
+  animation-name: mask;
+}
+.scene[data-model="bal"] i:last-child {
+  background: linear-gradient(
+    90deg,
+    transparent 37%,
+    #f9d39773 48%,
+    #250529 51%,
+    transparent 65%
+  );
+  animation-name: curtain;
+}
+
+@keyframes mask {
+  0%,
+  5% {
+    transform: none;
+  }
+  19% {
+    transform: translateY(-7%) rotate(5deg) scale(1.14);
+    opacity: 1;
+  }
+  37%,
+  100% {
+    transform: translateY(-55%) rotate(10deg) scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes curtain {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translateX(-65%);
+  }
+  21% {
+    opacity: 0.8;
+  }
+  43%,
+  100% {
+    transform: translateX(72%);
+    opacity: 0;
+  }
+}
+
+/* Keep the plate still as the copper cloche rises. */
+.scene[data-opening][data-model="cina"]::before {
+  animation-name: plate;
+}
+.scene[data-model="cina"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: polygon(
+    37% 21%,
+    63% 21%,
+    63% 31.7%,
+    74% 33.5%,
+    82% 36.5%,
+    88% 40%,
+    91% 45%,
+    93% 51%,
+    90% 52.3%,
+    78% 54.1%,
+    50% 55.3%,
+    21% 54.2%,
+    9% 52%,
+    7% 50.8%,
+    10% 43%,
+    14% 38.5%,
+    23% 34.5%,
+    30% 32.8%,
+    37% 31.7%
+  );
+  transform-origin: 50% 24%;
+  animation-name: lift;
+}
+.scene[data-model="cina"] i:last-child {
+  background:
+    radial-gradient(ellipse 4% 19% at 48% 32%, #fff5ce80, transparent),
+    radial-gradient(ellipse 5% 13% at 60% 35%, #fff7dd88, transparent);
+  animation-name: steam;
+}
+@keyframes plate {
+  0%,
+  4% {
+    opacity: 1;
+  }
+  11%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes lift {
+  0%,
+  5% {
+    transform: none;
+  }
+  21% {
+    transform: translate(-3%, -23%) rotate(-12deg);
+  }
+  42%,
+  100% {
+    transform: translate(10%, -63%) rotate(12deg);
+  }
+}
+@keyframes steam {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translateY(11%);
+  }
+  23% {
+    opacity: 0.8;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: translate(-5%, -25%) rotate(12deg);
+  }
+}
+
+/* Both wings pivot at the thorax in opposite directions. */
+.scene[data-opening][data-model="fluture"]::before {
+  animation-name: chrysalis;
+}
+.scene[data-model="fluture"] i {
+  background: var(--inside) center/100% 100%;
+  clip-path: polygon(
+    50.5% 34%,
+    41% 25%,
+    39% 25%,
+    48% 36%,
+    36% 29%,
+    21% 23%,
+    4% 22%,
+    0 24%,
+    7% 40%,
+    17% 41%,
+    9% 45%,
+    12% 52%,
+    25% 60%,
+    40% 57%,
+    48% 50%,
+    50.5% 50%
+  );
+  transform-origin: 50% 42%;
+  animation-name: wing;
+}
+.scene[data-model="fluture"] i:last-child {
+  clip-path: polygon(
+    49.5% 34%,
+    62% 24%,
+    64% 25%,
+    53% 36%,
+    63% 29%,
+    80% 22%,
+    96% 21%,
+    100% 24%,
+    94% 40%,
+    83% 41%,
+    92% 45%,
+    87% 53%,
+    77% 60%,
+    61% 57%,
+    53% 49%,
+    49.5% 50%
+  );
+  --direction: -1;
+}
+@keyframes chrysalis {
+  0%,
+  10% {
+    opacity: 1;
+  }
+  26%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wing {
+  0%,
+  9% {
+    transform: rotateY(calc(89deg * var(--direction, 1))) scale(0.45);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  30% {
+    transform: rotateY(calc(16deg * var(--direction, 1))) scale(0.94);
+  }
+  39% {
+    transform: rotateY(calc(49deg * var(--direction, 1)));
+  }
+  51%,
+  100% {
+    transform: none;
+  }
+}

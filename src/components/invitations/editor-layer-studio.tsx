@@ -43,6 +43,7 @@ const devices: Array<{ value: InvitationDevice; label: string }> = [
 ];
 
 export function EditorLayerStudio({
+  illustrated = false,
   section,
   device,
   selectedContentKey,
@@ -51,6 +52,7 @@ export function EditorLayerStudio({
   onUpdateContent,
   onUploadImage,
 }: {
+  illustrated?: boolean;
   section: InvitationSection;
   device: InvitationDevice;
   selectedContentKey: string | null;
@@ -679,7 +681,7 @@ export function EditorLayerStudio({
                 Compoziție pe {deviceLabel(device)}
               </p>
               <p className="mt-1 text-xs text-muted">
-                Reglează compoziția pentru viewportul selectat în canvas.
+                Ascunde decorațiunile doar pe acest dispozitiv.
               </p>
             </div>
             <Switch
@@ -690,6 +692,7 @@ export function EditorLayerStudio({
               aria-label={`Ascunde decorațiunile pe ${deviceLabel(device)}`}
             />
           </div>
+          {!illustrated && <>
           <div className="grid grid-cols-2 gap-3">
             <RangeField
               label={`Centru imagine orizontal ${currentDirection.focalX}%`}
@@ -713,6 +716,7 @@ export function EditorLayerStudio({
             value={currentDirection.headingScale}
             onChange={(headingScale) => updateDirection({ headingScale })}
           />
+          </>}
         </div>
       )}
     </div>

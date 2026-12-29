@@ -1,3 +1,4 @@
+import { readableTextColor } from "./invitation-experience";
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +28,7 @@ export function WaxSeal({
       style={
         {
           "--wax-color": color,
+          "--wax-ink": readableTextColor(color),
           "--wax-artwork": `url(${JSON.stringify(asset)})`,
         } as CSSProperties
       }

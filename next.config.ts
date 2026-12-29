@@ -22,6 +22,7 @@ const contentSecurityPolicy = productionSecurityPolicy
   : "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self' https://accounts.google.com; img-src 'self' data: blob: https: http://127.0.0.1:59000; media-src 'self' blob: http://127.0.0.1:59000 https://*.b-cdn.net; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.paddle.com https://www.googletagmanager.com; connect-src 'self' http://127.0.0.1:4000 http://127.0.0.1:59000 https://de-s3.storage.bunnycdn.com https://*.b-cdn.net https://*.paddle.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; frame-src https://*.paddle.com";
 
 const nextConfig: NextConfig = {
+  experimental: { cpus: 2 },
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // The API only accepts `http://127.0.0.1:3000` as a request origin, so local
   // browsing has to use that host and the dev server has to serve it its own

@@ -1,0 +1,209 @@
+/* Register the moving pieces to the portrait artwork. The paper takes
+   over in the second half of the shared opening timeline. */
+.scene[data-opening]::before { animation-name: fade; }
+.scene[data-opening] i { background:var(--cover) center/100% 100% no-repeat; }
+.scene[data-opening] i:last-child { display:none; }
+.scene:is([data-model="clopotel"],[data-model="mosor"],[data-model="pelican"]):not([data-opening]) i:first-child {
+  display:block;
+  visibility:hidden;
+  animation:none;
+}
+@keyframes fade {
+  0%,5% {opacity:1;}
+  18%,100% {opacity:0;}
+}
+
+/* Offset alternating rows like a shuttle passing through the warp. */
+.scene[data-opening]:is([data-model="scoarta"],[data-model="peles"],[data-model="strugurel"],[data-model="verighete"],[data-model="scutec"])::before {
+  animation:none;
+  opacity:0;
+}
+.scene[data-opening]:is([data-model="scoarta"],[data-model="peles"],[data-model="strugurel"],[data-model="verighete"],[data-model="scutec"]) i:last-child { display:block; }
+.scene[data-model="scoarta"] i:first-child {
+  mask:repeating-linear-gradient(black 0 4.1%,transparent 4.1% 8%);
+  animation-name: shuttle;
+}
+.scene[data-model="scoarta"] i:last-child {
+  mask:repeating-linear-gradient(transparent 0 4%,black 4% 8%);
+  --thread:-102%;
+  animation-name:shuttle;
+}
+@keyframes shuttle {
+  0%,4% {transform:none;}
+  13% {transform:translateX(calc(var(--thread,102%) * .04));}
+  37%,100% {transform:translateX(var(--thread,102%));}
+}
+
+/* Keep the metal clasp on the left leaf of the album. */
+.scene[data-model="peles"] i:first-child {
+  clip-path:polygon(0 0,50% 0,50% 25%,67% 30%,74% 38%,84% 40%,84% 44%,74% 46%,65% 54%,50% 57%,50% 100%,0 100%);
+  transform-origin:0 40%;
+  animation-name:album;
+}
+.scene[data-model="peles"] i:last-child {
+  clip-path:polygon(49.8% 0,100% 0,100% 100%,49.8% 100%,49.8% 57%,64.8% 54%,73.8% 46%,83.8% 44%,83.8% 40%,73.8% 38%,66.8% 30%,49.8% 25%);
+  transform-origin:100% 40%;
+  animation-name:back;
+}
+@keyframes album {
+  0%,3% {transform:none;}
+  33%,100% {transform:rotateY(-94deg);}
+}
+@keyframes back {
+  0%,12% {transform:none;}
+  43%,100% {transform:rotateY(94deg);}
+}
+
+.scene[data-opening][data-model="faleza"]::before {transform-origin:50% 60%; animation-name:seashell;}
+.scene[data-opening][data-model="faleza"] i:first-child {
+  background:conic-gradient(from -80deg at 50% 60%,transparent 0deg,#fff8cb99 11deg,transparent 23deg);
+  transform-origin:50% 60%;
+  animation-name:beacon;
+}
+@keyframes seashell {
+  0%,9% {transform:none;}
+  21% {transform:scale(1.38);opacity:1;}
+  41%,100% {transform:scale(4.5);opacity:0;}
+}
+@keyframes beacon {
+  0% {transform:rotate(-25deg);opacity:0;}
+  12% {opacity:1;}
+  25%,100% {transform:rotate(155deg);opacity:0;}
+}
+
+/* Velvet lid and base pivot along the curved gold clasp seam. */
+.scene[data-model="verighete"] i:first-child {
+  clip-path:polygon(0 0,100% 0,100% 35%,75% 39%,58% 40%,55% 43%,49% 43%,46% 40%,24% 39%,0 35%);
+  transform-origin:50% 30%;
+  animation-name:lid;
+}
+.scene[data-model="verighete"] i:last-child {
+  clip-path:polygon(0 34.8%,24% 38.8%,46% 39.8%,49% 42.8%,55% 42.8%,58% 39.8%,75% 38.8%,100% 34.8%,100% 100%,0 100%);
+  animation-name:base;
+}
+@keyframes lid {
+  0%,4% {transform:none;}
+  21% {transform:translateY(-13%) rotateX(42deg);opacity:1;}
+  36%,100% {transform:translateY(-28%) rotateX(87deg);opacity:0;}
+}
+@keyframes base {
+  0%,6% {transform:none;}
+  22% {transform:translateY(6%);opacity:1;}
+  37%,100% {transform:translateY(6%);opacity:0;}
+}
+
+.scene[data-model="oas"] i:first-child {
+  clip-path:ellipse(49.5% 25.3% at 50% 33.3%);
+  transform-origin:50% 33.3%;
+  animation-name:rosette;
+}
+@keyframes rosette {
+  0%,4% {transform:none;}
+  14% {transform:translate(-23%,-5%) rotate(-24deg) scale(.51);}
+  32% {transform:translate(-23%,-13%) rotate(98deg) scale(.22);opacity:1;}
+  42%,100% {transform:translate(-25%,-14%) rotate(134deg) scale(.09);opacity:0;}
+}
+
+.scene[data-model="pelican"] i:first-child {
+  mask:url("/invitation-art/pelican-nufar.svg") center/100% 100% no-repeat;
+  transform-origin:50% 34%;
+  animation-name:lily;
+}
+.scene[data-opening][data-model="pelican"] i:last-child {
+  display:block;
+  inset:65% 27% auto 44%;
+  height:5%;
+  background:transparent;
+  border:1px solid #fff9db;
+  border-radius:50%;
+  animation-name:wake;
+}
+@keyframes lily {
+  0%,5% {transform:none;}
+  15% {transform:translate(-14%,28%) rotate(-14deg) scale(.49);}
+  33% {transform:translate(8%,33.5%) rotate(19deg) scale(.24);opacity:1;}
+  42%,100% {transform:translate(8%,33.5%) rotate(29deg) scale(.14);opacity:0;}
+}
+@keyframes wake {
+  0%,30% {transform:scale(.6);opacity:0;}
+  34% {opacity:1;}
+  46%,100% {transform:scale(2.6);opacity:0;}
+}
+
+.scene[data-model="scutec"] i:first-child {
+  clip-path:polygon(0 0,100% 0,100% 39%,50% 44%,0 48%);
+  transform-origin:50% 12%;
+  animation-name:linen;
+}
+.scene[data-model="scutec"] i:last-child {
+  clip-path:polygon(0 47.8%,50% 43.8%,100% 38.8%,100% 100%,0 100%);
+  transform-origin:50% 65%;
+  --fold:46%;
+  --tilt:9deg;
+  animation-name:linen;
+}
+@keyframes linen {
+  0%,4% {transform:none;}
+  17% {transform:translateY(calc(var(--fold,-46%) * .31)) rotate(var(--tilt,-9deg));opacity:1;}
+  38%,100% {transform:translateY(var(--fold,-46%)) rotate(var(--tilt,-9deg));opacity:0;}
+}
+
+/* The spool follows a loose thread across the workshop. */
+.scene[data-model="mosor"] i:first-child {
+  mask:url("/invitation-art/mosor-lemn.svg") center/100% 100% no-repeat;
+  transform-origin:50% 40%;
+  animation-name:spool;
+}
+.scene[data-opening][data-model="mosor"] i:last-child {
+  display:block;
+  background:none;
+  inset:62% 0 auto -6%;
+  height:8%;
+  width:72%;
+  border-bottom:3px solid #9c231a;
+  border-radius:50%;
+  transform-origin:right bottom;
+  animation-name:yarn;
+}
+@keyframes spool {
+  0%,5% {transform:none;}
+  15% {transform:translate(13%,22%) rotate(-28deg) scale(.53);}
+  29% {transform:translate(-21%,24%) rotate(-91deg) scale(.39);}
+  43%,100% {transform:translate(-80%,24%) rotate(-237deg) scale(.39);}
+}
+@keyframes yarn {
+  0%,8% {transform:scaleX(0);opacity:0;}
+  17% {transform:scaleX(1);opacity:1;}
+  39%,100% {transform:translateX(-104%);opacity:0;}
+}
+
+.scene[data-model="strugurel"] i:first-child {
+  clip-path:polygon(0 0,50% 0,52% 32%,49% 44%,50% 100%,0 100%);
+  transform-origin:27% 5%;
+  animation-name:vine;
+}
+.scene[data-model="strugurel"] i:last-child {
+  clip-path:polygon(49.8% 0,100% 0,100% 100%,49.8% 100%,48.8% 44%,51.8% 32%);
+  transform-origin:68% 5%;
+  --arc:-34deg;
+  --shift:52%;
+  animation-name:vine;
+}
+@keyframes vine {
+  0%,4% {transform:none;}
+  18% {transform:rotate(var(--arc,34deg));opacity:1;}
+  38%,100% {transform:translate(var(--shift,-52%),-30%) rotate(var(--arc,34deg));opacity:0;}
+}
+
+.scene[data-model="clopotel"] i:first-child {
+  mask:url("/invitation-art/clopotel-funda.svg") center/100% 100% no-repeat;
+  transform-origin:50% 0;
+  animation-name:chime;
+}
+@keyframes chime {
+  0% {transform:none;}
+  10% {transform:rotate(12deg) scale(.91);}
+  21% {transform:rotate(-12deg) scale(.85);}
+  30% {transform:rotate(6deg) scale(.66);opacity:1;}
+  44%,100% {transform:translateY(-10%) rotate(-3deg) scale(.14);opacity:0;}
+}

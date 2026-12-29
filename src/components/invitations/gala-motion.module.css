@@ -1,0 +1,209 @@
+/* Coordinates follow the printed 1:2 artwork. Leave the interior still
+   before the shared transition to the editable invitation. */
+.scene[data-opening]::before { animation-name: clearCover; }
+@keyframes clearCover {
+  0%, 24% { opacity: 1; }
+  42%, 100% { opacity: 0; }
+}
+
+/* Refract the candlelit room through the facets of the heart. */
+.scene[data-opening][data-model="cristal15"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: facet;
+}
+@keyframes facet {
+  0% { clip-path: polygon(55% 33%,55% 33%,55% 33%,55% 33%,55% 33%,55% 33%,55% 33%,55% 33%); }
+  19% { clip-path: polygon(9% 32%,12% 20%,31% 15%,53% 21%,70% 12%,91% 16%,95% 27%,63% 55%); }
+  43%, 100% { clip-path: polygon(-50% 48%,-15% -20%,22% -18%,53% -12%,75% -18%,135% -20%,165% 48%,55% 185%); }
+}
+.scene[data-opening][data-model="cristal15"] i:last-child {
+  background: linear-gradient(110deg, transparent 39%, #8dfaff70 44%, #fff 49%, #ffb1e484 53%, transparent 58%);
+  animation-name: spectrum;
+}
+@keyframes spectrum {
+  0% { transform: translateX(-110%); }
+  27%, 100% { transform: translateX(110%); }
+}
+
+.scene[data-opening][data-model="timbre"]::before { animation-name: envelope; }
+@keyframes envelope {
+  0% { opacity: 1; }
+  14%, 100% { opacity: 0; }
+}
+.scene[data-opening][data-model="timbre"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: polygon(1% 11%,87% 5%,100% 59%,17% 67%);
+  transform-origin: 17% 65%;
+  animation-name: peel;
+}
+@keyframes peel {
+  0%, 7% { transform: none; }
+  19% { transform: rotate(7deg) rotateY(-26deg); }
+  30% { transform: translate(1%,-11%) rotate(-7deg) rotateY(-12deg); opacity: 1; }
+  44%, 100% { transform: translate(47%,-77%) rotate(18deg); opacity: 0; }
+}
+
+/* The nursery toy rolls on two separately rotating wheels. */
+.scene[data-opening][data-model="safari"]::before {
+  mask-image: linear-gradient(to right, transparent, black 5%);
+  mask-size: 200% 100%;
+  animation-name: pull;
+}
+.scene[data-opening][data-model="safari"] i {
+  background: var(--cover) center/100% 100%;
+  clip-path: circle(6.6% at 20.5% 52.3%);
+  transform-origin: 20.5% 52.3%;
+  animation-name: wheels;
+}
+.scene[data-opening][data-model="safari"] i:last-child {
+  clip-path: circle(7.5% at 49.5% 53.8%);
+  transform-origin: 49.5% 53.8%;
+}
+@keyframes pull {
+  0%, 5% { transform: none; mask-position: 100% 0; }
+  18%, 100% { mask-position: 0 0; }
+  18% { transform: translateX(12%); }
+  40%, 100% { transform: translateX(101%); }
+}
+@keyframes wheels {
+  0%, 5% { transform: none; }
+  18% { transform: translateX(12%) rotate(57deg); }
+  40%, 100% { transform: translateX(101%) rotate(480deg); }
+}
+
+.scene[data-opening][data-model="opera"] i {
+  background: var(--inside) center/100% 100%;
+  animation-name: binocular;
+  --lens: 26%;
+}
+.scene[data-opening][data-model="opera"] i:last-child { --lens: 75%; }
+@keyframes binocular {
+  0% { clip-path: circle(0 at var(--lens) 44%); }
+  14%, 20% { clip-path: circle(10.7% at var(--lens) 44%); }
+  41%, 100% { clip-path: circle(80% at var(--lens) 44%); }
+}
+
+/* Follow the ball over the rim, then put the front of the net above it. */
+.scene[data-opening][data-model="baschet"]::before { animation-name: envelope; }
+.scene[data-opening][data-model="baschet"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: circle(30% at 49% 31%);
+  transform-origin: 49% 31%;
+  animation-name: basket;
+}
+@keyframes basket {
+  0%, 5% { transform: none; }
+  19% { transform: translate(-13%,-24%) rotate(137deg) scale(.43); }
+  28% { transform: translate(4%,-13%) rotate(202deg) scale(.34); }
+  37% { transform: translate(3%,9%) rotate(249deg) scale(.3); opacity: 1; }
+  45%, 100% { transform: translate(2%,41%) rotate(321deg) scale(.25); opacity: 0; }
+}
+.scene[data-opening][data-model="baschet"] i:last-child {
+  inset: 23% auto auto 20%;
+  width: 65%;
+  height: 22%;
+  background: repeating-linear-gradient(62deg, transparent 0 8%, #fff9e8 8.5% 9%, transparent 9.5% 12%),
+    repeating-linear-gradient(-62deg, transparent 0 8%, #fff9e8 8.5% 9%, transparent 9.5% 12%);
+  clip-path: polygon(0 0,100% 0,74% 100%,29% 100%);
+  transform-origin: center top;
+  animation-name: swish;
+}
+@keyframes swish {
+  0%, 25%, 44%, 100% { opacity: 0; }
+  30% { opacity: .8; transform: none; }
+  37% { opacity: .85; transform: scaleY(1.13) skew(-4deg); }
+}
+
+/* Two scoops overlap as they reveal the gelato cart. */
+.scene[data-opening][data-model="inghetata"] i {
+  background: var(--inside) center/100% 100%;
+  animation-name: scoop;
+  --x: 29%;
+}
+.scene[data-opening][data-model="inghetata"] i:last-child { --x: 69%; animation-delay: 145ms; }
+@keyframes scoop {
+  0%, 6% { clip-path: circle(0 at var(--x) 32%); }
+  21% { clip-path: circle(13% at var(--x) 32%); }
+  38%, 100% { clip-path: circle(85% at var(--x) 32%); }
+}
+
+/* Tip the tile around its lower edge, keeping the tabletop stationary. */
+.scene[data-opening][data-model="domino"]::before { animation-name: envelope; }
+.scene[data-opening][data-model="domino"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: polygon(22% 14%,25% 12%,73% 10%,78% 12%,78% 63%,74% 65%,28% 67%,22% 66%);
+  transform-origin: 50% 65%;
+  animation-name: topple;
+}
+@keyframes topple {
+  0%, 8% { transform: none; }
+  17% { transform: rotateX(-15deg); }
+  30% { transform: rotateX(-84deg); opacity: 1; }
+  34% { transform: rotateX(-76deg); }
+  41%, 100% { transform: rotateX(-90deg); opacity: 0; }
+}
+
+.scene[data-opening][data-model="scoala"]::before {
+  transform-origin: 63% 14%;
+  animation-name: chime;
+}
+@keyframes chime {
+  0% { transform: none; }
+  9% { transform: rotate(7deg) scale(1.33); }
+  19% { transform: rotate(-6deg) scale(1.33); }
+  27% { transform: rotate(4deg) scale(1.28); opacity: 1; }
+  42%, 100% { transform: scale(1.45); opacity: 0; }
+}
+
+.scene[data-opening][data-model="angrenaj"]::before { animation-name: backing; }
+@keyframes backing {
+  0% { opacity: 1; }
+  8%, 100% { opacity: 0; }
+}
+.scene[data-opening][data-model="angrenaj"] i:last-child {
+  background: var(--cover) center/100% 100%;
+  mask-image: radial-gradient(ellipse 49% 25% at 51% 33%, black 92%, transparent 100%);
+  transform-origin: 51% 33%;
+  animation-name: gear;
+}
+.scene[data-opening][data-model="angrenaj"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  z-index: 1;
+  animation-name: hub;
+}
+@keyframes gear {
+  0%, 4% { transform: none; }
+  21% { opacity: 1; transform: rotate(54deg) scale(1.55); }
+  44%, 100% { transform: rotate(122deg) scale(3.2); opacity: 0; }
+}
+@keyframes hub {
+  0% { clip-path: circle(0 at 51% 33%); }
+  21% { clip-path: circle(23% at 51% 33%); }
+  42%, 100% { clip-path: circle(88% at 51% 33%); }
+}
+
+.scene[data-opening][data-model="lumini"]::before {
+  mask-image: linear-gradient(black 88%, transparent);
+  mask-size: 100% 200%;
+  animation-name: float;
+}
+.scene[data-opening][data-model="lumini"] i {
+  background: radial-gradient(ellipse 42% 13% at 50% 16%, #c3fffcd9, #30dfff5c 48%, transparent);
+  animation-name: pulse;
+}
+.scene[data-opening][data-model="lumini"] i:last-child {
+  background: radial-gradient(ellipse 23% 24% at 50% 35%, #ef56ff99, transparent);
+  animation-delay: 135ms;
+}
+@keyframes pulse {
+  0%, 6% { opacity: 0; }
+  13% { opacity: 1; }
+  24%, 100% { opacity: 0; }
+}
+@keyframes float {
+  0% { transform: none; }
+  13% { transform: scale(1.08) translateY(3%); }
+  22% { transform: translateY(-7%) scale(1.16); mask-position: 0 100%; opacity: 1; }
+  100% { mask-position: 0 100%; }
+  44%, 100% { transform: translateY(-76%) scale(1.22); opacity: 0; }
+}

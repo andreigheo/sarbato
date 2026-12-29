@@ -82,6 +82,8 @@ export default function GuestRsvpPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [summary, setSummary] = React.useState<string[]>([]);
+  const [refreshFailed, setRefreshFailed] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
   const [attendance, setAttendance] = React.useState<
     Record<string, "CONFIRMED" | "DECLINED" | "UNSURE">
@@ -151,6 +153,7 @@ export default function GuestRsvpPage() {
           const existingPlusOne = householdMembers.find(
             (member) => member.isPlusOne,
           );
+          setSaved(Boolean(rsvp.submissionId) && responses.length > 0);
           setAttendance(
             Object.fromEntries(
               responses.map((response) => [
@@ -245,11 +248,20 @@ export default function GuestRsvpPage() {
   const members = householdMembers.filter((member) => !member.isPlusOne);
   const events = (data?.events ?? []) as EventItem[];
   const rsvpEvents = events.filter((event) => event.rsvpEnabled !== false);
+  const separateAnswers = data?.rsvpConfig.perEventAttendance !== false;
+  const questions = separateAnswers ? rsvpEvents : rsvpEvents.slice(0, 1);
+  const answerFor = (guestId: string, eventId: string) => {
+    const value = attendance[`${guestId}:${eventId}`] ?? "";
+    if (separateAnswers) return value;
+    return rsvpEvents.every((item) => attendance[`${guestId}:${item.id}`] === value)
+      ? value
+      : "";
+  };
   const answeredRsvpCount = members.reduce(
     (total, member) =>
       total +
-      rsvpEvents.filter(
-        (event) => Boolean(attendance[`${member.id}:${event.id}`]),
+      questions.filter(
+        (event) => Boolean(answerFor(member.id, event.id)),
       ).length,
     0,
   );
@@ -265,16 +277,20 @@ export default function GuestRsvpPage() {
   const plusOneAllowed =
     data?.rsvpConfig.plusOneQuestion !== false &&
     members.some((member) => member.plusOneAllowed);
+  const attending = (id: string) =>
+    rsvpEvents.some((event) => attendance[`${id}:${event.id}`] === "CONFIRMED");
+  const needsAccommodation = (id: string) =>
+    accommodationQuestion && attending(id) && Boolean(accommodation[id]);
   const submit = async () => {
-    if (!data || !token || !data.allowEdits || !attendanceCollection) return;
-    const missing = members.some((member) =>
-      rsvpEvents.some((event) => !attendance[`${member.id}:${event.id}`]),
-    );
+    if (!data || !token || !data.allowEdits || !attendanceCollection || saving || refreshFailed) return;
+    const missing = answeredRsvpCount < members.length * questions.length;
     if (missing) {
       toast({
         title: "Răspuns incomplet",
         description:
-          "Alege participarea fiecărei persoane la fiecare eveniment.",
+          separateAnswers
+            ? "Alege participarea fiecărei persoane la fiecare eveniment."
+            : "Alege participarea fiecărei persoane.",
         variant: "warning",
       });
       return;
@@ -291,7 +307,7 @@ export default function GuestRsvpPage() {
       return;
     }
     const invalidAccommodation = members.find((member) => {
-      if (!accommodation[member.id]) return false;
+      if (!needsAccommodation(member.id)) return false;
       const details = accommodationDetails[member.id];
       const confirmedEventIds = new Set(
         rsvpEvents
@@ -332,7 +348,7 @@ export default function GuestRsvpPage() {
             eventId: event.id,
             attendance: attendance[`${member.id}:${event.id}`],
           })),
-          ...(menuSelection && menus[member.id]
+          ...(attending(member.id) && menuSelection && menus[member.id]
             ? { menuId: menus[member.id] }
             : {}),
           ...(allergyCollection
@@ -346,12 +362,12 @@ export default function GuestRsvpPage() {
               }
             : {}),
           ...(transportQuestion
-            ? { needsTransport: Boolean(transport[member.id]) }
+            ? { needsTransport: attending(member.id) && Boolean(transport[member.id]) }
             : {}),
           ...(accommodationQuestion
             ? {
-                needsAccommodation: Boolean(accommodation[member.id]),
-                accommodationRequests: accommodation[member.id]
+                needsAccommodation: needsAccommodation(member.id),
+                accommodationRequests: needsAccommodation(member.id)
                   ? [
                       {
                         eventId: accommodationDetails[member.id].eventId,
@@ -395,14 +411,57 @@ export default function GuestRsvpPage() {
           : {}),
         ...(guestMessage ? { message } : {}),
       });
+      const previous = Array.isArray(rsvp.responses) ? rsvp.responses : [];
+      const choices = Array.isArray(rsvp.selections) ? rsvp.selections : [];
+      const labels = {
+        CONFIRMED: "participă",
+        DECLINED: "nu participă",
+        UNSURE: "indecis",
+      };
+      setSummary(members.map((member) => {
+        const id = member.id;
+        const changes = questions.flatMap((event) => {
+          const answer = attendance[`${id}:${event.id}`];
+          const unchanged = (separateAnswers ? [event] : rsvpEvents).every((item) =>
+            previous.some((response) =>
+              response.guestId === id && response.eventId === item.id &&
+              response.attendance?.toUpperCase() === answer,
+            ),
+          );
+          if (unchanged) return [];
+          const prefix = separateAnswers ? (event.title ?? "Eveniment") + " – " : "";
+          return [prefix + labels[answer]];
+        });
+        const menuId = choices.find((choice) => choice.guestId === id)?.menuId ?? "";
+        if (menuSelection && menuId !== (attending(id) ? menus[id] ?? "" : ""))
+          changes.push("meniu");
+        if (transportQuestion && Boolean(member.needsTransport) !== (attending(id) && Boolean(transport[id])))
+          changes.push("transport");
+        if (accommodationQuestion && Boolean(member.needsAccommodation) !== needsAccommodation(id))
+          changes.push("cazare");
+        if (allergyCollection && (member.allergies ?? []).join(",") !==
+          (allergies[id] ?? "").split(",").map((a) => a.trim()).filter(Boolean).join(","))
+          changes.push("alergii");
+        const name = member.displayName || member.firstName || "Invitat";
+        return name + " · " + (changes.join(", ") || "participare neschimbată");
+      }));
+      for (const { id } of members.filter((member) => !attending(member.id))) {
+        setMenus((current) => ({ ...current, [id]: "" }));
+        setTransport((current) => ({ ...current, [id]: false }));
+        setAccommodation((current) => ({ ...current, [id]: false }));
+      }
       setSaved(true);
       toast({
         title: "Răspuns salvat",
         description:
-          "Organizatorii au primit actualizarea. Reîncărcarea paginii păstrează datele.",
+          "Organizatorii au primit răspunsul.",
         variant: "success",
       });
-      setData(await weddingOsApi.guestRsvpBootstrap(token));
+      try {
+        setData(await weddingOsApi.guestRsvpBootstrap(token));
+      } catch {
+        setRefreshFailed(true);
+      }
     } catch (caught) {
       toast({
         title: "Răspunsul nu a fost salvat",
@@ -413,11 +472,25 @@ export default function GuestRsvpPage() {
       setSaving(false);
     }
   };
+  const hasQuestions = attendanceCollection && questions.length > 0 && members.length > 0;
+  const complete = hasQuestions && answeredRsvpCount === members.length * questions.length;
+  const deadline = data?.deadline && new Date(data.deadline);
+  const subtitle = !data
+    ? "Acces prin linkul personal."
+    : !hasQuestions
+      ? "Detaliile invitației"
+      : !data.allowEdits
+        ? "Formularul nu mai acceptă modificări."
+        : deadline && Number.isFinite(deadline.getTime())
+          ? "Termen de răspuns · " + deadline.toLocaleString("ro-RO", {
+              day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+            })
+          : "Completează răspunsul fiecărei persoane.";
   const portal = (
     <PortalShell
       role="Confirmare RSVP"
-      title={data ? `Confirmarea pentru ${data.household.name}` : "Confirmare RSVP"}
-      subtitle="Completează răspunsul fiecărei persoane. Poți reveni la invitație fără să pierzi datele salvate."
+      title={data?.household.name ?? "Confirmare RSVP"}
+      subtitle={subtitle}
       backHref={token ? `/guest?token=${encodeURIComponent(token)}` : "/guest"}
       backLabel="invitație"
     >
@@ -435,41 +508,29 @@ export default function GuestRsvpPage() {
         />
       ) : (
         <>
-          <nav aria-label="Navigare invitat" className="mb-6 flex flex-wrap gap-3 text-sm">
-            <Link
-              href={`/guest?token=${encodeURIComponent(token)}`}
-              className="font-semibold text-brand underline decoration-brand/35 underline-offset-4 hover:decoration-brand"
-            >
-              Înapoi la invitație
-            </Link>
-            <Link
-              href={`/guest/companion?token=${encodeURIComponent(token)}`}
-              className="font-semibold text-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
-            >
-              Detaliile evenimentului
-            </Link>
-          </nav>
-          <section id="confirmare-rsvp" className="mx-auto max-w-3xl scroll-mt-6 space-y-6">
+          <section inert={saving} onChangeCapture={()=>setSaved(false)} id="confirmare-rsvp" className="mx-auto max-w-3xl scroll-mt-6 space-y-6">
             <Card>
-              <CardHeader>
-                <div>
-                  <CardTitle>Confirmarea familiei</CardTitle>
-                  <CardDescription>
-                    Răspunde pentru fiecare persoană și fiecare moment din program.
-                  </CardDescription>
-                </div>
-                {saved ? (
-                  <Badge variant="success" dot>
-                    Salvat
-                  </Badge>
+              <CardHeader className="flex-wrap gap-x-2 gap-y-1">
+                <CardTitle>Confirmarea familiei</CardTitle>
+                {saved && complete ? (
+                  <Badge variant="success" dot>Salvat</Badge>
                 ) : (
-                  <Badge variant={data.allowEdits ? "warning" : "neutral"} dot>
-                    {!attendanceCollection
-                      ? "Confirmare indisponibilă"
-                      : data.allowEdits
-                        ? "Necesită confirmare"
-                        : "Închis"}
+                  <Badge variant={data.allowEdits && hasQuestions ? "warning" : "neutral"} dot>
+                    {!hasQuestions
+                      ? "Indisponibil"
+                      : !data.allowEdits
+                        ? "Închis"
+                        : rsvp.submissionId
+                          ? "Nesalvat"
+                          : "De completat"}
                   </Badge>
+                )}
+                {hasQuestions && (
+                  <CardDescription className="basis-full">
+                    {separateAnswers
+                      ? "Alege participarea la fiecare moment din program."
+                      : "Răspunsul fiecărei persoane se aplică întregului program."}
+                  </CardDescription>
                 )}
               </CardHeader>
               <CardContent>
@@ -478,13 +539,18 @@ export default function GuestRsvpPage() {
                     Organizatorii nu solicită o confirmare RSVP pentru această
                     invitație.
                   </p>
+                ) : !questions.length || !members.length ? (
+                    <p className="text-sm text-muted">
+                      Nu există confirmări de completat pentru această invitație.
+                    </p>
                 ) : (
                   <>
                     <Progress
                       value={answeredRsvpCount}
-                      max={Math.max(1, members.length * rsvpEvents.length)}
+                      max={Math.max(1, members.length * questions.length)}
                     />
-                    <div className="mt-7 space-y-7">
+                    <div className="mt-5 space-y-5">
+                  <fieldset disabled={!data.allowEdits || refreshFailed} className="min-w-0 space-y-5">
                   {members.map((member) => (
                     <div
                       key={member.id}
@@ -495,23 +561,23 @@ export default function GuestRsvpPage() {
                           `${member.firstName ?? ""} ${member.lastName ?? ""}`}
                       </h3>
                       <div className="mt-4 space-y-3">
-                        {rsvpEvents.map((event) => (
+                        {questions.map((event) => (
                           <Field
                             key={event.id}
-                            label={event.title ?? "Eveniment"}
+                            label={separateAnswers ? event.title ?? "Eveniment" : "Participare"}
                           >
                             <Select
-                              value={
-                                attendance[`${member.id}:${event.id}`] ?? ""
-                              }
-                              onChange={(change) =>
-                                setAttendance((current) => ({
-                                  ...current,
-                                  [`${member.id}:${event.id}`]: change.target
-                                    .value as
-                                    "CONFIRMED" | "DECLINED" | "UNSURE",
-                                }))
-                              }
+                              value={answerFor(member.id, event.id)}
+                              onChange={(change) => {
+                                const value = change.target.value as (typeof attendance)[string];
+                                setAttendance((current) => {
+                                  const next = { ...current };
+                                  for (const item of separateAnswers ? [event] : rsvpEvents) {
+                                    next[`${member.id}:${item.id}`] = value;
+                                  }
+                                  return next;
+                                });
+                              }}
                             >
                               <option value="">Alege răspunsul</option>
                               <option value="CONFIRMED">Particip</option>
@@ -562,17 +628,19 @@ export default function GuestRsvpPage() {
                         {(transportQuestion || accommodationQuestion) && <div className="grid gap-3 sm:grid-cols-2">
                           {transportQuestion && <Checkbox
                             checked={Boolean(transport[member.id])}
-                            onCheckedChange={(value) =>
+                            onCheckedChange={(value) => {
+                              setSaved(false);
                               setTransport((current) => ({
                                 ...current,
                                 [member.id]: value,
-                              }))
-                            }
+                              }));
+                            }}
                             label="Am nevoie de transport"
                           />}
                           {accommodationQuestion && <Checkbox
                             checked={Boolean(accommodation[member.id])}
                             onCheckedChange={(value) => {
+                              setSaved(false);
                               setAccommodation((current) => ({
                                 ...current,
                                 [member.id]: value,
@@ -713,10 +781,19 @@ export default function GuestRsvpPage() {
                   ))}
                   {guestMessage && <Field label="Mesaj pentru organizatori">
                     <Textarea
+                      className="min-h-20"
+                      rows={2}
+                      maxLength={2000}
                       value={message}
                       onChange={(event) => setMessage(event.target.value)}
                     />
                   </Field>}
+                  </fieldset>
+                  {saved && summary.length > 0 && <div role="status" className="rounded-xl bg-success-soft p-3 text-sm">
+                    {summary.map((line,i)=><p key={i}>{line}</p>)}
+                    <Link className="underline" href={`/guest?token=${encodeURIComponent(token)}`}>Revino la invitație</Link>
+                  </div>}
+                  {refreshFailed&&<p role="alert">Salvarea a reușit. Reîncarcă pagina înainte de o nouă modificare.</p>}
                   {!data.allowEdits && (
                     <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">
                       {data.closedMessage}
@@ -724,7 +801,7 @@ export default function GuestRsvpPage() {
                   )}
                   <Button
                     className="w-full sm:w-auto"
-                    disabled={!data.allowEdits || saving}
+                    disabled={!data.allowEdits || saving || refreshFailed}
                     onClick={() => void submit()}
                   >
                     {saved ? (
@@ -740,7 +817,7 @@ export default function GuestRsvpPage() {
               </CardContent>
             </Card>
             <div className="space-y-5">
-              {attendanceCollection && plusOneAllowed && (
+              {attendanceCollection && questions.length > 0 && plusOneAllowed && data.allowEdits && !refreshFailed && (
                 <Card>
                   <CardHeader>
                     <div>
@@ -751,7 +828,10 @@ export default function GuestRsvpPage() {
                   <CardContent className="space-y-3">
                     <Checkbox
                       checked={plusOneAttending}
-                      onCheckedChange={setPlusOneAttending}
+                      onCheckedChange={(value) => {
+                        setSaved(false);
+                        setPlusOneAttending(value);
+                      }}
                       label="Vin cu un însoțitor"
                     />
                     {plusOneAttending && (
@@ -800,6 +880,20 @@ export default function GuestRsvpPage() {
               )}
             </div>
           </section>
+          <nav aria-label="Navigare invitat" className="mx-auto mt-4 flex max-w-3xl flex-wrap gap-x-4 text-sm">
+            <Link
+              href={`/guest?token=${encodeURIComponent(token)}`}
+              className="inline-flex min-h-11 items-center font-semibold text-brand underline decoration-brand/35 underline-offset-4 hover:decoration-brand"
+            >
+              Înapoi la invitație
+            </Link>
+            <Link
+              href={`/guest/companion?token=${encodeURIComponent(token)}`}
+              className="inline-flex min-h-11 items-center font-semibold text-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
+            >
+              Detaliile evenimentului
+            </Link>
+          </nav>
         </>
       )}
     </PortalShell>

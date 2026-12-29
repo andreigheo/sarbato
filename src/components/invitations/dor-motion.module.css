@@ -1,0 +1,162 @@
+/* Each mask is registered to the 1:2 artwork. Leave the second half
+   of the invitation timeline for the inner illustration and the paper. */
+.scene[data-opening]::before { animation-name: uncover; }
+@keyframes uncover {
+  0%, 4% { opacity: 1; }
+  17%, 100% { opacity: 0; }
+}
+.scene[data-opening] i:first-child { background: var(--cover) center/100% 100% no-repeat; }
+
+/* Two rows of cross-stitch travel out from the embroidered placket. */
+.scene[data-opening][data-model="altita"]::before { animation-name: seam; }
+.scene[data-opening][data-model="altita"] i {
+  background: linear-gradient(45deg, transparent 39%, #8d1915 40% 53%, transparent 54%),
+    linear-gradient(-45deg, transparent 39%, #fff1ca 40% 55%, transparent 56%);
+  background-size: 100% 1.65%;
+  width: 3.3%;
+  left: 48.35%;
+  animation-name: stitch;
+}
+.scene[data-model="altita"] i:last-child { --edge: -3.3%; }
+@keyframes stitch {
+  0% { clip-path: inset(14% 0 86%); }
+  14% { clip-path: inset(14% 0 32%); translate: 0; }
+  35%,100% { clip-path: inset(0); left: var(--edge,100%); }
+}
+@keyframes seam {
+  0%,14% { clip-path: polygon(0 0,50% 0,50% 100%,50% 100%,50% 0,100% 0,100% 100%,0 100%); }
+  35%,100% { clip-path: polygon(0 0,0 0,0 100%,100% 100%,100% 0,100% 0,100% 100%,0 100%); }
+}
+.scene[data-model="leagan"] i:first-child {
+  mask: url("/invitation-art/leagan-rocker.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 60%;
+  animation-name: lullaby;
+}
+@keyframes lullaby {
+  0%,4% { transform: none; }
+  13% { transform: translateX(-3%) rotate(-5deg); }
+  23% { transform: translateX(3%) rotate(5deg); }
+  32% { transform: rotate(-2deg); opacity: 1; }
+  46%,100% { transform: translateY(28%) scale(.8); opacity: 0; }
+}
+.scene[data-opening][data-model="busuioc"]::before { animation-name: candle; }
+.scene[data-opening][data-model="busuioc"] i:first-child {
+  background: radial-gradient(ellipse 10% 9% at 50% 12%,#fffde4,#ffd4888a 46%,transparent);
+  transform-origin: 50% 12%;
+  animation-name: blessing;
+}
+@keyframes candle { 0%,17% {opacity:1} 36%,100% {opacity:0} }
+@keyframes blessing {
+  0% { transform: scale(.3); }
+  8% { transform: scale(1,1.35); }
+  13% { transform: scale(.75); }
+  26% { transform: translateY(9%) scale(3.2); opacity: .8; }
+  43%,100% { transform: translateY(20%) scale(7); opacity: 0; }
+}
+.scene[data-opening][data-model="zestre"]::before,
+.scene[data-opening][data-model="spice"]::before { animation-name: replace; }
+@keyframes replace { 0%,100% { opacity:0; } }
+.scene[data-opening]:is([data-model="zestre"],[data-model="spice"],[data-model="suvita"]) i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+}
+.scene[data-model="zestre"] i:first-child {
+  clip-path: inset(0 0 59%); transform-origin: 50% 41%; animation-name: hinge;
+}
+.scene[data-model="zestre"] i:last-child {
+  clip-path: inset(40.9% 0 0); animation-name: chest;
+}
+@keyframes hinge {
+  0%,5% { transform: none; }
+  21% { transform: translateY(-7%) rotateX(42deg); opacity:1; }
+  34%,100% { transform: translateY(-20%) rotateX(88deg); opacity:0; }
+}
+@keyframes chest {
+  0%,6% { transform:none; }
+  24% { transform:translateY(6%); opacity:1; }
+  38%,100% { transform:translateY(6%); opacity:0; }
+}
+.scene[data-model="ulcior"] i:first-child {
+  clip-path: ellipse(48% 24% at 50% 34.5%);
+  transform-origin: 50% 34.5%;
+  animation-name: potter;
+}
+@keyframes potter {
+  0% { transform: none; }
+  16% { transform: rotate(65deg); }
+  33% { transform: translateY(14%) rotate(230deg) scale(.5); opacity:1; }
+  43%,100% { transform: translateY(14%) rotate(280deg) scale(.05); opacity:0; }
+}
+.scene[data-model="randunica"] i:first-child {
+  mask: url("/invitation-art/randunica-flight.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 30%;
+  animation-name: nesting;
+}
+@keyframes nesting {
+  0%,4% { transform:none; }
+  16% { transform:translate(-9%,5%) rotate(8deg); }
+  30% { transform:translate(15%,-6%) rotate(-12deg) scale(.6); opacity:1; }
+  43%,100% { transform:translate(5%,1%) scale(.1); opacity:0; }
+}
+.scene[data-model="hora"] i:first-child {
+  transform-origin: 50% 36%;
+  mask: radial-gradient(ellipse 51% 25.5% at 50% 36%,transparent 34%,black 42% 92%,transparent);
+  animation-name: round;
+}
+@keyframes round {
+  0% { transform:none; }
+  12% { transform:rotate(22deg) scale(.92); }
+  21% { transform:rotate(10deg); }
+  31% { transform:rotate(52deg) scale(1.16); opacity:1; }
+  45%,100% { transform:rotate(86deg) scale(2.6); opacity:0; }
+}
+.scene[data-model="spice"] i:first-child {
+  clip-path: inset(0 49.9% 0 0); transform-origin:50% 38%; animation-name: sheaf;
+}
+.scene[data-model="spice"] i:last-child {
+  clip-path: inset(0 0 0 50%); transform-origin:50% 38%; animation-name: sheaf;
+  --tilt: 18deg; --shift: 84%;
+}
+@keyframes sheaf {
+  0%,4% { transform:none; }
+  20% { transform:rotate(var(--tilt,-18deg)); }
+  42%,100% { transform:translateX(var(--shift,-84%)) rotate(var(--tilt,-18deg)); }
+}
+.scene[data-model="suvita"] i:first-child {
+  mask: url("/invitation-art/suvita-left.svg") center/100% 100% no-repeat;
+  transform-origin: 51% 28.5%;
+  animation-name: snip;
+  --blade: -13deg;
+  --fall: -35%;
+}
+.scene[data-model="suvita"] i:last-child {
+  mask: url("/invitation-art/suvita-right.svg") center/100% 100% no-repeat;
+  transform-origin: 51% 28.5%;
+  animation-name: snip;
+  --blade: 13deg;
+  --fall: 35%;
+}
+@keyframes snip {
+  0%,6% { transform: none; }
+  16% { transform: rotate(var(--blade)); }
+  24% { transform: rotate(0); opacity: 1; }
+  41%,100% { transform: translate(var(--fall),44%) rotate(var(--blade)); opacity: 0; }
+}
+.scene[data-model="cununa"] i:first-child {
+  transform-origin:50% 35%;
+  mask:radial-gradient(ellipse 50% 30% at 50% 35%,transparent 51%,black 63% 86%,transparent);
+  animation-name: garland;
+}
+@keyframes garland {
+  0%,7% { transform:none; }
+  22% { transform:scale(.94); }
+  39% { transform:scale(2.5); opacity:1; }
+  47%,100% { transform:scale(3.6); opacity:0; }
+}
+
+/* Fetch the silhouettes before the tap. Otherwise a cold cache can show
+   the inside artwork for one frame before the moving parts arrive. */
+.scene:is([data-model="leagan"], [data-model="suvita"], [data-model="randunica"]):not([data-opening]) i {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}

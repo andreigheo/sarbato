@@ -1,0 +1,552 @@
+/* Each painting fills a 1:2 frame. The illustrated scene underneath
+   stays still while the foreground opens, then hands off to the paper. */
+.scene[data-opening]::before {
+  animation-name: uncover;
+}
+.scene[data-opening] i {
+  background: var(--cover) center/100% 100% no-repeat;
+}
+@keyframes uncover {
+  0%,
+  5% {
+    opacity: 1;
+  }
+  17%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Keep the axle visible as the sails recede toward the mill across the lake. */
+.scene[data-model="moara"] i:first-child {
+  transform-origin: 50% 32.3%;
+  clip-path: polygon(
+    41% 7%,
+    59% 7%,
+    54% 30%,
+    96% 27%,
+    96% 37.5%,
+    54% 34%,
+    59% 55%,
+    41% 55%,
+    46% 34%,
+    4% 37.5%,
+    4% 27%,
+    46% 30%
+  );
+  animation-name: sails;
+}
+.scene[data-opening][data-model="moara"] i:last-child {
+  background: radial-gradient(ellipse 4% 2% at 50% 32%, #fff5b4, transparent);
+  animation-name: ember;
+}
+@keyframes sails {
+  0%,
+  6% {
+    transform: none;
+  }
+  16% {
+    transform: translate(4%, -0.5%) rotate(66deg) scale(0.93);
+  }
+  33% {
+    transform: translate(32.4%, -4.2%) rotate(180deg) scale(0.19);
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: translate(32.4%, -4.2%) rotate(186deg) scale(0.19);
+    opacity: 0;
+  }
+}
+@keyframes ember {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  16% {
+    transform: translate(4%, -0.5%);
+    opacity: 1;
+  }
+  33%,
+  100% {
+    transform: translate(32.4%, -4.2%);
+    opacity: 0;
+  }
+}
+
+/* The loops pull away from the central knot on opposing curves. */
+.scene[data-opening]:is([data-model="liliac"], [data-model="opinci"])::before {
+  animation: none;
+  opacity: 0;
+}
+.scene[data-model="liliac"] i:first-child {
+  clip-path: polygon(0 0, 48% 0, 52% 32%, 44% 64%, 58% 100%, 0 100%);
+  transform-origin: 48% 34%;
+  animation-name: loop;
+}
+.scene[data-model="liliac"] i:last-child {
+  clip-path: polygon(
+    47.7% 0,
+    100% 0,
+    100% 100%,
+    57.7% 100%,
+    43.7% 64%,
+    51.7% 32%
+  );
+  transform-origin: 52% 34%;
+  --pull: 1;
+  animation-name: loop;
+}
+@keyframes loop {
+  0%,
+  4% {
+    transform: none;
+  }
+  12% {
+    transform: translateX(calc(var(--pull, -1) * 4%)) scaleY(0.95);
+  }
+  33%,
+  100% {
+    transform: translate(calc(var(--pull, -1) * 125%), -23%)
+      rotate(calc(var(--pull, -1) * 32deg));
+  }
+}
+
+/* Let the swifts dissolve into the sun before its reflection hits the water. */
+.scene[data-opening][data-model="cazanele"] i:first-child {
+  background:
+    linear-gradient(transparent 25%, #ff623400 32%, #ff8032 37%, #ffc56d 54%),
+    var(--cover) center/100% 100%;
+}
+.scene[data-model="cazanele"] i:first-child {
+  clip-path: ellipse(39.6% 20% at 49% 34%);
+  transform-origin: 49% 34%;
+  animation-name: sundown;
+}
+.scene[data-opening][data-model="cazanele"] i:last-child {
+  background: repeating-linear-gradient(transparent 0 5px, #ffe398 6px 7px);
+  clip-path: ellipse(26% 6% at 48% 65%);
+  transform-origin: 48% 65%;
+  animation-name: wake;
+}
+@keyframes sundown {
+  0%,
+  4% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(17%) scale(0.6);
+  }
+  29% {
+    transform: translateY(31%) scale(0.38, 0.08);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    transform: translateY(31%) scale(0.8, 0);
+    opacity: 0;
+  }
+}
+@keyframes wake {
+  0%,
+  22% {
+    transform: scaleX(0.1);
+    opacity: 0;
+  }
+  29% {
+    opacity: 0.85;
+  }
+  42%,
+  100% {
+    transform: scaleX(1.8);
+    opacity: 0;
+  }
+}
+
+/* Open the garnet first, then pivot the silver rim on its left hinge. */
+.scene[data-model="brosa"] i:first-child {
+  clip-path: ellipse(47% 23.6% at 50% 34.6%);
+  transform-origin: 4% 35%;
+  animation-name: locket;
+}
+.scene[data-opening][data-model="brosa"] i:last-child {
+  background: var(--inside) center/100% 100%;
+  clip-path: ellipse(10% 7% at 50% 34.6%);
+  animation-name: gem;
+}
+@keyframes locket {
+  0%,
+  16% {
+    transform: none;
+  }
+  32% {
+    transform: rotateY(-86deg);
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: rotateY(-124deg);
+    opacity: 0;
+  }
+}
+@keyframes gem {
+  0%,
+  3% {
+    opacity: 0;
+  }
+  11%,
+  19% {
+    opacity: 1;
+  }
+  28%,
+  100% {
+    clip-path: ellipse(49% 24% at 50% 34.6%);
+    opacity: 0;
+  }
+}
+
+/* Light refracts down a facet and splits the mineral into two planes. */
+.scene[data-model="salina"] i:first-child {
+  clip-path: polygon(58% 8%, 91% 18%, 97% 54%, 68% 69%, 9% 67%, 35% 44%);
+  animation-name: facet;
+}
+.scene[data-opening][data-model="salina"] i:last-child {
+  background: linear-gradient(
+    112deg,
+    transparent 40%,
+    #c9eeff80 48%,
+    white 50%,
+    transparent 55%
+  );
+  mix-blend-mode: screen;
+  animation-name: beam;
+}
+@keyframes facet {
+  0%,
+  10% {
+    transform: none;
+  }
+  25% {
+    transform: translate(6%, -4%) rotate(9deg);
+    filter: brightness(1.7);
+    opacity: 0.85;
+  }
+  38%,
+  100% {
+    transform: translate(45%, -12%) rotate(30deg);
+    opacity: 0;
+  }
+}
+@keyframes beam {
+  0% {
+    transform: translateX(-100%);
+  }
+  26%,
+  100% {
+    transform: translateX(112%);
+  }
+}
+
+/* The bees weave past the honey pot, arriving at the painted hive. */
+.scene[data-opening][data-model="ursulet"]::before {
+  animation-name: honey;
+}
+.scene[data-opening][data-model="ursulet"] i {
+  inset: 43% auto auto 50%;
+  width: 9%;
+  height: 3%;
+  border-radius: 50%;
+  background: repeating-linear-gradient(90deg, #502b12 0 17%, #ffc440 18% 40%);
+  box-shadow:
+    inset 0 -3px 4px #69370e66,
+    0 3px 7px #60340944;
+  animation-name: buzz;
+}
+.scene[data-model="ursulet"] i::before {
+  content: "";
+  position: absolute;
+  inset: -75% 14% 64% -12%;
+  background:
+    radial-gradient(ellipse 25% 51% at 25% 50%, #fffbe2 96%, transparent),
+    radial-gradient(ellipse 24% 50% at 75% 50%, #fffbe2 96%, transparent);
+}
+.scene[data-opening][data-model="ursulet"] i:last-child {
+  left: 40%;
+  animation-name: swarm;
+}
+@keyframes honey {
+  0%,
+  10% {
+    clip-path: circle(100% at 53% 44%);
+  }
+  31%,
+  100% {
+    clip-path: circle(0% at 53% 44%);
+  }
+}
+@keyframes buzz {
+  0%,
+  2% {
+    transform: scale(0);
+  }
+  10% {
+    transform: translate(260%, -160%) rotate(-24deg);
+  }
+  21% {
+    transform: translate(30%, -360%) rotate(-10deg);
+  }
+  33%,
+  100% {
+    transform: translate(100%, -720%) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes swarm {
+  0%,
+  4% {
+    transform: scale(0);
+  }
+  13% {
+    transform: translate(-260%, -200%) rotate(-18deg);
+  }
+  23% {
+    transform: translate(-90%, -600%) rotate(16deg);
+  }
+  36%,
+  100% {
+    transform: translate(210%, -430%) scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* Keep the fine lace contour registered as the fabric floats away. */
+.scene[data-model="marama"]:not([data-opening]) i:first-child {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-model="marama"] i:first-child {
+  mask: url("/invitation-art/marama-silk.svg") center/100% 100% no-repeat;
+  transform-origin: 30% 6%;
+  animation-name: veil;
+}
+.scene[data-opening][data-model="marama"] i:last-child {
+  background:
+    radial-gradient(ellipse 4% 2% at 45% 28%, #fff5b4, transparent),
+    radial-gradient(ellipse 6% 3% at 63% 57%, #fff9d6, transparent),
+    radial-gradient(ellipse 3% 1.5% at 29% 42%, white, transparent);
+  animation-name: thread;
+}
+@keyframes thread {
+  0%,
+  32%,
+  100% {
+    opacity: 0;
+  }
+  13% {
+    opacity: 1;
+    transform: translateY(-5%);
+  }
+  32%,
+  100% {
+    transform: translateY(-30%);
+  }
+}
+@keyframes veil {
+  0%,
+  3% {
+    transform: none;
+  }
+  14% {
+    transform: translateY(-6%) skewY(-6deg);
+    opacity: 0.95;
+  }
+  25% {
+    transform: translate(5%, -24%) rotate(9deg);
+    opacity: 0.75;
+  }
+  42%,
+  100% {
+    transform: translate(-9%, -82%) rotate(-12deg);
+    opacity: 0;
+  }
+}
+
+/* A ripple grows from the duckling's waterline. */
+.scene[data-opening][data-model="morarita"]::before {
+  animation-name: pond;
+}
+.scene[data-opening][data-model="morarita"] i {
+  inset: 47% 25% 40%;
+  border: 2px solid #fffde1;
+  border-radius: 50%;
+  box-shadow:
+    0 3px 6px #26665077,
+    inset 0 2px 6px #fff;
+  background: none;
+  animation-name: ripple;
+}
+.scene[data-opening][data-model="morarita"] i:last-child {
+  animation-name: echo;
+}
+@keyframes pond {
+  0%,
+  5% {
+    opacity: 1;
+  }
+  26%,
+  100% {
+    opacity: 0;
+    transform: translateY(4%) scale(1.05);
+  }
+}
+@keyframes ripple {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.9;
+  }
+  30%,
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+@keyframes echo {
+  0%,
+  8% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  13% {
+    opacity: 0.7;
+  }
+  39%,
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+/* The pair step apart, heels first. */
+.scene[data-model="opinci"] i:first-child {
+  clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+  transform-origin: 48% 32%;
+  animation-name: step;
+}
+.scene[data-model="opinci"] i:last-child {
+  clip-path: polygon(49.8% 0, 100% 0, 100% 100%, 49.8% 100%);
+  transform-origin: 52% 32%;
+  animation-name: stride;
+}
+@keyframes step {
+  0%,
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: translateX(-4%) rotate(14deg);
+  }
+  30%,
+  100% {
+    transform: translate(-92%, -33%) rotate(-14deg);
+    opacity: 0;
+  }
+}
+@keyframes stride {
+  0%,
+  8% {
+    transform: none;
+  }
+  17% {
+    transform: translateX(6%) rotate(-12deg);
+  }
+  36%,
+  100% {
+    transform: translate(97%, 35%) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+/* The cork pops and a cloud of fireflies follows the forest path. */
+.scene[data-opening][data-model="licurici"]::before {
+  animation-name: twilight;
+}
+.scene[data-model="licurici"] i:first-child {
+  clip-path: polygon(
+    30.8% 15.9%,
+    37% 15%,
+    55% 14.8%,
+    69% 15.7%,
+    68% 19.8%,
+    32% 19.8%
+  );
+  transform-origin: 50% 17%;
+  animation-name: cork;
+}
+.scene[data-opening][data-model="licurici"] i:last-child {
+  inset: 38% auto auto 50%;
+  width: 2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffcc1;
+  color: #fff66f;
+  box-shadow:
+    0 0 12px 5px,
+    -39px -29px 6px 2px,
+    42px -10px 6px 1px,
+    -46px 16px 3px,
+    12px 39px 4px 2px,
+    19px -40px 5px,
+    -11px -17px 4px 3px,
+    25px 22px 4px;
+  animation-name: sparks;
+}
+@keyframes twilight {
+  0%,
+  11% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cork {
+  0%,
+  3% {
+    transform: none;
+  }
+  13% {
+    transform: translate(12%, -10%) rotate(7deg);
+  }
+  24%,
+  100% {
+    transform: translate(45%, -31%) rotate(26deg);
+    opacity: 0;
+  }
+}
+@keyframes sparks {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  10% {
+    transform: translateY(-11cqw) scale(0.8);
+    opacity: 1;
+  }
+  18% {
+    transform: translateY(-36cqw) scale(0.34);
+  }
+  28% {
+    transform: translate(-6cqw, -50cqw) scale(2.1) rotate(65deg);
+    opacity: 1;
+  }
+  44%,
+  100% {
+    transform: translate(12cqw, -18cqw) scale(4) rotate(128deg);
+    opacity: 0;
+  }
+}

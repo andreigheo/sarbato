@@ -4,7 +4,7 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export * from "./planning";
 export * from "./operations";

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 import { guestAccommodationRecommendationSchema } from "./accommodation-discovery";
 
 const uuid = z.string().uuid();
@@ -340,7 +340,42 @@ function invitationStarterContentMatches(
   return matches;
 }
 
+export const invitationTextures = [
+  "paper",
+  "smooth",
+  "cotton",
+  "laid",
+  "kraft",
+  "petal",
+  "linen",
+  "silk",
+  "velvet",
+  "brocade",
+  "denim",
+  "tweed",
+  "gingham",
+  "leather",
+  "cork",
+  "oak",
+  "bamboo",
+  "marble",
+  "pearl",
+  "glass",
+  "slate",
+  "metal",
+  "carbon",
+  "confetti",
+  "foil",
+  "blueprint",
+  "terra",
+  "canvas",
+  "scales",
+  "lace",
+] as const;
+export type InvitationTexture = (typeof invitationTextures)[number];
+
 export const invitationExperienceSchema = z.object({
+  opening: z.enum(["model", "matched", "panels", "direct"]).optional(),
   enabled: z.boolean().default(false),
   style: z.enum(["split_panels", "envelope"]).default("split_panels"),
   replay: z.literal("first_visit").default("first_visit"),
@@ -350,7 +385,7 @@ export const invitationExperienceSchema = z.object({
   sealStyle: z
     .enum(["monogram", "botanical", "sunburst", "knot"])
     .default("monogram"),
-  texture: z.enum(["paper", "linen", "smooth"]).default("paper"),
+  texture: z.enum(invitationTextures).default("paper"),
   monogram: z.string().trim().max(12).nullable().default(null),
   frontMessage: z.string().trim().max(160).nullable().default(null),
   coverImageUrl: z

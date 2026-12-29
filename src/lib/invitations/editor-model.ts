@@ -1,4 +1,16 @@
-import { invitationContainsStarterContent, invitationContentChecks } from "@weddingos/contracts";
+import {
+  invitationContainsStarterContent,
+  invitationContentChecks,
+  type InvitationTexture,
+} from "@weddingos/contracts";
+import { readTexture } from "@/lib/invitations/stock";
+import { chooseOpening, readOpening, type Opening } from "./opening";
+import { orizonturiPills, orizonturiSans } from "./orizonturi";
+import { isSalon, sampleDates } from "./salon";
+import { isCeremony, ceremonies } from "./ceremonies";
+import { isFantasy } from "./fantasies";
+import { collectionCopy, isCollectionScene } from "./collection";
+import { scenes, sceneIds, sceneCopy, isScene, type Scene } from "./scenes";
 import {
   isInvitationSealStyle,
   type InvitationSealStyle,
@@ -75,6 +87,7 @@ export type InvitationArtDirection = Record<
 >;
 
 export type InvitationExperienceSettings = {
+  opening?: Opening;
   enabled: boolean;
   style: "split_panels" | "envelope";
   replay: "first_visit";
@@ -82,7 +95,7 @@ export type InvitationExperienceSettings = {
   backgroundColor: string;
   accentColor: string;
   sealStyle: InvitationSealStyle;
-  texture: "paper" | "linen" | "smooth";
+  texture: InvitationTexture;
   monogram: string | null;
   frontMessage: string | null;
   coverImageUrl: string | null;
@@ -110,7 +123,7 @@ export type InvitationSection = {
 };
 
 export type InvitationDesign = {
-  template: "nocturne" | "garden" | "editorial" | "minimal" | "classic";
+  template: Scene | "nocturne" | "garden" | "editorial" | "minimal" | "classic";
   accent: string;
   background: string;
   surface: string;
@@ -222,7 +235,7 @@ export const defaultInvitationExperience: InvitationExperienceSettings = {
   accentColor: "#F06449",
   sealStyle: "monogram",
   texture: "paper",
-  monogram: "A & M",
+  monogram: null,
   frontMessage: "O invitație pentru voi",
   coverImageUrl: null,
   coverMediaId: null,
@@ -341,7 +354,167 @@ export const invitationTemplates: Array<{
       buttonStyle: "solid",
     },
   },
+  ...sceneIds.map((id) => {
+    const { name, description, accent, background, surface, text, foil } = scenes[id];
+    const design: InvitationDesign = {
+      template: id, accent, background, surface, text,
+      headingFont: ["prisma","orbita","vinil","solar","atelier","cosmos","sprint","instant","gambit","jazz","arcade","jurasic","gol","plan","dovleac","premii","vernissage","forum","eclipsa","circuit","linogravura","role","labute","regata","abis","ramen","karaoke","santier","pedale","piscina","robot","stejar","tango","tenis","gradinita","zmeie","tabara","laborator","bowling","submarin","caseta","baschet","domino","angrenaj","lumini","pinata","capsula","motocicleta","sushi","targu","pelican","cazanele","salina","ursulet","velier","mioara","mocanita","iris","casuta","buburuza","roata","vulpisor","broscuta","ascensor","telecabina","titirez","tramvai","rasarit","delfin","melc","berlina","vidra","morisca","tandem","avionas","telefon","castor","testoasa","orb","pizza","prajitorie","bere","mixolog","jar","gelato","ospat","tractor","ghiozdan","culoar","adunare","scara","reparatii","troc","vecini","pulsar","traduceri","solartech","emisie","picatura","gantera","macheta","volan","boboci","meserii","patruzeci"].includes(id) || orizonturiSans.has(id) ? "sans" : "display",
+      palette: [...new Set([accent, background, surface, text, foil, "#FFFFFF"])],
+      spacing: "airy", radius: "none", buttonStyle: ["luna","confetti","vinil","zbor","padure","perla","ceai","cosmos","carusel","insula","polara","fluture","balena","jurasic","nuferi","stup","far","corset","barza","magie","brunch","dovleac","cristelnita","inger","livada","casmir","portelan","lavanda","majorat","lampioane","lotus","zmeu","role","vulpe","cheie","turta","labute","abis","karaoke","miel","balet","piscina","lut","mot","sakura","stea","miere","gemeni","gradinita","tenis","zmeie","delta","patine","florarie","bowling","submarin","rulota","safari","inghetata","scoala","lumini","pinata","cafea","ferma","capsula","pictura","leagan","ulcior","randunica","suvita","colac","dunare","ursitoare","calut","sanziene","saniuta","scalda","salcam","ciocarlie","iedut","cerb","cirese","faleza","verighete","pelican","scutec","mosor","strugurel","clopotel","liliac","brosa","ursulet","marama","morarita","licurici","frivolite","salcie","iepuras","buburuza","norisor","potcoava","nalba","vulpisor","broscuta","lacramioare","mure","steluta","gramofon","hortensii","cocosel","lebada","motan","aerostat","clop","rasarit","ratusca","papadie","delfin","melc","puisor","lalele","orologiu","glob","bufnita","vidra","magarus","gutui","scoica","salba","bursuc","libelula","albinuta","mesteacan","cicoare","lingurita","balerina","zmeurel","spumant","cas","ulei","pizza","terasaverde","maia","mixolog","pescarie","gelato","ciuperci","capsuni","prisaca","dalii","teasc","puiet","maluri","bibliobuz","binoclu","olarit","seminte","proiector","pulsar","emisie","picatura","barbier","clopotelmic","boboci","creta","onomastica","surpriza","patruzeci","album"].includes(id) || orizonturiPills.has(id) ? "pill" : "solid",
+    };
+    return { id, name, description, design };
+  }),
 ];
+
+// Stored JSON may have keys in a different order after a PostgreSQL round trip.
+// A changed row freezes its whole list so we never drop edits or reorder guests' plans.
+function sameExample(value: unknown, example: unknown): boolean {
+  if (value === example) return true;
+  if (Array.isArray(example)) {
+    return Array.isArray(value) && value.length === example.length &&
+      example.every((item, index) => sameExample(value[index], item));
+  }
+  if (!value || !example || typeof value !== "object" || typeof example !== "object" || Array.isArray(value)) return false;
+  return Object.keys(value).length === Object.keys(example).length &&
+    Object.entries(example).every(([key, item]) =>
+      Object.hasOwn(value, key) && sameExample((value as InvitationContent)[key], item),
+    );
+}
+
+// Remember explicit edits even when a user types the sample value back.
+function personalFields(content: InvitationContent): Set<string> {
+  const keys = content.personalFields;
+  return new Set(Array.isArray(keys) ? keys.filter((key): key is string => typeof key === "string") : []);
+}
+
+export function updateInvitationSection(section: InvitationSection, update: Partial<InvitationSection>): InvitationSection {
+  const next = { ...section, ...update };
+  if (!update.content) return next;
+  const fields = personalFields(section.content);
+  for (const [key, value] of Object.entries(update.content)) {
+    if (key !== "personalFields" && !sameExample(value, section.content[key])) fields.add(key);
+  }
+  if (fields.size) next.content = { ...update.content, personalFields: [...fields] };
+  return next;
+}
+
+// Only retime the sample when both ends of the date link still match the
+// demonstration. A saved host date or a second countdown takes precedence.
+function sceneSampleTime(id: InvitationDesign["template"]) {
+  const time = isCollectionScene(id) ? collectionCopy[id].schedule.items[0].time : "16:00";
+  const sample = isSalon(id) ? sampleDates[id] : undefined;
+  if (sample) return { date: sample.date, timer: sample.iso + "T" + time, deadline: sample.deadline };
+  const [date, iso] = id === "dovleac" ? ["31 octombrie 2027", "2027-10-31"]
+    : id === "polara" ? ["18 decembrie 2027", "2027-12-18"]
+    : id === "disco" ? ["31 decembrie 2027", "2027-12-31"]
+    : ["12 septembrie 2027", "2027-09-12"];
+  const deadline = id === "dovleac" ? "24 octombrie 2027"
+    : isCeremony(id) ? (ceremonies[id].event === "wedding" ? "12 august 2027" : "5 septembrie 2027")
+    : isFantasy(id) ? (id === "far" || id === "corset" ? "12 august 2027" : "5 septembrie 2027")
+    : createDefaultSection("rsvp", "rsvp").content.deadline;
+  return { date, timer: iso + "T" + time, deadline };
+}
+
+function coverPalette(design: InvitationDesign) {
+  const id = design.template;
+  if (id === "bistro") return { panelColor: scenes[id].background, accentColor: scenes[id].background };
+  if (isScene(id)) return { panelColor: scenes[id].background, accentColor: scenes[id].foil };
+  if (id === "nocturne") return defaultInvitationExperience;
+  return { panelColor: design.accent, accentColor: design.palette[1] ?? design.text };
+}
+
+export function applyScene(snapshot: InvitationEditorSnapshot, id: Scene): InvitationEditorSnapshot {
+  return applyInvitationTemplate(snapshot, invitationTemplates.find(item => item.id === id)!.design);
+}
+
+export function applyInvitationTemplate(
+  snapshot: InvitationEditorSnapshot,
+  design: InvitationDesign,
+): InvitationEditorSnapshot {
+  const id = design.template;
+  const prior = snapshot.design.template;
+  if (id === prior) return snapshot;
+  const oldTime = sceneSampleTime(prior);
+  const nextTime = sceneSampleTime(id);
+  const covers = snapshot.sections.filter(section => section.type === "hero");
+  const timers = snapshot.sections.filter(section => section.type === "countdown");
+  const changeSampleTime = covers.length === 1 && timers.length === 1 &&
+    !covers[0].content.hour && covers[0].content.date === oldTime.date &&
+    timers[0].content.date === oldTime.timer &&
+    !personalFields(covers[0].content).has("date") &&
+    !personalFields(timers[0].content).has("date");
+  const priorPalette = coverPalette(snapshot.design);
+  const previous = isScene(prior) ? scenes[prior] : null;
+  const scene = isScene(id) ? scenes[id] : null;
+  const palette = coverPalette(design);
+  const starter = createDefaultSection("hero", "hero").content;
+  const from: Partial<Record<InvitationSectionType, InvitationContent>> = isScene(prior) ? sceneCopy[prior] : {};
+  const to: Partial<Record<InvitationSectionType, InvitationContent>> = isScene(id) ? sceneCopy[id] : {};
+  const place = (entry?: InvitationContent) => {
+    const first = array(entry?.items)[0];
+    return text(first?.address) || text(first?.name);
+  };
+  return {
+    ...snapshot,
+    design: { ...design },
+    experience: {
+      ...snapshot.experience, style: scene && !snapshot.experience.opening ? "envelope" : snapshot.experience.style,
+      panelColor: snapshot.experience.panelColor === priorPalette.panelColor
+        ? palette.panelColor : snapshot.experience.panelColor,
+      accentColor: snapshot.experience.accentColor === priorPalette.accentColor
+        ? palette.accentColor : snapshot.experience.accentColor,
+      durationMs: !scene || previous || snapshot.experience.durationMs !== defaultInvitationExperience.durationMs ? snapshot.experience.durationMs : 2600,
+    },
+    sections: snapshot.sections.map(section => {
+      const personal = personalFields(section.content);
+      if (section.type !== "hero") {
+        const keys = Object.keys({...from[section.type], ...to[section.type]});
+        const updateDeadline = changeSampleTime && section.type === "rsvp" &&
+          !personal.has("deadline") && section.content.deadline === oldTime.deadline &&
+          oldTime.deadline !== nextTime.deadline;
+        if (!keys.length && !updateDeadline && !(changeSampleTime && section.type === "countdown")) return section;
+        const defaults = createDefaultSection(section.type, section.id).content;
+        const content = {...section.content};
+        for (const key of keys) {
+          const expected = from[section.type]?.[key] ?? defaults[key];
+          if (!personal.has(key) && sameExample(content[key], expected)) {
+            content[key] = structuredClone(to[section.type]?.[key] ?? defaults[key]);
+          }
+        }
+        if (section.type === "countdown" && changeSampleTime) content.date = nextTime.timer;
+        if (updateDeadline) content.deadline = nextTime.deadline;
+        return {...section, content};
+      }
+      const content = { ...section.content };
+      if (changeSampleTime) content.date = nextTime.date;
+      // Only adapt untouched example copy when moving between event types.
+      if (!personal.has("names") && (content.names === (previous?.names ?? starter.names))) content.names = scene?.names ?? starter.names;
+      const oldPlace = place(from.locations);
+      if (!personal.has("venue") && (content.venue === (oldPlace || starter.venue))) {
+        content.venue = place(to.locations) || starter.venue;
+      }
+      if (!personal.has("eyebrow") && (content.eyebrow === (previous?.eyebrow ?? starter.eyebrow))) content.eyebrow = scene?.eyebrow ?? starter.eyebrow;
+      if (!personal.has("buttonLabel") && (content.buttonLabel === (previous?.button ?? starter.buttonLabel))) content.buttonLabel = scene?.button ?? starter.buttonLabel;
+      if (id === "luna" && content.introLabel == null) content.introLabel = "Vă invităm la";
+      if (!personal.has("agendaLabel") && (content.agendaLabel == null || content.agendaLabel === previous?.agenda)) content.agendaLabel = scene?.agenda;
+      if (!personal.has("openLabel") && (content.openLabel == null || content.openLabel === previous?.action)) content.openLabel = scene?.action;
+      for (const key of ["title", "subtitle"]) {
+        if (!personal.has(key) && content[key] === (previous ? "" : starter[key]))
+          content[key] = scene ? "" : starter[key];
+      }
+      if (id !== "nocturne" && !personal.has("coverImage") && !content.mediaId &&
+          content.coverImage === "/invitation-art/nocturne-glass.webp") {
+        content.coverImage = "";
+        if (!personal.has("imageAlt") && content.imageAlt === "Compoziție abstractă din sticlă aubergine și coral") content.imageAlt = "";
+      }
+      if (!scene && !content.coverImage && !content.mediaId) {
+        if (!personal.has("contentY") && content.contentY === "bottom" && id !== "nocturne") content.contentY = "center";
+        if (!personal.has("heroHeight") && content.heroHeight === 780) content.heroHeight = starter.heroHeight;
+      }
+      return { ...section, content };
+    }),
+  };
+}
 
 const invitationPaletteSuggestions = [
   "#8A5A83",
@@ -388,9 +561,13 @@ export function removeInvitationPaletteColor(
   };
 }
 
+export function createInvitationSectionId() {
+  return `section-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 export function createDefaultSection(
   type: InvitationSectionType,
-  id = `section-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  id = createInvitationSectionId(),
 ): InvitationSection {
   const entry = sectionCatalog.find((item) => item.type === type);
   const defaults: Record<InvitationSectionType, InvitationContent> = {
@@ -517,7 +694,7 @@ export function createDefaultSection(
 
 export function createAdvancedSection(
   blockKind: InvitationBlockKind,
-  id = `section-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  id = createInvitationSectionId(),
 ): InvitationSection {
   const entry = advancedBlockCatalog.find((item) => item.blockKind === blockKind);
   const defaults: Record<InvitationBlockKind, InvitationContent> = {
@@ -744,7 +921,7 @@ export function createInitialSnapshot(
   hero.content.imageAlt = "Compoziție abstractă din sticlă aubergine și coral";
   hero.content.heroHeight = 780;
   hero.content.overlayColor = "#251629";
-  hero.content.overlayOpacity = 34;
+  hero.content.overlayOpacity = 55;
   hero.content.headingSize = 92;
 
   const profile: InvitationEditorProfile = {
@@ -1132,12 +1309,14 @@ function invitationExperienceFromSettings(
   if (!value || typeof value !== "object")
     return { ...defaultInvitationExperience };
   const stored = value as Record<string, unknown>;
+  const opening = readOpening(stored.opening);
   return {
     enabled:
       typeof stored.enabled === "boolean"
         ? stored.enabled
         : defaultInvitationExperience.enabled,
     style: stored.style === "envelope" ? "envelope" : "split_panels",
+    ...(opening && chooseOpening(opening)),
     replay: "first_visit",
     panelColor: safeColor(
       stored.panelColor,
@@ -1154,10 +1333,7 @@ function invitationExperienceFromSettings(
     sealStyle: isInvitationSealStyle(stored.sealStyle)
       ? stored.sealStyle
       : defaultInvitationExperience.sealStyle,
-    texture:
-      stored.texture === "linen" || stored.texture === "smooth"
-        ? stored.texture
-        : "paper",
+    texture: readTexture(stored.texture),
     monogram:
       stored.monogram === null || typeof stored.monogram === "string"
         ? stored.monogram

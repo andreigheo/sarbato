@@ -1,6 +1,8 @@
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import type { ApiEnvironment } from "@weddingos/config";
 import type {
+  InvitationFavoriteChange,
+  InvitationFavorites,
   CapabilityKey,
   UpdateNotificationPreference,
   UpdateUserPreference,
@@ -113,6 +115,37 @@ export class UsersService {
         if (parsed.success) effective.add(parsed.data);
       }
       return [...effective].sort();
+    });
+  }
+
+  async invitationFavorites(
+    userId: string,
+    change?: InvitationFavoriteChange,
+  ): Promise<InvitationFavorites> {
+    // The session owns the list. A stale tab must never write to a new login.
+    if (change && change.expectedUserId !== userId) {
+      problem("FORBIDDEN", HttpStatus.FORBIDDEN, "Account changed");
+    }
+    return this.database.withContext({ userId }, async (tx) => {
+      if (change) {
+        const ids = [...new Set(change.templateIds)].sort();
+        if (change.favorite) {
+          await tx.invitationFavorite.createMany({
+            data: ids.map((templateId) => ({ userId, templateId })),
+            skipDuplicates: true,
+          });
+        } else {
+          await tx.invitationFavorite.deleteMany({
+            where: { userId, templateId: { in: ids } },
+          });
+        }
+      }
+      const rows = await tx.invitationFavorite.findMany({
+        where: { userId },
+        select: { templateId: true },
+        orderBy: [{ createdAt: "asc" }, { templateId: "asc" }],
+      });
+      return { userId, templateIds: rows.map((row) => row.templateId) };
     });
   }
 

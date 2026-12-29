@@ -23,6 +23,7 @@ import {
   healthSchema,
   invitationAcceptedSchema,
   invitationDeclinedSchema,
+  invitationFavoriteChangeSchema,
   magicLinkExchangeSchema,
   magicLinkRequestSchema,
   markAllNotificationsReadSchema,
@@ -371,7 +372,7 @@ import {
   triageBetaFeedbackSchema,
   betaProductEventSchema,
 } from "@weddingos/contracts";
-import { z, type ZodTypeAny } from "zod";
+import { z, type ZodTypeAny } from "zod/v3";
 import { zodToJsonSchema } from "zod-to-json-schema";
 
 const schemas: Record<string, ZodTypeAny> = {
@@ -476,6 +477,11 @@ const schemas: Record<string, ZodTypeAny> = {
   MagicLinkRequest: magicLinkRequestSchema,
   MagicLinkExchange: magicLinkExchangeSchema,
   CurrentUser: currentUserSchema,
+  InvitationFavoriteChange: invitationFavoriteChangeSchema,
+  InvitationFavorites: z.object({
+    userId: z.string().uuid(),
+    templateIds: z.array(z.string().max(80)),
+  }),
   ProfileUpdated: profileUpdatedSchema,
   UpdateProfileRequest: updateProfileRequestSchema,
   UserPreference: userPreferenceSchema,
@@ -999,6 +1005,7 @@ const schemas: Record<string, ZodTypeAny> = {
 };
 
 const requestByRoute: Array<[RegExp, string]> = [
+  [/^PATCH \/api\/v1\/me\/invitation-favorites$/, "InvitationFavoriteChange"],
   [
     /^POST \/api\/v1\/workspaces\/\{workspaceId\}\/media-portals$/,
     "MediaPortalSettings",
@@ -2152,6 +2159,10 @@ const requestByRoute: Array<[RegExp, string]> = [
 ];
 
 const responseByRoute: Array<[RegExp, string]> = [
+  [
+    /^(?:GET|PATCH) \/api\/v1\/me\/invitation-favorites$/,
+    "InvitationFavorites",
+  ],
   [
     /^GET \/api\/v1\/workspaces\/\{workspaceId\}\/media-portals$/,
     "MediaPortalList",

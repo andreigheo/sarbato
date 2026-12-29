@@ -75,6 +75,43 @@ describe.sequential("Slice 1 API integration and isolation", () => {
       .expect(HttpStatus.FORBIDDEN);
   });
 
+  it("shares invitation favorites across sessions without crossing accounts", async () => {
+    const { owner, outsider } = await getSlice2Accounts();
+    const path = "/api/v1/me/invitation-favorites";
+    const second = request.agent(application.getHttpServer());
+    await second.get(path).expect(401);
+    await second
+      .post("/api/v1/auth/sessions")
+      .set("Origin", origin)
+      .send({ email: owner.email, password: "WeddingOS2026!", remember: true })
+      .expect(200);
+    const change = (
+      agent: TestAccount["agent"],
+      templateIds: string[],
+      favorite = true,
+    ) =>
+      agent
+        .patch(path)
+        .set("Origin", origin)
+        .send({ expectedUserId: owner.userId, templateIds, favorite });
+    await change(outsider.agent, ["luna"]).expect(403);
+    await change(owner.agent, ["unknown"]).expect(400);
+    await Promise.all([
+      change(owner.agent, ["luna", "luna"]).expect(200),
+      change(second, ["amalfi"]).expect(200),
+    ]);
+    await change(second, ["luna"]).expect(200);
+    const list = await owner.agent.get(path).expect(200);
+    expect(list.body.data.templateIds.sort()).toEqual(["amalfi", "luna"]);
+    expect(
+      (await outsider.agent.get(path).expect(200)).body.data.templateIds,
+    ).toEqual([]);
+    await change(second, ["luna"], false).expect(200);
+    expect(
+      (await owner.agent.get(path).expect(200)).body.data.templateIds,
+    ).toEqual(["amalfi"]);
+  }, 90000);
+
   it("registers, verifies through the delivered email, signs in and revokes the session", async () => {
     const account = await createVerifiedAccount("session");
     const me = await account.agent.get("/api/v1/me").expect(200);

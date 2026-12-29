@@ -1,0 +1,957 @@
+/* Each reveal starts on the intact poster. Load the silhouettes before the tap. */
+.scene:not([data-opening]) i {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-opening]::before {
+  animation-name: dissolve;
+}
+@keyframes dissolve {
+  0% {
+    opacity: 1;
+  }
+  8%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hold {
+  0%,
+  16% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-model="corvin"] i:first-child {
+  mask: url("/invitation-art/corvin-stanga.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="corvin"] i:last-child {
+  mask: url("/invitation-art/corvin-dreapta.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="gutui"] i:first-child {
+  mask: url("/invitation-art/gutui-ram.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="scoica"] i:first-child {
+  mask: url("/invitation-art/scoica-sidef.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="salba"] i:first-child {
+  mask: url("/invitation-art/salba-aur.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="bursuc"] i:first-child {
+  mask: url("/invitation-art/bursuc-frunza.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="libelula"] i:first-child {
+  mask: url("/invitation-art/libelula-stanga.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="libelula"] i:last-child {
+  mask: url("/invitation-art/libelula-dreapta.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="avionas"] i:first-child {
+  mask: url("/invitation-art/avionas-zbor.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="albinuta"] i:first-child {
+  mask: url("/invitation-art/albinuta-zbor.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="testoasa"] i:first-child {
+  mask: url("/invitation-art/testoasa-carapace.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="razboi"] i:first-child {
+  mask: url("/invitation-art/razboi-suveica.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="castor"] i:first-child {
+  mask: url("/invitation-art/castor-crenguta.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="lingurita"] i:first-child {
+  mask: url("/invitation-art/lingurita-funda.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="leut"] i:first-child {
+  mask: url("/invitation-art/leut-coroana.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="balerina"] i:first-child {
+  mask: url("/invitation-art/balerina-stanga.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="balerina"] i:last-child {
+  mask: url("/invitation-art/balerina-dreapta.svg") center/100% 100% no-repeat;
+}
+.scene[data-model="zmeurel"] i:first-child {
+  mask: url("/invitation-art/zmeurel-fruct.svg") center/100% 100% no-repeat;
+}
+.scene[data-opening][data-model="gutui"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 550%;
+}
+.scene[data-opening][data-model="salba"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="libelula"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="avionas"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="albinuta"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="testoasa"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="balerina"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="zmeurel"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="corvin"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 16% 44%;
+  backface-visibility: hidden;
+  animation-name: gateLeft;
+}
+@keyframes gateLeft {
+  5% {
+    transform: none;
+  }
+  35% {
+    transform: rotateY(101deg);
+  }
+  29% {
+    opacity: 1;
+  }
+  41%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="libelula"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50.33% 27%;
+  animation-name: wingLeft;
+}
+@keyframes wingLeft {
+  5% {
+    transform: none;
+  }
+  11% {
+    transform: rotateY(65deg);
+  }
+  17% {
+    transform: translateY(-3%);
+  }
+  22% {
+    transform: translateY(-5%) rotateY(54deg);
+  }
+  29% {
+    transform: translateY(-14%);
+  }
+  41% {
+    transform: translateY(-62%) rotateY(38deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="balerina"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 51% 13%;
+  animation-name: shoeLeft;
+}
+@keyframes shoeLeft {
+  5% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(-6deg);
+  }
+  19% {
+    transform: rotate(11deg);
+  }
+  32% {
+    transform: translateY(-17%) rotate(32deg);
+  }
+  45% {
+    transform: translateY(-74%) rotate(19deg);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="teatru"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 0 0;
+  clip-path: inset(0 49.9% 0 0);
+  animation-name: drapeLeft;
+}
+@keyframes drapeLeft {
+  4% {
+    transform: none;
+  }
+  15% {
+    transform: scale(0.84, 0.9);
+  }
+  38% {
+    transform: scale(0.08, 0.38);
+  }
+  49% {
+    transform: scale(0.03, 0.07);
+  }
+  37% {
+    opacity: 1;
+  }
+  49%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="corvin"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 88% 44%;
+  backface-visibility: hidden;
+  animation-name: gateRight;
+}
+@keyframes gateRight {
+  5% {
+    transform: none;
+  }
+  35% {
+    transform: rotateY(-101deg);
+  }
+  29% {
+    opacity: 1;
+  }
+  41%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="libelula"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50.33% 27%;
+  animation-name: wingRight;
+}
+@keyframes wingRight {
+  5% {
+    transform: none;
+  }
+  11% {
+    transform: rotateY(-65deg);
+  }
+  17% {
+    transform: translateY(-3%);
+  }
+  22% {
+    transform: translateY(-5%) rotateY(-54deg);
+  }
+  29% {
+    transform: translateY(-14%);
+  }
+  41% {
+    transform: translateY(-62%) rotateY(-38deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="balerina"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 51% 13%;
+  animation-name: shoeRight;
+}
+@keyframes shoeRight {
+  5% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(6deg);
+  }
+  19% {
+    transform: rotate(-11deg);
+  }
+  32% {
+    transform: translateY(-17%) rotate(-32deg);
+  }
+  45% {
+    transform: translateY(-74%) rotate(-19deg);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="teatru"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 100% 0;
+  clip-path: inset(0 0 0 49.9%);
+  animation-name: drapeRight;
+}
+@keyframes drapeRight {
+  4% {
+    transform: none;
+  }
+  15% {
+    transform: scale(0.84, 0.9);
+  }
+  38% {
+    transform: scale(0.08, 0.38);
+  }
+  49% {
+    transform: scale(0.03, 0.07);
+  }
+  37% {
+    opacity: 1;
+  }
+  49%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="gutui"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 86% 12%;
+  animation-name: harvest;
+}
+@keyframes harvest {
+  5% {
+    transform: none;
+  }
+  11% {
+    transform: rotate(-5deg);
+  }
+  19% {
+    transform: rotate(6deg);
+  }
+  28% {
+    transform: translateY(12%) rotate(-12deg);
+  }
+  42% {
+    transform: translateY(88%) rotate(-26deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="scoica"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background-size: 100% 300%;
+  animation-name: tide;
+}
+@keyframes tide {
+  0%,
+  7% {
+    clip-path: ellipse(130% 104% at 45% 99%);
+  }
+  39%,
+  100% {
+    clip-path: ellipse(120% 0% at 65% 100%);
+  }
+}
+.scene[data-opening][data-model="scoica"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 17%;
+  animation-name: scallop;
+}
+@keyframes scallop {
+  5% {
+    transform: none;
+  }
+  15% {
+    transform: rotateX(28deg);
+  }
+  24% {
+    transform: translate(-6%, 8%) rotate(-14deg);
+  }
+  42% {
+    transform: translate(18%, 73%) rotate(42deg);
+  }
+  31% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="tandem"]::before {
+  transform-origin: 50% 53%;
+  animation-timing-function: linear;
+  animation-name: pedal;
+}
+@keyframes pedal {
+  5% {
+    transform: none;
+  }
+  10% {
+    transform: translateX(-2%) rotate(-1deg);
+  }
+  21% {
+    transform: translateX(19%);
+  }
+  33% {
+    transform: translateX(71%);
+  }
+  40% {
+    transform: translateX(103%);
+  }
+}
+.scene[data-opening][data-model="salba"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 0;
+  animation-name: pendant;
+}
+@keyframes pendant {
+  4% {
+    transform: none;
+  }
+  13% {
+    transform: rotate(11deg);
+  }
+  24% {
+    transform: rotate(-8deg);
+  }
+  32% {
+    transform: rotate(4deg);
+  }
+  45% {
+    transform: translateY(-66%);
+  }
+  33% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="bursuc"]::before {
+  animation-name: trail;
+}
+@keyframes trail {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="bursuc"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 60% 41%;
+  animation-name: maple;
+}
+@keyframes maple {
+  12% {
+    transform: none;
+  }
+  20% {
+    transform: translate(17%, -14%) rotate(44deg);
+  }
+  28% {
+    transform: translate(-22%, -8%) rotate(-40deg);
+  }
+  45% {
+    transform: translate(41%, 46%) rotate(156deg);
+  }
+  34% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="avionas"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 55% 52%;
+  animation-name: takeoff;
+}
+@keyframes takeoff {
+  5% {
+    transform: none;
+  }
+  14% {
+    transform: translate(-5%, 0) rotate(-8deg);
+  }
+  22% {
+    transform: translate(9%, -4%) rotate(-21deg);
+  }
+  42% {
+    transform: translate(109%, -54%) rotate(-28deg) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="albinuta"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 39%;
+  animation-name: nectar;
+}
+@keyframes nectar {
+  4% {
+    transform: none;
+  }
+  10% {
+    transform: translate(-6%, -5%) rotate(-8deg);
+  }
+  16% {
+    transform: translate(6%, -3%) rotate(9deg);
+  }
+  23% {
+    transform: translate(12%, -10%) rotate(-7deg);
+  }
+  31% {
+    transform: translate(-16%, -19%) rotate(-21deg);
+  }
+  43% {
+    transform: translate(-58%, -51%) scale(0.26);
+  }
+  31% {
+    opacity: 1;
+  }
+  43%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="testoasa"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 49%;
+  animation-name: river;
+}
+@keyframes river {
+  5% {
+    transform: none;
+  }
+  12% {
+    transform: translate(6%, -2%) rotate(-6deg);
+  }
+  18% {
+    transform: translateX(16%) rotate(3deg);
+  }
+  25% {
+    transform: translate(29%, -4%) rotate(-6deg);
+  }
+  33% {
+    transform: translateX(50%) rotate(5deg);
+  }
+  45% {
+    transform: translate(106%, -17%) rotate(-14deg);
+  }
+  34% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="mesteacan"]::before {
+  transform-origin: 50% 33%;
+  animation-name: clearing;
+}
+@keyframes clearing {
+  0%,
+  6% {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      50% 31%,
+      0 0
+    );
+  }
+  38%,
+  100% {
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% -10%,
+      110% -44%,
+      165% -40%,
+      205% -12%,
+      197% 37%,
+      115% 87%,
+      50% 134%,
+      -15% 87%,
+      -97% 37%,
+      -105% -12%,
+      -65% -40%,
+      -10% -44%,
+      50% -10%,
+      0 0
+    );
+  }
+}
+.scene[data-opening][data-model="razboi"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 54% 39%;
+  animation-name: shuttle;
+}
+@keyframes shuttle {
+  6% {
+    transform: none;
+  }
+  16% {
+    transform: rotate(49deg);
+  }
+  22% {
+    transform: translateX(-8%) rotate(49deg);
+  }
+  35% {
+    transform: translateX(123%) rotate(49deg);
+  }
+  24% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="razboi"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cover) center bottom / 100% 350% no-repeat;
+  animation: hold var(--reveal-duration) both;
+  background: repeating-linear-gradient(
+    90deg,
+    #e7cdb5 0 0.6%,
+    #ae8665 0.7% 0.96%,
+    #f4dfc8 1% 1.6%
+  );
+  animation-name: weave;
+}
+@keyframes weave {
+  8% {
+    clip-path: inset(0);
+  }
+  35%,
+  100% {
+    clip-path: inset(49.9% 0 50.1%);
+  }
+}
+.scene[data-opening][data-model="telefon"]::before {
+  animation-name: ring;
+}
+@keyframes ring {
+  0%,
+  20% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="telefon"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 56.33% 37.2%;
+  clip-path: circle(18% at 56.33% 37.2%);
+  clip-path: ellipse(18% 9% at 56.33% 37.2%);
+  animation-name: dial;
+}
+@keyframes dial {
+  3% {
+    transform: none;
+  }
+  14% {
+    transform: rotate(164deg);
+  }
+  17% {
+    transform: rotate(164deg);
+  }
+  30% {
+    transform: rotate(0);
+  }
+  22% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="telefon"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 56% 37%;
+  clip-path: polygon(63% 39.9%, 74% 42%, 71% 44%, 66% 43%);
+  animation-name: stop;
+}
+@keyframes stop {
+  18% {
+    transform: none;
+  }
+  30% {
+    transform: none;
+  }
+  22% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="cicoare"]::before {
+  transform-origin: 0 55%;
+  backface-visibility: hidden;
+  animation-name: herbarium;
+}
+@keyframes herbarium {
+  4% {
+    transform: none;
+  }
+  12% {
+    transform: rotateY(-7deg) rotate(-2deg);
+  }
+  36% {
+    transform: rotateY(-100deg) rotate(4deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  37%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="castor"]::before {
+  animation-name: dam;
+}
+@keyframes dam {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="castor"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 54% 43%;
+  animation-name: twig;
+}
+@keyframes twig {
+  12% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-4%) rotate(-15deg);
+  }
+  29% {
+    transform: rotate(23deg) scale(1.3);
+  }
+  42% {
+    transform: translateX(85%) rotate(74deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="lingurita"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 58% 32%;
+  animation-name: unlace;
+}
+@keyframes unlace {
+  12% {
+    transform: none;
+  }
+  20% {
+    transform: scaleX(1.3) scaleY(0.78);
+  }
+  26% {
+    transform: scaleX(1.5) scaleY(0.22);
+  }
+  34% {
+    transform: translateX(-140%) scaleY(0.13);
+  }
+  23% {
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="lingurita"]::before {
+  animation-name: silver;
+}
+@keyframes silver {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="leut"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 51% 10%;
+  animation-name: crown;
+}
+@keyframes crown {
+  12% {
+    transform: none;
+  }
+  20% {
+    transform: translateY(-4%) rotate(-13deg);
+  }
+  26% {
+    transform: translateY(2%) rotate(8deg);
+  }
+  34% {
+    transform: translateY(21%) scale(2.2);
+  }
+  47% {
+    transform: translateY(-41%) scale(4);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="leut"]::before {
+  animation-name: cub;
+}
+@keyframes cub {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="zmeurel"] i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  transform-origin: 50% 34%;
+  animation-name: quill;
+}
+@keyframes quill {
+  5% {
+    transform: none;
+  }
+  14% {
+    transform: rotate(-26deg) scale(1.07);
+  }
+  28% {
+    transform: rotate(112deg) scale(0.73);
+  }
+  43% {
+    transform: rotate(375deg) scale(0.02);
+  }
+  32% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}

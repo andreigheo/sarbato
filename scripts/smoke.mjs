@@ -28,6 +28,7 @@ const routes = [
   "/guests",
   "/invitations",
   "/invitations/editor",
+  "/invitations/gallery",
   "/rsvp",
   "/seating",
   "/menus",
@@ -131,7 +132,7 @@ async function checkRoute(route) {
 
 const results = new Array(routes.length);
 let nextRoute = 0;
-const workers = Array.from({ length: 4 }, async () => {
+const workers = Array.from({ length: 2 }, async () => {
   while (nextRoute < routes.length) {
     const index = nextRoute++;
     results[index] = await checkRoute(routes[index]);

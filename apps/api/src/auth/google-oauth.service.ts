@@ -7,7 +7,7 @@ import {
   OAuth2Client,
   type TokenPayload,
 } from "google-auth-library";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { AuditService } from "../audit/audit.service";
 import { API_ENVIRONMENT } from "../common/environment.module";
 import { DatabaseService } from "../common/database.service";

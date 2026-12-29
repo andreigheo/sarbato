@@ -6,7 +6,7 @@ import {
   type OnModuleDestroy,
 } from "@nestjs/common";
 import IORedis from "ioredis";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { SafeOutboundHttpClient } from "../../common/safe-outbound-http.client";
 
 export const GEOAPIFY_ATTRIBUTION = {

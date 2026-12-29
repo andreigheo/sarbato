@@ -7,7 +7,7 @@ export const invitationZoomPreferenceKey =
 export const invitationCanvasZoomMin = 0.25;
 export const invitationCanvasZoomMax = 1.5;
 export const invitationCanvasFitFloor = 0.2;
-export const invitationCanvasFitCeiling = 0.9;
+export const invitationCanvasFitCeiling = 1.1;
 
 const invitationDevices: InvitationDevice[] = ["desktop", "tablet", "mobile"];
 

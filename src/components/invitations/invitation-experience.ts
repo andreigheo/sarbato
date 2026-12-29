@@ -1,14 +1,30 @@
+import type { InvitationTexture } from "@weddingos/contracts";
+import { readTexture } from "@/lib/invitations/stock";
+import {
+  chooseOpening,
+  readOpening,
+  type Opening,
+} from "@/lib/invitations/opening";
+import { isScene, sceneHue, type Scene } from "@/lib/invitations/scenes";
 import {
   isInvitationSealStyle,
   type InvitationSealStyle,
 } from "@/lib/invitations/seals";
 
 export type CinematicRevealSettings = {
+  opening?: Opening;
+  template?: string;
+  scene?: Scene;
+  headline?: string;
+  hue?: number;
+  openLabel?: string;
+  inscription?: string;
   enabled: boolean;
   style: "split_panels" | "envelope";
   persistenceKey: string;
   recipientLabel: string;
   message: string;
+  occasion?: string;
   monogram: string;
   panelColor: string;
   backgroundColor: string;
@@ -18,7 +34,7 @@ export type CinematicRevealSettings = {
   accentTextColor: string;
   coverMediaId: string;
   coverImageUrl: string;
-  texture: "paper" | "linen" | "smooth";
+  texture: InvitationTexture;
   durationMs: number;
 };
 
@@ -48,10 +64,13 @@ export function invitationExperienceFromResource(
     settings.invitationExperience,
   );
   const cover = firstRecord(experience.cover, experience.aperture);
+  const opening = readOpening(experience.opening);
+  const choice = opening && chooseOpening(opening);
   const enabled =
-    experience.enabled === true ||
-    experience.mode === "cinematic" ||
-    experience.mode === "aperture";
+    choice?.enabled ??
+    (experience.enabled === true ||
+      experience.mode === "cinematic" ||
+      experience.mode === "aperture");
   const resourceId = firstText(
     invitation.id,
     invitation.publicationId,
@@ -70,14 +89,34 @@ export function invitationExperienceFromResource(
     firstText(cover.accentColor, experience.accentColor),
     "#F06449",
   );
-  const requestedTextColor = firstText(
-    cover.textColor,
-    experience.textColor,
-  );
+  const requestedTextColor = firstText(cover.textColor, experience.textColor);
 
+  const sections = record(invitation.document).sections;
+  const hero = record(
+    Array.isArray(sections) &&
+      sections.find(
+        (section) =>
+          record(section).type === "hero" && record(section).visible !== false,
+      ),
+  );
+  const content = record(hero.content);
   return {
+    opening,
+    template: firstText(settings.template),
+    scene:
+      (opening ? opening === "model" : experience.style === "envelope") &&
+      isScene(settings.template)
+        ? settings.template
+        : undefined,
+    headline: firstText(content.names),
+    occasion: [firstText(content.eyebrow), firstText(content.date)].filter(Boolean).join(" · "),
+    hue: sceneHue(content.sceneHue),
+    openLabel: firstText(content.openLabel),
+    inscription: firstText(content.inscription),
     enabled,
-    style: experience.style === "envelope" ? "envelope" : "split_panels",
+    style:
+      choice?.style ??
+      (experience.style === "envelope" ? "envelope" : "split_panels"),
     persistenceKey: resourceId
       ? `sarbato:invitation-reveal:${resourceId}:${version}`
       : `sarbato:invitation-reveal:session:${fingerprint(persistenceSeed)}:${version}`,
@@ -113,10 +152,7 @@ export function invitationExperienceFromResource(
     coverImageUrl: safeUrl(
       firstText(cover.coverImageUrl, experience.coverImageUrl),
     ),
-    texture:
-      experience.texture === "linen" || experience.texture === "smooth"
-        ? experience.texture
-        : "paper",
+    texture: readTexture(experience.texture),
     durationMs: clampNumber(experience.durationMs, 700, 3200, 1800),
   };
 }
@@ -133,10 +169,12 @@ function record(value: unknown): Record<string, unknown> {
 
 function firstText(...values: unknown[]) {
   return (
-    values.find(
-      (value): value is string =>
-        typeof value === "string" && value.trim().length > 0,
-    )?.trim() ?? ""
+    values
+      .find(
+        (value): value is string =>
+          typeof value === "string" && value.trim().length > 0,
+      )
+      ?.trim() ?? ""
   );
 }
 
@@ -213,9 +251,7 @@ function relativeLuminance(color: string) {
   return [1, 3, 5]
     .map((index) => Number.parseInt(safe.slice(index, index + 2), 16) / 255)
     .map((channel) =>
-      channel <= 0.04045
-        ? channel / 12.92
-        : ((channel + 0.055) / 1.055) ** 2.4,
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
     )
     .reduce(
       (total, channel, index) =>
