@@ -1,0 +1,479 @@
+/* The stage is a 1:2 portrait. Keep the SVG pieces registered to the
+   original painting and request them before the first tap. */
+.scene:is(
+    [data-model="magnolia"],
+    [data-model="porumbel"],
+    [data-model="veverita"]
+  ):not([data-opening])
+  i {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-opening]::before {
+  animation-name: dissolve;
+}
+.scene[data-opening] i {
+  background: var(--cover) center/100% 100% no-repeat;
+}
+@keyframes dissolve {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  20%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Raise the embroidery hoop, leaving its flowers over the new garden. */
+.scene[data-model="bumbac"] i:first-child {
+  clip-path: ellipse(44.6% 22.4% at 49.8% 38%);
+  transform-origin: 50% 16%;
+  animation-name: hoop;
+}
+.scene[data-opening][data-model="bumbac"] i:last-child {
+  background:
+    radial-gradient(ellipse 4% 2% at 36% 43%, #fff, transparent),
+    radial-gradient(ellipse 3% 1.5% at 58% 29%, #fff, transparent);
+  animation-name: pollen;
+}
+@keyframes hoop {
+  0%,
+  4% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(-5%) rotate(9deg);
+    opacity: 0.88;
+  }
+  28% {
+    transform: translateY(-20%) rotate(-7deg);
+    opacity: 0.55;
+  }
+  43%,
+  100% {
+    transform: translateY(-68%) rotate(6deg);
+    opacity: 0;
+  }
+}
+@keyframes pollen {
+  0%,
+  8%,
+  39%,
+  100% {
+    opacity: 0;
+  }
+  17% {
+    opacity: 1;
+    transform: translateY(-5%);
+  }
+  36% {
+    transform: translate(8%, -23%);
+  }
+}
+
+/* The headlight approaches, then breaks into white steam. */
+.scene[data-opening][data-model="mocanita"]::before {
+  transform-origin: 50% 31%;
+  animation-name: locomotive;
+}
+.scene[data-opening][data-model="mocanita"] i:first-child {
+  background: radial-gradient(
+    ellipse 11% 5.5% at 50% 30.5%,
+    white 9%,
+    #ffe8a0a6 44%,
+    transparent
+  );
+  transform-origin: 50% 30.5%;
+  animation-name: lamp;
+}
+.scene[data-opening][data-model="mocanita"] i:last-child {
+  background:
+    radial-gradient(ellipse at 30% 35%, #fff7e6, transparent 58%),
+    radial-gradient(ellipse at 85% 55%, #fff2dc, transparent 52%);
+  animation-name: steam;
+}
+@keyframes locomotive {
+  0%,
+  4% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.34);
+    opacity: 1;
+  }
+  30%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes lamp {
+  0% {
+    transform: scale(0.3);
+  }
+  17% {
+    transform: scale(3.2);
+    opacity: 1;
+  }
+  31%,
+  100% {
+    transform: scale(9);
+    opacity: 0;
+  }
+}
+@keyframes steam {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translateY(-38%);
+  }
+  23% {
+    opacity: 0.94;
+    transform: scale(1.4);
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: translateY(-25%) scale(2);
+  }
+}
+
+/* The two outer petals pivot about the same point on the stem. */
+.scene[data-model="magnolia"] i {
+  transform-origin: 46% 54%;
+  animation-name: bloom;
+}
+.scene[data-model="magnolia"] i:first-child {
+  mask: url("/invitation-art/magnolia-stanga.svg") center/100% 100% no-repeat;
+  --angle: -1;
+}
+.scene[data-model="magnolia"] i:last-child {
+  mask: url("/invitation-art/magnolia-dreapta.svg") center/100% 100% no-repeat;
+  --angle: 1;
+}
+@keyframes bloom {
+  0%,
+  4% {
+    transform: none;
+  }
+  19% {
+    transform: rotate(calc(var(--angle) * 29deg));
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translate(calc(var(--angle) * 35%), 26%)
+      rotate(calc(var(--angle) * 102deg));
+    opacity: 0;
+  }
+}
+
+/* Rock the embroidered cushion. The woollen hills form underneath it. */
+.scene[data-opening][data-model="mioara"]::before {
+  transform-origin: 50% 64%;
+  animation-name: lullaby;
+}
+.scene[data-opening][data-model="mioara"] i {
+  background: var(--inside) center/100% 100% no-repeat;
+  clip-path: ellipse(64% 38% at 50% 100%);
+  animation-name: hill;
+}
+.scene[data-opening][data-model="mioara"] i:last-child {
+  clip-path: ellipse(55% 22% at 50% 0);
+  animation-name: cloud;
+}
+@keyframes lullaby {
+  0% {
+    transform: none;
+  }
+  10% {
+    transform: scale(1.16) rotate(-6deg);
+  }
+  22% {
+    transform: scale(1.16) rotate(5deg);
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translateY(14%) rotate(-4deg);
+    opacity: 0;
+  }
+}
+@keyframes hill {
+  0%,
+  3% {
+    transform: translateY(40%);
+  }
+  24%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes cloud {
+  0%,
+  4% {
+    transform: translateY(-23%);
+  }
+  29%,
+  100% {
+    transform: none;
+  }
+}
+
+/* A hazelnut rolls diagonally across the branch. */
+.scene[data-model="veverita"] i:first-child {
+  z-index: 1;
+  mask: url("/invitation-art/veverita-aluna.svg") center/100% 100% no-repeat;
+  transform-origin: 72% 45%;
+  animation-name: roll;
+}
+/* Complete the shell where the squirrel's paw covered it. */
+.scene[data-opening][data-model="veverita"] i:last-child {
+  background: radial-gradient(ellipse 20% 9% at 70% 44%, #f7a361, #bc5928 50%, #693018);
+  clip-path: ellipse(17.6% 8.3% at 72% 45%);
+  transform-origin: 72% 45%;
+  animation-name: roll;
+}
+@keyframes roll {
+  0% { opacity: 0; }
+  5%,
+  6% {
+    transform: none;
+  }
+  16% {
+    transform: translate(-23%, 12%) rotate(-84deg);
+  }
+  23% {
+    transform: translate(-43%, 8%) rotate(-159deg);
+  }
+  31% {
+    transform: translate(-65%, 21%) rotate(-231deg);
+    opacity: 1;
+  }
+  41%,
+  100% {
+    transform: translate(-104%, 44%) rotate(-310deg);
+    opacity: 0;
+  }
+}
+
+/* The wing beats above the shoulder while the dove climbs. */
+.scene[data-model="porumbel"] i:first-child {
+  mask: url("/invitation-art/porumbel-trup.svg") center/100% 100% no-repeat;
+  animation-name: flight;
+}
+.scene[data-model="porumbel"] i:last-child {
+  mask: url("/invitation-art/porumbel-aripa.svg") center/100% 100% no-repeat;
+  transform-origin: 52% 34%;
+  animation-name: flight;
+}
+@keyframes flight {
+  0%,
+  4% {
+    transform: none;
+  }
+  16% {
+    transform: translate(5%, -4%);
+  }
+  28% {
+    transform: translate(24%, -16%);
+    opacity: 1;
+  }
+  44%,
+  100% {
+    transform: translate(83%, -62%);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="porumbel"] i:last-child {
+  animation-name: flight, beat;
+}
+@keyframes beat {
+  0%,
+  4%,
+  15%,
+  26%,
+  39%,
+  100% {
+    rotate: x 0deg;
+  }
+  10%,
+  21%,
+  32% {
+    rotate: x 67deg;
+  }
+}
+
+/* The painted spirals turn into an aperture at the centre of the dish. */
+.scene[data-model="cucuteni"] i:first-child {
+  clip-path: ellipse(48.6% 24.5% at 50.3% 37%);
+  transform-origin: 50.3% 37%;
+  animation-name: wheel;
+}
+.scene[data-opening][data-model="cucuteni"] i:last-child {
+  background: var(--inside) center/100% 100% no-repeat;
+  animation-name: aperture;
+}
+@keyframes wheel {
+  0%,
+  3% {
+    transform: none;
+  }
+  22% {
+    transform: rotate(120deg) scale(1.1);
+  }
+  40%,
+  100% {
+    transform: rotate(240deg) scale(1.65);
+  }
+}
+@keyframes aperture {
+  0%,
+  12% {
+    clip-path: circle(0% at 51% 37%);
+  }
+  25% {
+    clip-path: circle(16% at 51% 37%);
+  }
+  44%,
+  100% {
+    clip-path: circle(80% at 51% 37%);
+  }
+}
+
+/* Split the glass at the lead mullion, with reflected light on each leaf. */
+.scene[data-opening][data-model="oradea"]::before {
+  animation: none;
+  opacity: 0;
+}
+.scene[data-model="oradea"] i:first-child {
+  clip-path: inset(0 49.8% 0 0);
+  transform-origin: left center;
+  animation-name: glass;
+}
+.scene[data-model="oradea"] i:last-child {
+  clip-path: inset(0 0 0 50%);
+  transform-origin: right center;
+  --sign: 1;
+  animation-name: glass;
+}
+@keyframes glass {
+  0%,
+  4% {
+    transform: none;
+  }
+  19% {
+    transform: rotateY(calc(var(--sign, -1) * 49deg));
+    filter: brightness(1.35);
+  }
+  36%,
+  100% {
+    transform: rotateY(calc(var(--sign, -1) * 96deg));
+    opacity: 0;
+  }
+}
+
+/* Keep the hull on the waterline until the breeze catches the sails. */
+.scene[data-model="velier"]:not([data-opening]) i:first-child {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-model="velier"] i:first-child {
+  mask: url("/invitation-art/velier-barca.svg") center/100% 100% no-repeat;
+  transform-origin: 51% 50%;
+  animation-name: sail;
+}
+.scene[data-opening][data-model="velier"] i:last-child {
+  background: repeating-linear-gradient(transparent 0 4px, #fff9 5px 6px);
+  clip-path: polygon(5% 50%, 72% 50%, 33% 55%, 0% 54%);
+  animation-name: waves;
+}
+@keyframes sail {
+  0% {
+    transform: none;
+  }
+  8% {
+    transform: translate(-3%, 1%) rotate(-7deg);
+  }
+  17% {
+    transform: translate(6%, -1%) rotate(5deg);
+  }
+  29% {
+    transform: translate(29%, 1%) rotate(-3deg) scale(0.66);
+  }
+  43%,
+  100% {
+    transform: translate(78%, -4%) scale(0.23);
+  }
+}
+@keyframes waves {
+  0%,
+  7% {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  18% {
+    opacity: 0.85;
+  }
+  39%,
+  100% {
+    opacity: 0;
+    transform: translateX(42%) scaleX(1.8);
+  }
+}
+
+/* The snowdrops bend together. Two layers of melting frost fall away. */
+.scene[data-opening][data-model="ghiocei"]::before {
+  transform-origin: 29% 70%;
+  animation-name: stem;
+}
+.scene[data-opening][data-model="ghiocei"] i {
+  background:
+    radial-gradient(circle, #fff 0 1.5px, transparent 3px) 0 0 / 31px 43px,
+    radial-gradient(circle, #fffe 0 2px, transparent 4px) 15px 3px / 51px 67px;
+  mask-image: radial-gradient(ellipse at 50% 35%, black 8%, transparent 60%);
+  animation-name: frost;
+}
+.scene[data-opening][data-model="ghiocei"] i:last-child {
+  background-size:
+    47px 66px,
+    59px 87px;
+  --wind: -15%;
+  filter: blur(1px);
+}
+@keyframes stem {
+  0% {
+    transform: none;
+  }
+  9% {
+    transform: scale(1.12) rotate(5deg);
+  }
+  17% {
+    transform: scale(1.15) rotate(-4deg);
+    opacity: 1;
+  }
+  35%,
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+@keyframes frost {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(-13%);
+  }
+  13% {
+    opacity: 0.95;
+  }
+  38%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--wind, 18%), 56%);
+  }
+}

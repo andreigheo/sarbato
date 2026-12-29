@@ -1,0 +1,662 @@
+/* Every movement is relative to the reveal duration and to the artwork's
+   original 1:2 crop. The static cover stays intact until the first tap. */
+.scene[data-opening]::after {
+  position: absolute;
+  inset: 0;
+  animation-duration: var(--reveal-duration);
+  animation-fill-mode: both;
+  pointer-events: none;
+}
+@keyframes clear {
+  0%,
+  6% {
+    opacity: 1;
+  }
+  17%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes linger {
+  0%,
+  38% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The rotating light tracks the lantern, then dissolves into daylight. */
+.scene[data-opening][data-model="far"]::before {
+  animation-name: sunrise;
+}
+.scene[data-model="far"] i:first-child {
+  inset: -50%;
+  background: conic-gradient(
+    from 254deg at 52.5% 35.6%,
+    transparent 0deg,
+    #ffdf88a6 9deg,
+    #fffde3ef 15deg,
+    #ffdf883b 24deg,
+    transparent 33deg
+  );
+  transform-origin: 52.5% 35.6%;
+  animation-name: sweep;
+}
+.scene[data-model="far"] i:last-child {
+  background: radial-gradient(
+    circle at 55% 21.2%,
+    #fffde4 3%,
+    #ffda79ba 12%,
+    transparent 38%
+  );
+  transform-origin: 55% 21.2%;
+  animation-name: dawn;
+}
+@keyframes sunrise {
+  0%,
+  14% {
+    opacity: 1;
+  }
+  33%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sweep {
+  0% {
+    transform: rotate(-30deg);
+    opacity: 0;
+  }
+  8%,
+  25% {
+    opacity: 1;
+  }
+  38%,
+  100% {
+    transform: rotate(215deg);
+    opacity: 0;
+  }
+}
+@keyframes dawn {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  25% {
+    opacity: 0.85;
+    transform: scale(4);
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: scale(7);
+  }
+}
+
+/* The satin bow and the two edges of the lace part at different speeds. */
+.scene[data-opening][data-model="corset"]::before {
+  animation-name: clear;
+}
+.scene[data-model="corset"] i {
+  background: var(--cover) center/100% 100%;
+  clip-path: polygon(0 0, 50.2% 0, 50.2% 100%, 0 100%);
+  transform-origin: 0 24%;
+  animation-name: lace;
+}
+.scene[data-model="corset"] i:last-child {
+  --side: -1;
+  clip-path: polygon(49.8% 0, 100% 0, 100% 100%, 49.8% 100%);
+  transform-origin: 100% 24%;
+}
+@keyframes lace {
+  0%,
+  6% {
+    transform: none;
+  }
+  15% {
+    transform: translateX(calc(-4% * var(--side, 1)))
+      rotateY(calc(10deg * var(--side, 1)));
+  }
+  40%,
+  100% {
+    transform: translateX(calc(-63% * var(--side, 1)))
+      rotateY(calc(62deg * var(--side, 1)));
+  }
+}
+
+/* Airmail. Carry the bundle from the nest to the stork's beak. */
+.scene[data-opening][data-model="barza"]::before {
+  animation-name: clear;
+}
+.scene[data-model="barza"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  z-index: 1;
+  clip-path: polygon(
+    48.41% 21.37%,
+    50.6% 20.98%,
+    53.17% 20.98%,
+    55.36% 21.57%,
+    58.33% 20%,
+    61.51% 19.12%,
+    65.67% 18.53%,
+    68.85% 18.73%,
+    76.19% 20%,
+    80.95% 20.2%,
+    75.79% 22.55%,
+    72.22% 23.92%,
+    67.86% 24.8%,
+    61.9% 25%,
+    56.75% 24.31%,
+    63.89% 27.84%,
+    62.3% 25.49%,
+    60.52% 24.31%,
+    58.13% 23.82%,
+    60.91% 23.92%,
+    62.7% 24.8%,
+    64.48% 26.27%,
+    66.47% 28.82%,
+    70.63% 30.98%,
+    74.21% 33.24%,
+    77.78% 36.37%,
+    78.77% 38.63%,
+    78.37% 41.37%,
+    76.19% 44.02%,
+    72.22% 45.29%,
+    67.46% 46.47%,
+    59.52% 47.75%,
+    52.58% 48.14%,
+    45.83% 47.94%,
+    37.7% 47.55%,
+    31.55% 46.57%,
+    26.59% 45.49%,
+    22.02% 42.25%,
+    20.63% 40.29%,
+    20.24% 37.75%,
+    21.23% 35.49%,
+    23.21% 33.43%,
+    26.98% 31.47%,
+    32.54% 29.31%,
+    42.46% 26.08%,
+    47.62% 24.31%,
+    43.85% 24.9%,
+    39.88% 25%,
+    36.11% 24.71%,
+    31.75% 24.02%,
+    28.37% 24.12%,
+    20.83% 25.2%,
+    27.18% 20.49%,
+    29.96% 18.92%,
+    33.53% 17.84%,
+    37.1% 17.45%,
+    39.88% 17.75%,
+    43.45% 18.53%,
+    46.43% 19.8%
+  );
+  transform-origin: 50% 24%;
+  animation-name: parcel;
+}
+.scene[data-model="barza"] i:last-child {
+  background: radial-gradient(
+    ellipse 38% 18% at 81% 40%,
+    #ffdec2 40%,
+    #fdd0b4 60%,
+    transparent 100%
+  );
+  animation-name: cloud;
+}
+@keyframes parcel {
+  0%,
+  5% {
+    transform: none;
+  }
+  13% {
+    transform: translate(1%, -6%) rotate(9deg) scale(0.8);
+  }
+  26% {
+    transform: translate(30%, 7%) rotate(-3deg) scale(0.565);
+    opacity: 1;
+  }
+  34%,
+  100% {
+    transform: translate(30%, 7%) scale(0.565);
+    opacity: 0;
+  }
+}
+@keyframes cloud {
+  0%,
+  5% {
+    opacity: 0;
+  }
+  10%,
+  26% {
+    opacity: 1;
+  }
+  32%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The ball follows a rising arc and recoils once against the net. */
+.scene[data-opening][data-model="gol"]::before {
+  animation-name: clear;
+}
+.scene[data-model="gol"] i:first-child {
+  background: var(--cover) center/100% 100%;
+  clip-path: ellipse(45% 21.5% at 50% 44.6%);
+  transform-origin: 50% 44.6%;
+  animation-name: kick;
+}
+.scene[data-model="gol"] i:last-child {
+  background: var(--inside) center/100% 100%;
+  transform-origin: 55% 39%;
+  animation-name: catchBall;
+}
+@keyframes kick {
+  0%,
+  4% {
+    transform: none;
+  }
+  11% {
+    transform: translate(-5%, 4%) scale(1.09) rotate(-12deg);
+  }
+  23% {
+    transform: translate(5%, -6%) scale(0.44) rotate(192deg);
+  }
+  26%,
+  100% {
+    transform: translate(5%, -6%) scale(0.44) rotate(200deg);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+}
+@keyframes catchBall {
+  0%,
+  21% {
+    opacity: 0;
+  }
+  23% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(1.12);
+  }
+  39%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The blueprint rises in three independent planes. */
+.scene[data-opening][data-model="plan"]::before {
+  animation-name: fold;
+}
+.scene[data-model="plan"] i,
+.scene[data-opening][data-model="plan"]::after {
+  content: "";
+  background: var(--inside) center/100% 100%;
+  transform-origin: 50% 62%;
+  clip-path: inset(0 67% 0 0);
+  animation-name: west;
+}
+.scene[data-model="plan"] i:last-child {
+  clip-path: inset(0 33% 0 32.9%);
+  animation-name: tower;
+}
+.scene[data-opening][data-model="plan"]::after {
+  clip-path: inset(0 0 0 66.9%);
+  animation-name: east;
+}
+.scene[data-model="plan"] {
+  background:
+    repeating-linear-gradient(30deg, #ffffff22 0 1px, transparent 1px 5%),
+    repeating-linear-gradient(-30deg, #ffffff22 0 1px, transparent 1px 5%),
+    #062b81;
+}
+.scene[data-model="plan"][data-opening] {
+  animation: blueprint var(--reveal-duration) both;
+}
+@keyframes blueprint {
+  0%,
+  46% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fold {
+  0%,
+  3% {
+    transform: none;
+  }
+  17%,
+  100% {
+    transform: rotateX(-75deg) scale(0.75);
+    opacity: 0;
+  }
+}
+@keyframes west {
+  0%,
+  11% {
+    transform: rotateX(90deg);
+  }
+  30%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes tower {
+  0%,
+  18% {
+    transform: rotateX(90deg);
+  }
+  42%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes east {
+  0%,
+  15% {
+    transform: rotateX(90deg);
+  }
+  36%,
+  100% {
+    transform: none;
+  }
+}
+
+/* Open the feather fan around the gold pedestal. */
+.scene[data-opening][data-model="paun"]::before {
+  animation-name: clear;
+}
+.scene[data-model="paun"] {
+  background: #002719;
+}
+.scene[data-model="paun"][data-opening] {
+  animation: blueprint var(--reveal-duration) both;
+}
+.scene[data-model="paun"] i {
+  background: var(--inside) center/100% 100%;
+  transform-origin: 50% 63%;
+  clip-path: inset(0 49.9% 0 0);
+  animation-name: fan;
+}
+.scene[data-model="paun"] i:last-child {
+  --side: -1;
+  clip-path: inset(0 0 0 49.9%);
+}
+.scene[data-opening][data-model="paun"]::after {
+  content: "";
+  background: linear-gradient(
+    115deg,
+    transparent 33%,
+    #ffeb8a88 44%,
+    transparent 52%
+  );
+  mask-image: radial-gradient(ellipse at 50% 35%, black 24%, transparent 62%);
+  animation-name: enamel;
+}
+@keyframes fan {
+  0%,
+  5% {
+    transform: rotateY(calc(85deg * var(--side, 1)));
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes enamel {
+  0%,
+  15% {
+    opacity: 0;
+    transform: translateX(-70%);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: translateX(77%);
+  }
+}
+
+/* A glint runs along the repaired porcelain before the lake fills the plate. */
+.scene[data-opening][data-model="kintsugi"]::before {
+  animation-name: linger;
+}
+.scene[data-model="kintsugi"] i:first-child {
+  clip-path: polygon(
+    66% 13%,
+    63% 25%,
+    64% 30%,
+    58% 36%,
+    43% 42%,
+    41% 48%,
+    46% 62%,
+    44% 62%,
+    39% 48%,
+    42% 42%,
+    57% 35%,
+    62% 30%,
+    61% 25%,
+    65% 13%
+  );
+  background: linear-gradient(
+      transparent 25%,
+      #ffd173 43%,
+      white 50%,
+      #ffd173 54%,
+      transparent 75%
+    )
+    center/100% 50% no-repeat;
+  animation-name: gild;
+}
+.scene[data-model="kintsugi"] i:last-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: lake;
+}
+@keyframes gild {
+  0% {
+    background-position: 0 -100%;
+  }
+  29%,
+  100% {
+    background-position: 0 180%;
+  }
+}
+@keyframes lake {
+  0%,
+  12% {
+    clip-path: circle(0% at 50% 37%);
+  }
+  27% {
+    clip-path: circle(29% at 50% 37%);
+  }
+  45%,
+  100% {
+    clip-path: circle(95% at 50% 37%);
+  }
+}
+
+/* Reveal the rabbit above the brim. The stars rise a beat later. */
+.scene[data-opening][data-model="magie"]::before {
+  animation-name: linger;
+}
+.scene[data-model="magie"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  transform-origin: 50% 46%;
+  animation-name: rabbit;
+}
+.scene[data-model="magie"] i:last-child {
+  background: #fff3bd;
+  clip-path: polygon(
+    50% 0,
+    58% 39%,
+    100% 50%,
+    58% 59%,
+    50% 100%,
+    42% 59%,
+    0 50%,
+    42% 39%
+  );
+  inset: 34% 20% 56% 40%;
+  animation-name: magic;
+}
+@keyframes rabbit {
+  0%,
+  6% {
+    clip-path: ellipse(7% 0 at 50% 45%);
+    transform: scaleY(0.1);
+  }
+  22% {
+    clip-path: ellipse(87% 49% at 50% 6%);
+    transform: scaleY(1.09);
+  }
+  30% {
+    clip-path: ellipse(87% 49% at 50% 6%);
+    transform: none;
+  }
+  43%,
+  100% {
+    clip-path: ellipse(115% 110% at 50% 6%);
+  }
+}
+@keyframes magic {
+  0%,
+  4% {
+    transform: scale(0);
+  }
+  12% {
+    transform: rotate(70deg);
+    opacity: 1;
+  }
+  31%,
+  100% {
+    transform: translate(65%, -300%) rotate(210deg) scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* Pull up from the cup to the breakfast table. */
+.scene[data-opening][data-model="brunch"]::before {
+  animation-name: linger;
+}
+.scene[data-model="brunch"] i:first-child {
+  background: var(--inside) center/100% 100%;
+  transform-origin: 78% 21.5%;
+  animation-name: table;
+}
+.scene[data-model="brunch"] i:last-child {
+  background: radial-gradient(ellipse closest-side, #fff3d1bf, transparent);
+  inset: 23% 24% 54% 25%;
+  animation-name: steam;
+}
+@keyframes steam {
+  0%,
+  5% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  36%,
+  100% {
+    transform: translate(61%, -80%) scale(1.3);
+    opacity: 0;
+  }
+}
+@keyframes table {
+  0%,
+  7% {
+    transform: translate(-28%, 23%) rotate(8deg) scale(1.76);
+    clip-path: circle(0% at 78% 21.5%);
+  }
+  17% {
+    transform: translate(-28%, 23%) rotate(8deg) scale(1.76);
+    clip-path: circle(29% at 78% 21.5%);
+  }
+  24% {
+    clip-path: circle(100% at 78% 21.5%);
+  }
+  42%,
+  100% {
+    transform: none;
+    clip-path: circle(115% at 78% 21.5%);
+  }
+}
+
+/* The flame in the pumpkin turns into moonlight behind the house. */
+.scene[data-opening][data-model="dovleac"]::before {
+  transform-origin: 54% 44%;
+  animation-name: lantern;
+}
+.scene[data-model="dovleac"] i:first-child {
+  background: radial-gradient(
+    circle at 54% 44%,
+    #fff5b0,
+    #ff790774 19%,
+    transparent 36%
+  );
+  animation-name: flicker;
+}
+.scene[data-model="dovleac"] i:last-child {
+  background: var(--inside) center/100% 100%;
+  animation-name: midnight;
+}
+@keyframes lantern {
+  0%,
+  8% {
+    transform: none;
+  }
+  25%,
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+@keyframes flicker {
+  0%,
+  26%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  16% {
+    opacity: 1;
+  }
+  9% {
+    opacity: 0.25;
+  }
+}
+@keyframes midnight {
+  0%,
+  12% {
+    clip-path: circle(0 at 54% 44%);
+    transform: translate(0, 12%) scale(1.8);
+  }
+  36%,
+  100% {
+    clip-path: circle(100% at 54% 44%);
+    transform: none;
+  }
+}

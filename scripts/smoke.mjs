@@ -25,6 +25,7 @@ const routes = [
   "/guests",
   "/invitations",
   "/invitations/editor",
+  "/invitations/gallery",
   "/rsvp",
   "/seating",
   "/menus",

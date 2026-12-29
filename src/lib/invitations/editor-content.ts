@@ -48,6 +48,9 @@ export function invitationEditableFields(
       direct("eyebrow", "Supratitlu"),
       direct("names", "Numele sau titlul principal", "multiline"),
       direct("date", "Data afișată"),
+      ...(section.content.hour !== undefined ? [direct("hour", "Ora evenimentului")] : []),
+      ...(section.content.agendaLabel !== undefined ? [direct("agendaLabel", "Legătura spre program")] : []),
+      ...(section.content.introLabel !== undefined ? [direct("introLabel", "Text deasupra titlului")] : []),
       direct("venue", "Orașul sau locația"),
       direct("title", "Mesajul principal", "multiline"),
       direct("subtitle", "Introducerea", "multiline"),
@@ -95,6 +98,12 @@ export function invitationEditableFields(
     add(direct("title", "Titlu"), direct("body", "Introducere", "multiline"));
     items.forEach((_, index) =>
       add(direct(`items.${index}.caption`, `Legenda imaginii ${index + 1}`)),
+    );
+  } else if (section.type === "transport") {
+    add(
+      direct("title", "Titlu"),
+      direct("body", "Introducere", "multiline"),
+      direct("details", "Orar și traseu", "multiline"),
     );
   } else if (section.type === "accommodation") {
     add(direct("title", "Titlu"), direct("body", "Introducere", "multiline"));
@@ -190,4 +199,22 @@ export function setInvitationContentValue(
   });
 
   return root;
+}
+
+// Styles are keyed by visible item index. Keep them attached to the same
+// photo, question, address or agenda entry when a preceding row disappears.
+export function removeInvitationItem(content: InvitationContent, index: number) {
+  const items = Array.isArray(content.items) ? content.items : [];
+  const remaining = items.filter((_, position) => position !== index);
+  if (!content.textStyles || typeof content.textStyles !== "object")
+    return { items: remaining };
+
+  const textStyles: Record<string, unknown> = {};
+  for (const [path, style] of Object.entries(content.textStyles)) {
+    const item = /^items\.(\d+)\.(.+)$/.exec(path);
+    if (!item || Number(item[1]) < index) textStyles[path] = style;
+    else if (Number(item[1]) > index)
+      textStyles[`items.${Number(item[1]) - 1}.${item[2]}`] = style;
+  }
+  return { items: remaining, textStyles };
 }

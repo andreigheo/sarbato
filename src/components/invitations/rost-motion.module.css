@@ -1,0 +1,217 @@
+/* The shared journey timeline hands off to the paper after the first 48%.
+   Shapes use coordinates relative to the 1:2 illustration. */
+.scene[data-opening]::before { animation-name: fade; }
+.scene[data-opening] i { background: var(--cover) center/100% 100% no-repeat; }
+.scene[data-opening] i:last-child { display: none; }
+@keyframes fade {
+  0%, 5% { opacity: 1; }
+  20%, 100% { opacity: 0; }
+}
+
+/* The braided ring frames the wedding bands as the camera passes through. */
+.scene[data-model="colac"] i:first-child {
+  transform-origin: 50% 34%;
+  mask: radial-gradient(ellipse 50% 25% at 50% 34%, transparent 43%, black 50% 90%, transparent);
+  animation-name: braid;
+}
+@keyframes braid {
+  0%, 5% { transform: none; }
+  19% { transform: translate(-10%, -5%) rotate(-12deg) scale(1.05); }
+  42%, 100% { transform: translate(-10%, -5%) rotate(18deg) scale(6.5); }
+}
+
+/* Pivot both halves on the outer jambs. */
+.scene[data-opening]:is([data-model="brancovenesc"], [data-model="naframa"])::before { opacity: 0; animation: none; }
+.scene[data-opening]:is([data-model="brancovenesc"], [data-model="naframa"]) i:last-child { display: block; }
+.scene[data-model="brancovenesc"] i:first-child {
+  clip-path: inset(0 47.8% 0 0);
+  transform-origin: left center;
+  animation-name: gate;
+}
+.scene[data-model="brancovenesc"] i:last-child {
+  clip-path: inset(0 0 0 52%);
+  transform-origin: right center;
+  --turn: 94deg;
+  animation-name: gate;
+}
+@keyframes gate {
+  0%, 3% { transform: none; }
+  40%, 100% { transform: rotateY(var(--turn,-94deg)); }
+}
+
+/* Lift the two triangles from the diagonal fold. */
+.scene[data-model="naframa"] i:first-child {
+  clip-path: polygon(0 0,100% 0,100% 35.5%,0 35.5%);
+  transform-origin: 50% 10%;
+  animation-name: kerchief;
+}
+.scene[data-model="naframa"] i:last-child {
+  clip-path: inset(35.4% 0 0);
+  transform-origin: 50% 61%;
+  --lift: 80%;
+  --fold: -76deg;
+  animation-name: kerchief;
+}
+@keyframes kerchief {
+  0%, 5% { transform: none; }
+  16% { opacity:1; }
+  20% { transform: rotateX(var(--fold,76deg)); }
+  26%,100% { opacity:0; }
+  40%, 100% { transform: translateY(var(--lift,-60%)) rotateX(var(--fold,76deg)); }
+}
+
+/* Follow the bow stroke with a thin glint and reveal the ballroom. */
+.scene[data-opening][data-model="lautari"]::before { animation-name: velvet; }
+.scene[data-model="lautari"] i:first-child {
+  clip-path: polygon(5% 65.5%,86.5% 7.7%,92% 9%,16% 64%,12% 63%,6.5% 66%);
+  filter: drop-shadow(2px 3px 4px #39180980);
+  animation-name: bow;
+}
+.scene[data-opening][data-model="lautari"] i:last-child {
+  display:block;
+  background: radial-gradient(ellipse 5% 2.5% at 0% 0%, #fff8ac, transparent);
+  animation-name: glint;
+}
+@keyframes velvet {
+  0%, 8% { clip-path: polygon(-100% 0,100% -30%,100% 100%,-100% 130%); }
+  32%, 100% { clip-path: polygon(-100% 183%,100% 101%,100% 100%,-100% 183%); }
+}
+@keyframes bow {
+  0%, 15% { transform:none; }
+  21% { transform:translate(5%,-3.5%); }
+  30% { transform:translate(-23%,16%); opacity:1; }
+  42%,100% { transform:translate(-62%,44%); opacity:0; }
+}
+@keyframes glint {
+  0% { transform:translate(15%,59%); opacity:0; }
+  10% { opacity:1; }
+  25%,100% { transform:translate(89%,7%); opacity:0; }
+}
+
+/* Load silhouette masks before the first tap. */
+.scene:is([data-model="calut"],[data-model="dunare"]):not([data-opening]) i:first-child {
+  display:block;
+  visibility:hidden;
+  animation:none;
+}
+.scene[data-model="dunare"] i:first-child {
+  mask: url("/invitation-art/dunare-lotca.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 42%;
+  animation-name: drift;
+}
+/* Keep the boat on water while the camera changes from overhead to horizon. */
+.scene[data-opening][data-model="dunare"] {
+  animation: water var(--reveal-duration) both;
+}
+.scene[data-opening][data-model="dunare"]::before { animation-name: mooring; }
+@keyframes mooring {
+  0%,4% {opacity:1;}
+  12%,100% {opacity:0;}
+}
+@keyframes water {
+  0%,16% {background-color:#096768;}
+  25%,100% {background-color:transparent;}
+}
+@keyframes drift {
+  0%,4% { transform:none; }
+  10% { transform:translate(3%,2%) rotate(5deg); }
+  18% { transform:translate(-3%,32%) rotate(-7deg) scale(.38); }
+  30% { transform:translate(2%,22%) rotate(4deg) scale(.22); opacity:1; }
+  44%,100% { transform:translateY(12%) scale(.04); opacity:0; }
+}
+
+.scene[data-model="ursitoare"] i:first-child {
+  clip-path:polygon(50% 4%,54% 23%,82% 13%,62% 27%,98% 29%,62% 32%,82% 45%,54% 35%,50% 56%,46% 35%,17% 45%,38% 32%,2% 29%,38% 27%,17% 13%,46% 23%);
+  transform-origin:50% 29%;
+  animation-name: wish;
+}
+.scene[data-opening][data-model="ursitoare"] i:last-child {
+  display:block;
+  background:radial-gradient(ellipse 22% 11% at 50% 29%, #fff8c4cc, transparent);
+  transform-origin:50% 29%;
+  animation-name: radiance;
+}
+@keyframes wish {
+  0% { transform:none; }
+  14% { transform:rotate(45deg) scale(1.15); }
+  34% { transform:translate(24%,-19%) rotate(135deg) scale(.21); opacity:1; }
+  44%,100% { transform:translate(24%,-19%) rotate(160deg) scale(.08); opacity:0; }
+}
+@keyframes radiance {
+  0% {opacity:0;}
+  13% {opacity:1; transform:scale(1.8);}
+  27%,100% {opacity:0; transform:scale(3);}
+}
+.scene[data-model="calut"] i:first-child {
+  mask: url("/invitation-art/calut-balansoar.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 58%;
+  animation-name: trot;
+}
+@keyframes trot {
+  0%,3% { transform:none; }
+  11% { transform:translateX(-4%) rotate(-10deg); }
+  21% { transform:translateX(5%) rotate(9deg); }
+  30% { transform:translate(-4%,4%) rotate(-8deg) scale(.88); }
+  46%,100% { transform:translate(82%,6%) rotate(12deg) scale(.55); }
+}
+
+.scene[data-opening][data-model="sanziene"]::before { animation-name: ribbons; }
+.scene[data-opening][data-model="sanziene"] i:first-child {
+  background:var(--inside) center/100% 100% no-repeat;
+  animation-name: bloom;
+}
+@keyframes ribbons {
+  0%,22% {opacity:1;}
+  44%,100% {opacity:0;}
+}
+@keyframes bloom {
+  0% {clip-path:circle(0% at 50% 26%);}
+  18% {clip-path:circle(13% at 50% 26%);}
+  25% {clip-path:circle(12% at 50% 26%);}
+  45%,100% {clip-path:circle(78% at 50% 26%);}
+}
+
+.scene[data-model="saniuta"] i:first-child {
+  transform-origin:50% 31%;
+  clip-path:polygon(50% 4%,68% 15%,94% 16%,91% 30%,97% 44%,68% 47%,50% 59%,31% 47%,3% 44%,9% 30%,4% 16%,31% 15%);
+  mask:radial-gradient(ellipse 52% 27% at 50% 31%,black 55%,transparent);
+  animation-name: snowfall;
+}
+@keyframes snowfall {
+  0% {transform:none;}
+  14% {transform:translate(-22%,4%) rotate(-22deg) scale(.52);}
+  26% {transform:translate(-30%,20%) rotate(37deg) scale(.31);}
+  37% {transform:translate(-8%,32%) rotate(-29deg) scale(.16);opacity:1;}
+  46%,100% {transform:translate(8%,44%) rotate(25deg) scale(.12);opacity:0;}
+}
+
+.scene[data-opening][data-model="scalda"]::before {animation-name: petals;}
+.scene[data-model="scalda"] i:first-child {
+  clip-path:ellipse(7% 3.5% at 44% 51%);
+  transform-origin:44% 51%;
+  animation-name: floatPetal;
+}
+.scene[data-opening][data-model="scalda"] i:last-child {
+  display:block;
+  background:transparent;
+  inset:19% 23% 68%;
+  border:1px solid #fff9db;
+  border-radius:50%;
+  box-shadow:0 2px 3px #8a43563d, inset 0 1px 5px #fffaf0a6;
+  animation-name: ripple;
+}
+@keyframes petals {
+  0%,5% { transform:none; }
+  23%,100% { transform:translateY(-13%) scale(.85); opacity:0; }
+}
+@keyframes floatPetal {
+  0% {transform:none;}
+  15% {transform:translate(16%,-38%) rotate(60deg);}
+  28% {transform:translate(6%,-25%) rotate(126deg);opacity:1;}
+  40%,100% {transform:translate(12%,-24%) rotate(155deg) scale(.5);opacity:0;}
+}
+@keyframes ripple {
+  0%,26% {transform:scale(0);opacity:0;}
+  30% {opacity:.85;}
+  44%,100% {transform:scale(1.48);opacity:0;}
+}

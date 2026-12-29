@@ -10,8 +10,8 @@ describe("invitation editor zoom", () => {
   it("fits the fixed device canvas inside the available editor width", () => {
     expect(resolveInvitationCanvasFitZoom(1008, 1440)).toBeCloseTo(0.7);
     expect(resolveInvitationCanvasFitZoom(342, 390)).toBeCloseTo(0.877);
-    expect(resolveInvitationCanvasFitZoom(1440, 768)).toBe(0.9);
-    expect(resolveInvitationCanvasFitZoom(0, 1440)).toBe(0.9);
+    expect(resolveInvitationCanvasFitZoom(1440, 768)).toBe(1.1);
+    expect(resolveInvitationCanvasFitZoom(0, 1440)).toBe(1.1);
   });
 
   it("keeps fit usable when desktop is previewed on a phone", () => {

@@ -115,7 +115,7 @@
   animation-delay: calc(var(--reveal-duration, 1800ms) * 0.64);
 }
 
-.embedded .opening .message {
+.opening .message {
   animation: controls-exit calc(var(--reveal-duration) * 0.22) ease-out both;
 }
 
@@ -190,7 +190,7 @@
   position: absolute;
   top: -22rem;
   left: 50%;
-  width: 48rem;
+  width: min(100%, 48rem);
   height: 48rem;
   border: 1px solid rgb(255 255 255 / 9%);
   border-radius: 50%;
@@ -202,8 +202,8 @@
 
 .ambientOrb {
   position: absolute;
-  right: max(-8rem, -10vw);
-  bottom: max(-8rem, -10vw);
+  right: 0;
+  bottom: 0;
   width: clamp(15rem, 36vw, 30rem);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -216,7 +216,8 @@
   position: relative;
   z-index: 3;
   display: grid;
-  width: min(92vw, 39rem);
+  width: min(100%, 39rem);
+  overflow-wrap: anywhere;
   justify-items: center;
   text-align: center;
   perspective: 1400px;
@@ -284,7 +285,7 @@
 
 .envelopeStage {
   position: relative;
-  width: min(88vw, 34rem);
+  width: min(88vw, 100%, 34rem);
   aspect-ratio: 1.48 / 1;
   transform: translate3d(0, 0, 0);
   transform-style: preserve-3d;
@@ -383,11 +384,26 @@
 .mark {
   position: relative;
   z-index: 1;
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 2.45rem;
+  height: 2.45rem;
   margin-top: 1rem;
   border: 1px solid var(--reveal-accent);
   transform: rotate(45deg);
+  display: grid;
+  place-items: center;
+}
+
+.mark::before,
+.mark::after {
+  content: "";
+  position: absolute;
+  width: 62%;
+  height: 62%;
+  border: 1px solid var(--reveal-accent);
+  border-radius: 50% 0;
+}
+.mark::after {
+  transform: rotate(90deg);
 }
 
 .coverImage {
@@ -603,7 +619,8 @@
 }
 
 .openButton:focus-visible .seal {
-  outline: 3px solid currentColor;
+  border-radius: 50%;
+  outline: 2px solid currentColor;
   outline-offset: 5px;
 }
 
@@ -626,13 +643,19 @@
 }
 
 .opening .envelopeFlap {
-  animation: envelope-flap calc(var(--reveal-duration) * 0.34) cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation: envelope-flap calc(var(--reveal-duration) * 0.17) ease-in both;
   animation-delay: calc(var(--reveal-duration) * 0.04);
+}
+
+.opening .envelopeFlapBack {
+  opacity: 1;
+  animation: unfold-lining calc(var(--reveal-duration) * 0.17) ease-out both;
+  animation-delay: calc(var(--reveal-duration) * 0.21);
 }
 
 .opening .letter {
   animation: letter-rise calc(var(--reveal-duration) * 0.72) cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--reveal-duration) * 0.16);
+  animation-delay: calc(var(--reveal-duration) * 0.21);
 }
 
 .opening .openButton,
@@ -764,13 +787,16 @@
   }
 }
 
+/* Swap the two faces at the fold. The lining stays behind the letter
+   even in browsers that flatten the 3D layers during the exit fade. */
 @keyframes envelope-flap {
-  0% {
-    transform: translate3d(0, 0, 0) rotateX(0deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotateX(178deg);
-  }
+  from { transform: rotateX(0deg); }
+  to { transform: rotateX(90deg); }
+}
+
+@keyframes unfold-lining {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(-1); }
 }
 
 @keyframes letter-rise {
@@ -778,13 +804,13 @@
     opacity: 1;
     transform: translate3d(0, 0.35rem, 0) scale(0.97);
   }
-  58% {
+  48% {
     opacity: 1;
     transform: translate3d(0, -62%, 0) scale(1.02);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -40%, 0) scale(1.72);
+    transform: translate3d(0, -40%, 0) scale(1.14);
   }
 }
 
@@ -860,6 +886,12 @@
   }
 }
 
+@media (max-height: 620px) {
+  .envelopeStage {
+    max-width: 66svh;
+  }
+}
+
 @media (max-width: 420px) {
   .overlay {
     padding-inline: 0.75rem;
@@ -926,6 +958,7 @@
   .invitationEntering,
   .transitionVeil,
   .opening .envelopeStage,
+  .opening .envelopeFlapBack,
   .opening .envelopeFlap,
   .opening .letter,
   .opening .seal,
@@ -933,6 +966,7 @@
   .opening .splitPanelRight,
   .opening .splitSeam,
   .opening .panelCard,
+  .opening .message,
   .opening .openButton,
   .opening .recipient,
   .opening .skipButton {
@@ -961,4 +995,25 @@
   .seal [data-seal-style] img {
     filter: none;
   }
+}
+
+
+.embedded:is([data-reveal-state="closed"], [data-reveal-state="opening"]) {
+  overflow: hidden;
+}
+.overlay[data-opening-mode] {
+  border-radius: 0;
+  outline: none;
+  overflow-y: auto;
+  align-items: safe center;
+  overscroll-behavior: contain;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--reveal-panel);
+}
+.overlay[data-opening-mode].opening {
+  overflow: hidden;
+}
+.overlay[data-opening-mode]::before {
+  background: radial-gradient(ellipse at center, var(--reveal-accent), transparent 68%);
+  mix-blend-mode: soft-light;
 }

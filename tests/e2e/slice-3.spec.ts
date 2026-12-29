@@ -428,6 +428,10 @@ test("E2E 3 — Create and publish invitation", async ({ page }) => {
   ).toBe(true);
 
   await page.goto("/invitations/editor");
+  await expect(
+    page.getByRole("radio", { name: "Previzualizare mobilă" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "Previzualizare desktop" }).click();
   const zoomLevel = page.getByRole("button", {
     name: "Revino la dimensiunea reală de 100%",
   });
@@ -449,6 +453,7 @@ test("E2E 3 — Create and publish invitation", async ({ page }) => {
   await expect(zoomLevel).not.toHaveText(/^Auto/);
   const preferredDesktopZoom = await zoomLevel.textContent();
   await page.reload();
+  await page.getByRole("radio", { name: "Previzualizare desktop" }).click();
   await expect(zoomLevel).toHaveText(preferredDesktopZoom!);
   await page.getByRole("radio", { name: "Previzualizare tabletă" }).click();
   await expect(zoomLevel).toHaveText(/^Auto · \d+%$/);
@@ -461,7 +466,7 @@ test("E2E 3 — Create and publish invitation", async ({ page }) => {
     .click();
   await expect(zoomLevel).toHaveText(/^Auto · \d+%$/);
   const studioTools = page.getByRole("complementary", {
-    name: "Instrumentele studioului",
+    name: "Inspectorul invitației",
   });
   await expect(studioTools).toBeVisible();
   await expect(
@@ -470,9 +475,13 @@ test("E2E 3 — Create and publish invitation", async ({ page }) => {
   await expect(
     page.getByRole("complementary", { name: "Inspectorul invitației" }),
   ).toBeVisible();
-  await studioTools.getByRole("button", { name: "Plic" }).click();
+  await studioTools
+    .getByRole("button", { name: "Alege cum se deschide invitația" })
+    .click();
   await page.getByRole("button", { name: /^Plic animat/ }).click();
-  await studioTools.getByRole("button", { name: "Design" }).click();
+  await studioTools
+    .getByRole("button", { name: "Personalizează stilul vizual" })
+    .click();
   await expect(page.getByText("Paleta invitației")).toBeVisible();
   const initialPaletteSize = await page
     .getByLabel(/^Modifică culoarea \d+$/)
@@ -527,6 +536,10 @@ test("E2E 3 — Create and publish invitation", async ({ page }) => {
   const mobileInspector = page.locator(
     'section[aria-label="Ajustări pentru elementul selectat"]',
   );
+  await expect(mobileInspector).toBeVisible();
+  await mobileInspector
+    .getByRole("button", { name: "Închide ajustările" })
+    .click();
   await expect(mobileInspector).toBeHidden();
   await page
     .getByRole("navigation", {
@@ -1707,7 +1720,9 @@ async function invitationSite() {
   }>(await owner.api.get(`/api/v1/workspaces/${workspaceId}/invitation-site`));
 }
 
-async function replaceInvitationStarterContent() {
+async function replaceInvitationStarterContent(
+  hero: Record<string, string> = { names: "Andrei & Andreea" },
+) {
   const site = await apiData<{
     slug: string;
     defaultLanguage: string;
@@ -1733,9 +1748,9 @@ async function replaceInvitationStarterContent() {
     const content = { ...section.content };
     if (section.type === "hero")
       Object.assign(content, {
-        names: "Andrei & Andreea",
         date: "8 august 2028",
         venue: "Grădina E2E",
+        ...hero,
       });
     if (section.type === "countdown")
       Object.assign(content, {
@@ -1798,7 +1813,7 @@ async function replaceInvitationStarterContent() {
   );
 }
 
-async function saveRsvpForm(deadline: string) {
+async function saveRsvpForm(deadline: string, perEventAttendance = true) {
   const current = await apiData<{ version: number } | null>(
     await owner.api.get(`/api/v1/workspaces/${workspaceId}/rsvp-form`),
   );
@@ -1811,7 +1826,7 @@ async function saveRsvpForm(deadline: string) {
         config: {
           deadline,
           attendanceEnabled: true,
-          perEventAttendance: true,
+          perEventAttendance,
           plusOneQuestion: true,
           childrenConfirmation: true,
           menuSelection: true,
@@ -2027,3 +2042,306 @@ function futureIso(days: number) {
 function uniqueEmail(label: string) {
   return `${label}-${Date.now()}-${Math.random().toString(16).slice(2)}@example.test`;
 }
+
+for (const [id, style, headline, action, agenda, hour, venue] of [
+  [
+    "herbar",
+    "Herbar de seară",
+    "Ana & Vlad",
+    "Atinge sigiliul",
+    "Vezi programul",
+    "16:00",
+    "Vila Florica",
+  ],
+  [
+    "prisma",
+    "Prismă",
+    "NORD Summit 2027",
+    "Ridică ecusonul",
+    "Vezi agenda",
+    "09:00",
+    "Hala Laminor",
+  ],
+  [
+    "luna",
+    "Până la lună",
+    "Luca",
+    "Deschide cartea",
+    "Vezi programul",
+    "12:00",
+    "Biserica din Parc",
+  ],
+  [
+    "confetti",
+    "Cireașa de pe tort",
+    "Mara, 30",
+    "Desfă cadoul",
+    "Vezi programul",
+    "18:00",
+    "Terasa Roz",
+  ],
+  [
+    "orbita",
+    "Orbită",
+    "FORMA 27",
+    "Pune în mișcare",
+    "Vezi agenda",
+    "09:00",
+    "Pavilionul Central",
+  ],
+  [
+    "timp",
+    "Timp în doi",
+    "Elena & Dan",
+    "Deschide ceasul",
+    "Vezi programul",
+    "17:00",
+    "Casa cu Tei",
+  ],
+  [
+    "vinil",
+    "Fața B",
+    "Disco Club",
+    "Învârte discul",
+    "Vezi programul",
+    "20:00",
+    "Clubul Violet",
+  ],
+  [
+    "solar",
+    "Solar",
+    "Solstițiu",
+    "Ridică soarele",
+    "Vezi programul",
+    "14:00",
+    "Poiana Soarelui",
+  ],
+  [
+    "catifea",
+    "Cortina de aur",
+    "Gala Luminii",
+    "Ridică cortina",
+    "Vezi programul",
+    "18:00",
+    "Teatrul Regal",
+  ],
+  [
+    "zbor",
+    "Zbor de hârtie",
+    "Promoția 2027",
+    "Lansează avionul",
+    "Vezi programul",
+    "11:00",
+    "Aula Mare",
+  ],
+]) {
+  test(`E2E 22 — ${style} editor, publication, mobile guest and RSVP`, async ({
+    page,
+    browser,
+    browserName,
+  }) => {
+    await authorizePage(page, owner);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/invitations/editor");
+    await page
+      .getByRole("button", { name: "Alege stilul", exact: true })
+      .first()
+      .click();
+    await page
+      .getByRole("dialog", { name: "Alege stilul invitației" })
+      .getByRole("button", { name: new RegExp(style) })
+      .click();
+    const hero = page.locator(
+      `[data-template="${id}"] [data-invitation-section="hero"]`,
+    );
+    await expect(hero).toBeVisible();
+    const field = hero.locator('[data-invitation-content-key="names"]');
+    await field.dblclick();
+    await expect(field).toHaveAttribute("contenteditable", "plaintext-only");
+    await field.fill(headline);
+    await field.press("Enter");
+    await expect(field).toHaveText(headline);
+    await expect(
+      page.getByRole("button", { name: "Ciorna invitației este salvată" }),
+    ).toBeVisible();
+    await page
+      .getByRole("complementary", { name: "Inspectorul invitației" })
+      .getByRole("button", { name: "Alege cum se deschide invitația" })
+      .click();
+    await page.getByRole("button", { name: "Vezi deschiderea" }).click();
+    const preview = page.getByRole("dialog", {
+      name: "Cum se deschide invitația",
+    });
+    await expect(preview.locator(`[data-scene="${id}"]`).first()).toBeVisible();
+    await preview.getByRole("button", { name: action }).click();
+    await expect(preview.locator('[data-reveal-state="open"]')).toBeVisible();
+    await preview.getByRole("button", { name: "Redă din nou" }).click();
+    await expect(preview.getByRole("button", { name: action })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    await replaceInvitationStarterContent({ hour, venue });
+    await page.reload();
+    await expect(field).toHaveText(headline);
+    await page.getByRole("button", { name: "Publică", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Publici invitația?" })
+      .getByRole("button", { name: "Publică" })
+      .click();
+    await expect(page.getByText("Invitația a fost publicată")).toBeVisible();
+    const links = await apiData<{ items: { url: string }[] }>(
+      await owner.api.post(
+        `/api/v1/workspaces/${workspaceId}/invitation-recipients/${recipientId}/access-links`,
+        { headers: mutationHeaders(), data: { channels: ["MANUAL"] } },
+      ),
+    );
+    const token = new URL(links.items[0].url).searchParams.get("token")!;
+    const guest = await browser.newPage({
+      baseURL: origin,
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: browserName !== "firefox",
+      reducedMotion: "no-preference",
+    });
+    try {
+      const url = "/guest?token=" + encodeURIComponent(token);
+      await guest.goto(url);
+      const dialog = guest.getByRole("dialog");
+      const start = dialog.getByRole("button", { name: action });
+      await expect(start).toBeVisible();
+      await guest.evaluate(() => document.fonts.ready);
+      await guest.evaluate(
+        async (id) =>
+          Promise.all(
+            (["herbar", "prisma", "luna"].includes(id)
+              ? [0, 1, 2, 3]
+              : [0, 1, 2]
+            ).map((n) => {
+              const img = new Image();
+              img.src = `/invitation-art/${id}-${n}.webp`;
+              return img.decode();
+            }),
+          ),
+        id,
+      );
+      const shot = (step: string) =>
+        guest.screenshot({
+          path: `test-results/${browserName}-${id}-${step}.png`,
+        });
+      await shot("cover");
+      await expectNoSeriousA11yViolations(guest, '[role="dialog"]');
+      await start.tap();
+      await expect(
+        guest.locator('[data-reveal-state="opening"]'),
+      ).toBeVisible();
+      await guest.waitForTimeout(1400);
+      await shot("inside");
+      await expect(dialog).toHaveCount(0);
+      const card = guest.locator(
+        `[data-invitation-renderer][data-template="${id}"]`,
+      );
+      await expect(card).toBeVisible();
+      expect(
+        (await card.locator("h1").first().textContent())?.replace(/\s/g, ""),
+      ).toBe(headline.replaceAll(" ", ""));
+      await expect(card).toContainText(hour);
+      await expect(card).toContainText(venue);
+      await shot("open");
+      await guest.setViewportSize({ width: 320, height: 720 });
+      expect(
+        await guest.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await shot("small");
+      await card.getByRole("link", { name: agenda }).tap();
+      await expect(
+        card.locator('[data-invitation-section="schedule"]'),
+      ).toBeInViewport();
+      await guest.reload();
+      await expect(card).toBeVisible();
+      await expect(dialog).toHaveCount(0);
+      await guest.evaluate(() => sessionStorage.clear());
+      await guest.goto(url);
+      await guest.getByRole("button", { name: "Sari peste introducere" }).tap();
+      await expect(dialog).toHaveCount(0);
+      await guest.evaluate(() => sessionStorage.clear());
+      await guest.emulateMedia({ reducedMotion: "reduce" });
+      await guest.goto(url);
+      await start.tap();
+      await expect(dialog).toHaveCount(0, { timeout: 1000 });
+      await card
+        .locator('[data-invitation-section="hero"]')
+        .getByRole("link", { name: /Confirmă/ })
+        .tap();
+      await enterRsvpPage(guest);
+      const plusOne = guest.getByRole("checkbox", {
+        name: "Vin cu un însoțitor",
+      });
+      if (await plusOne.isVisible()) await plusOne.uncheck();
+      const attendance = guest
+        .locator("select")
+        .filter({ has: guest.locator('option[value="UNSURE"]') });
+      const choice = id === "prisma" ? "DECLINED" : "UNSURE";
+      // Each household member needs an answer for each event, including the brunch added in E2E 21.
+      await expect(attendance.first()).toBeVisible();
+      for (const select of await attendance.all())
+        await select.selectOption(choice);
+      await guest.getByRole("button", { name: "Salvează RSVP" }).tap();
+      await expect(guest.getByText("Răspuns salvat")).toBeVisible();
+      await guest.reload();
+      await expect(attendance.first()).toHaveValue(choice);
+    } finally {
+      await guest.close();
+    }
+  });
+}
+
+test("E2E 23 — One mobile answer per guest covers every moment and survives reload", async ({
+  page,
+}) => {
+  const form = await saveRsvpForm(futureIso(30), false);
+  await publishRsvpForm(form.version);
+  const links = await apiData<{ items: { url: string }[] }>(
+    await owner.api.post(
+      `/api/v1/workspaces/${workspaceId}/invitation-recipients/${recipientId}/access-links`,
+      { headers: mutationHeaders(), data: { channels: ["MANUAL"] } },
+    ),
+  );
+  const token = new URL(links.items[0].url).searchParams.get("token")!;
+  const path = "/guest/rsvp?token=" + encodeURIComponent(token);
+  const bootstrap = await publicJson<{
+    household: { members: { isPlusOne: boolean }[] };
+    events: { rsvpEnabled: boolean }[];
+  }>("/api/v1/guest/rsvp/bootstrap?token=" + encodeURIComponent(token));
+  const members = bootstrap.household.members.filter(
+    (member) => !member.isPlusOne,
+  );
+  const events = bootstrap.events.filter(
+    (event) => event.rsvpEnabled !== false,
+  );
+  expect(events.length).toBeGreaterThan(1);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(path);
+  await enterRsvpPage(page);
+  const attendance = page.getByRole("combobox", {
+    name: "Participare",
+    exact: true,
+  });
+  await expect(attendance).toHaveCount(members.length);
+  for (const select of await attendance.all())
+    await select.selectOption("CONFIRMED");
+  const message = page.getByLabel("Mesaj pentru organizatori");
+  await message.fill("Cu drag, ne vedem în grădină!");
+  await page.getByRole("button", { name: "Salvează RSVP" }).click();
+  await expect(page.getByText("Răspuns salvat")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.locator("#confirmare-rsvp").getByText("Salvat", { exact: true }),
+  ).toBeVisible();
+  await expect(message).toHaveValue("Cu drag, ne vedem în grădină!");
+  const saved = await publicJson<{ responses: { attendance: string }[] }>(
+    "/api/v1" + path,
+  );
+  expect(saved.responses).toHaveLength(members.length * events.length);
+  expect(
+    saved.responses.every((answer) => answer.attendance === "confirmed"),
+  ).toBe(true);
+});

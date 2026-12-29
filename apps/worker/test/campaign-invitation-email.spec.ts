@@ -5,6 +5,22 @@ import {
 } from "../src/campaign-invitation-email";
 
 describe("campaign invitation email", () => {
+  it.each([
+    ["Diana & Victor", "D & V"],
+    ["Irina și Radu", "I & R"],
+    ["Silvia\nVasile", "S & V"],
+    ["Simona", "S"],
+  ])(
+    "derives the initials of %s without splitting inside a name",
+    (names, expected) => {
+      const presentation = campaignInvitationPresentation(
+        { sections: [{ type: "hero", content: { names } }] },
+        { experience: { monogram: null } },
+      );
+      expect(presentation.monogram).toBe(expected);
+    },
+  );
+
   it("extracts the published couple and envelope experience", () => {
     expect(
       campaignInvitationPresentation(

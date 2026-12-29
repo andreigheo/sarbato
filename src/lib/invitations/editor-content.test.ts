@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSection } from "./editor-model";
 import {
   invitationContentValue,
+  removeInvitationItem,
   invitationEditableFields,
   setInvitationContentValue,
 } from "./editor-content";
@@ -25,5 +26,21 @@ describe("invitation editor content registry", () => {
     expect(invitationContentValue(section.content, "items.0.answer")).not.toBe(
       "Răspuns nou",
     );
+  });
+});
+
+it("keeps the correct row styles after deleting a repeated item", () => {
+  const later = { mobile: { fontSize: 24 } };
+  const content = {
+    items: [{ title: "Prima" }, { title: "A doua" }],
+    textStyles: {
+      "items.0.title": { mobile: { fontSize: 18 } },
+      "items.1.title": later,
+      title: { all: { fontSize: 42 } },
+    },
+  };
+  expect(removeInvitationItem(content, 0)).toEqual({
+    items: [content.items[1]],
+    textStyles: { "items.0.title": later, title: content.textStyles.title },
   });
 });

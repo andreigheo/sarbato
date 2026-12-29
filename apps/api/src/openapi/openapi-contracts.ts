@@ -6,6 +6,7 @@ import {
 import {
   updateWorkspaceCreativeStateSchema,
   applyInvitationSyncSchema,
+  invitationFavoriteChangeSchema,
   createInvitationVariantSchema,
   saveInvitationVariantDraftSchema,
   assignInvitationVariantSchema,
@@ -486,6 +487,11 @@ const schemas: Record<string, ZodTypeAny> = {
   }),
   UpdateWorkspaceCreativeState: updateWorkspaceCreativeStateSchema,
   ApplyInvitationSync: applyInvitationSyncSchema,
+  InvitationFavoriteChange: invitationFavoriteChangeSchema,
+  InvitationFavorites: z.object({
+    userId: z.string().uuid(),
+    templateIds: z.array(z.string().max(80)),
+  }),
   CreateInvitationVariant: createInvitationVariantSchema,
   SaveInvitationVariantDraft: saveInvitationVariantDraftSchema,
   AssignInvitationVariant: assignInvitationVariantSchema,
@@ -919,6 +925,7 @@ const schemas: Record<string, ZodTypeAny> = {
 };
 
 const requestByRoute: Array<[RegExp, string]> = [
+  [/^PATCH \/api\/v1\/me\/invitation-favorites$/, "InvitationFavoriteChange"],
   [
     /^PUT \/api\/v1\/workspaces\/\{workspaceId\}\/creative-state$/,
     "UpdateWorkspaceCreativeState",
@@ -2038,6 +2045,10 @@ const requestByRoute: Array<[RegExp, string]> = [
 ];
 
 const responseByRoute: Array<[RegExp, string]> = [
+  [
+    /^(?:GET|PATCH) \/api\/v1\/me\/invitation-favorites$/,
+    "InvitationFavorites",
+  ],
   [
     /POST \/api\/v1\/workspaces\/\{workspaceId\}\/billing\/(?:message-credits\/)?checkout$/,
     "BillingCheckoutResult",

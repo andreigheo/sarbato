@@ -1,0 +1,284 @@
+.sheet {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  max-width: clamp(380px, 50svh, 550px);
+  margin: 0 auto;
+  font-family: var(--paper-font);
+  text-shadow: none;
+  overflow-wrap: anywhere;
+  color: #420f13;
+}
+
+/* The illustrated card is 503 × 1024. Keep both deckled ends at their
+   natural aspect ratio and tile only the blank centre as the text grows. */
+.stock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: hidden;
+  grid-template-rows: 35cqw minmax(0, 1fr) 35cqw;
+  z-index: -1;
+  pointer-events: none;
+  filter: hue-rotate(var(--paper-hue));
+}
+.stock::before,
+.stock::after {
+  content: "";
+  background: var(--paper-art) bottom center / 100% auto no-repeat;
+}
+.stock::before {
+  /* The left rule sits four source pixels further in than the right. */
+  transform: translateX(0.795%) rotate(180deg);
+}
+.stock i {
+  margin-block: -1px;
+  border-image: var(--paper-art) 334 32 184 fill / 0 6.36% / 0 round;
+}
+.sheet::before,
+.sheet::after {
+  content: "";
+  display: block;
+  height: 19cqw;
+  pointer-events: none;
+}
+.sheet::after {
+  height: 22cqw;
+}
+.sheet[data-paper="schedule"] .stock {
+  grid-template-rows: 64cqw minmax(0, 1fr) 35cqw;
+}
+.sheet[data-paper="schedule"] .stock::before {
+  background-position: top center;
+  transform: none;
+}
+.sheet[data-paper="schedule"]::before {
+  height: 60cqw;
+}
+.sheet[data-paper="locations"] .stock,
+.sheet[data-paper="story"] .stock {
+  transform: scaleX(-1);
+}
+.sheet [data-invitation-section],
+.sheet[data-paper="intro"] > div:last-child {
+  background-color: transparent !important;
+  padding-inline: 11%;
+  font-family: var(--paper-font);
+}
+.sheet [data-invitation-section] {
+  scroll-margin-block-start: 2rem;
+  font-size: clamp(15px, 4.35cqw, 20px);
+}
+.sheet [data-invitation-section] > h2,
+.sheet[data-paper="intro"] h2 {
+  font: 475 clamp(26px, 7.75cqw, 43px)/1.12 var(--paper-font);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.sheet [data-invitation-section] > p,
+.sheet[data-paper="intro"] p {
+  font: 375 clamp(15px, 4.3cqw, 20px)/1.6 var(--paper-font);
+  opacity: 0.92;
+  text-wrap: pretty;
+}
+.sheet[data-paper="intro"] > div:last-child {
+  padding-block: 4cqw 0;
+  gap: 3cqw;
+  text-wrap: balance;
+}
+.sheet[data-paper="intro"] h2 {
+  font-size: clamp(32px, 10.4cqw, 55px);
+  font-style: italic;
+}
+.sheet[data-paper="intro"] button {
+  font: 475 clamp(14px, 4cqw, 18px)/1.25 var(--paper-font);
+  margin-top: 2cqw;
+  border-color: var(--paper-foil);
+  padding-inline: 5cqw;
+}
+.rings {
+  width: 36%;
+  margin: 0 auto;
+  color: var(--paper-foil);
+}
+.seal {
+  width: 21%;
+  margin: 0 auto;
+  aspect-ratio: 126 / 132;
+  background: var(--paper-seal) 52% 52.8% / 399% auto;
+  border-radius: 48% 52% 54% 46% / 55% 48% 52% 45%;
+  box-shadow: 0 2px 3px #34060a44, 0 5px 9px #34060a26;
+  filter: hue-rotate(var(--paper-hue));
+}
+.sheet
+  :is([data-invitation-section="story"], [data-invitation-section="rsvp"])
+  > p:first-child {
+  font-size: clamp(12px, 3.2cqw, 14px);
+  font-weight: 580;
+  letter-spacing: 0.24em;
+}
+.sheet blockquote {
+  border: none;
+  padding: 0;
+  font-size: 1.16em;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.sheet [data-invitation-section="countdown"] > h2 {
+  font-size: 1.4em;
+  font-style: italic;
+}
+.sheet [role="timer"] {
+  margin-top: 5cqw;
+}
+.sheet [role="timer"] > div {
+  padding: 0;
+  border-color: #97622570;
+}
+.sheet [role="timer"] p:first-child {
+  font: 475 7.5cqw/1.1 var(--paper-font);
+}
+.sheet [role="timer"] p:last-child {
+  font: 525 max(12px, 2.85cqw)/1.3 var(--paper-font);
+  letter-spacing: 0.07em;
+}
+
+.sheet [data-invitation-section="schedule"] > div {
+  margin-top: 6cqw;
+}
+.sheet [data-invitation-section="schedule"] > div > div {
+  position: relative;
+  grid-template-columns: 19% minmax(0, 1fr);
+  gap: 12%;
+  padding: 3.5cqw 0;
+  border: none;
+}
+.sheet [data-invitation-section="schedule"] > div > div::before {
+  content: "";
+  position: absolute;
+  left: 25%;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #97622588;
+}
+.sheet [data-invitation-section="schedule"] > div > div:first-child::before {
+  top: 6.6cqw;
+}
+.sheet [data-invitation-section="schedule"] > div > div:last-child::before {
+  bottom: calc(100% - 6.6cqw);
+}
+.sheet [data-invitation-section="schedule"] > div > div::after {
+  content: "";
+  position: absolute;
+  left: 25%;
+  top: 6.6cqw;
+  width: 1.8cqw;
+  aspect-ratio: 1;
+  transform: translate(-45%, -50%) rotate(45deg);
+  background: var(--paper-foil);
+}
+.sheet [data-invitation-section="schedule"] > div > div > p {
+  font: italic 460 4.9cqw/1.3 var(--paper-font);
+}
+.sheet [data-invitation-section="schedule"] > div > div > div > p:first-child,
+.sheet
+  [data-invitation-section="locations"]
+  > div
+  > :is(a, div)
+  > p:first-of-type {
+  font: 540 clamp(17px, 5cqw, 24px)/1.25 var(--paper-font);
+}
+.sheet [data-invitation-section="schedule"] > div > div > div > p + p,
+.sheet [data-invitation-section="locations"] > div > :is(a, div) > p + p {
+  font: 375 clamp(14px, 4cqw, 19px)/1.45 var(--paper-font);
+  opacity: 0.82;
+}
+.sheet [data-invitation-section="locations"] > div {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 4cqw;
+  gap: 0;
+}
+.sheet [data-invitation-section="locations"] > div > :is(a, div) {
+  position: relative;
+  padding: 4cqw 0 1cqw 9cqw;
+  border: none;
+  border-top: 1px solid #97622555;
+}
+.sheet [data-invitation-section="locations"] > div > :is(a, div) > svg {
+  position: absolute;
+  left: 0;
+  top: 4cqw;
+  color: var(--paper-foil) !important;
+}
+.sheet [data-invitation-section="locations"] > div p:first-of-type {
+  margin: 0;
+}
+.sheet [data-invitation-section="locations"] > div > :is(a, div) > span {
+  min-height: 44px;
+  font-size: 0.88em;
+  text-underline-offset: 0.25em;
+  margin-top: 0;
+}
+.sheet [data-invitation-section="rsvp"] > :is(button, a, span) {
+  min-height: 3.1em;
+  padding: 0.8em 1.5em;
+  font: 525 1em/1.2 var(--paper-font);
+  outline: 1px solid #e8c38b99;
+  outline-offset: -5px;
+}
+.sheet [data-invitation-section="rsvp"] > :is(button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.sheet [data-invitation-section="dress_code"] > svg {
+  display: none;
+}
+.sheet [data-invitation-section="dress_code"] h2 {
+  margin-top: 0;
+  font-style: italic;
+}
+.sheet [data-invitation-section="dress_code"] > div > span {
+  width: 8cqw;
+  height: 8cqw;
+  border: 2px solid #fffc;
+  box-shadow:
+    0 0 0 1px #97622577,
+    0 2px 6px #4a101422;
+}
+.sheet [data-invitation-section="faq"] details {
+  padding-block: 0.4em;
+}
+.sheet summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  font: 500 1em/1.3 var(--paper-font);
+}
+.sheet summary::after {
+  content: "+";
+  color: var(--paper-foil);
+  font-size: 1.4em;
+}
+.sheet details[open] summary::after {
+  content: "−";
+}
+.sheet details p {
+  font: 400 0.94em/1.5 var(--paper-font);
+  opacity: 0.9;
+}
+
+.tint {
+  position: absolute;
+  inset: 7cqw 6%;
+  z-index: -1;
+  opacity: 0.94;
+  pointer-events: none;
+}
+.sheet[data-paper="schedule"] .tint {
+  top: 61cqw;
+}
+.sheet[data-paper="schedule"] [data-invitation-section="schedule"] {
+  scroll-margin-top: min(60cqw, 32svh);
+}

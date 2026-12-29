@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 600" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="felt" gradientUnits="userSpaceOnUse" x1="157" y1="173" x2="165" y2="195">
+      <stop stop-opacity="0"/>
+      <stop offset="1"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#felt)" d="M35 258L54 273L75 255L77 210L91 207L112 170L165 179L190 142L219 166Q248 201 239 248L259 263L269 253C340 476 -26 507 35 258Z"/>
+</svg>

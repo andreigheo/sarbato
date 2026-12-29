@@ -1,0 +1,40 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(168px, 44%), 1fr));
+  gap: 24px 12px;
+}
+.tile {
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cover,
+.envelope {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3/4;
+  height: auto;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.cover {
+  object-fit: cover;
+  object-position: center 42%;
+  font:
+    italic 2rem var(--font-fraunces),
+    serif;
+}
+.envelope {
+  aspect-ratio: 1.28;
+  padding-inline: 5%;
+  background-image: radial-gradient(ellipse at 50% 30%, #fff2, transparent 70%);
+}
+.envelope [data-reveal-envelope] {
+  width: 100%;
+  text-align: center;
+}
+.envelope [data-reveal-letter],
+.envelope [data-reveal-envelope-flap-back] {
+  display: none;
+}

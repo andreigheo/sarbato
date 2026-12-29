@@ -1,11 +1,11 @@
 {
   "schemaVersion": "2.9.0",
   "generatedAt": "2026-07-21T14:45:00.000Z",
-  "count": 374,
+  "count": 376,
   "consolidationRule": "One business contract is reused by every UI access point; controls do not create endpoints.",
   "repositoryCoverage": "Slices 0 through 9 plus the implemented Slice 10 admin/privacy/operations surface are reconciled against canonical /api/v1 OpenAPI. External production launch gates remain explicitly unverified.",
   "countsByDomain": {
-    "auth_session": 17,
+    "auth_session": 19,
     "workspace_team_onboarding_billing": 27,
     "bootstrap_search_notifications_activity": 13,
     "planning_calendar_timeline": 39,
@@ -762,6 +762,89 @@
       "eventsEmitted": [],
       "jobsTriggered": [],
       "currentBackendCoverage": "IMPLEMENTED_SLICE_1",
+      "implementationStatus": "active",
+      "reusedBy": [],
+      "handoffStatuses": [
+        "IMPLEMENTED"
+      ]
+    },
+    {
+      "id": "AUTH.INVITATION_FAVORITES_GET",
+      "domain": "auth_session",
+      "method": "GET",
+      "route": "/api/v1/me/invitation-favorites",
+      "purpose": "Read the signed-in user’s favorite invitation templates",
+      "request": {
+        "path": [],
+        "body": []
+      },
+      "response": {
+        "data": "InvitationFavorites",
+        "meta": [
+          "requestId"
+        ]
+      },
+      "permissions": [
+        "authenticated_user"
+      ],
+      "validation": [
+        "valid server-side session",
+        "shared Zod request schema"
+      ],
+      "errors": [
+        "UNAUTHENTICATED",
+        "VALIDATION_FAILED"
+      ],
+      "idempotency": "not required",
+      "concurrency": "atomic per-template deltas",
+      "audit": false,
+      "eventsEmitted": [],
+      "jobsTriggered": [],
+      "currentBackendCoverage": "IMPLEMENTED",
+      "implementationStatus": "active",
+      "reusedBy": [],
+      "handoffStatuses": [
+        "IMPLEMENTED"
+      ]
+    },
+    {
+      "id": "AUTH.INVITATION_FAVORITES_UPDATE",
+      "domain": "auth_session",
+      "method": "PATCH",
+      "route": "/api/v1/me/invitation-favorites",
+      "purpose": "Change the signed-in user’s favorite invitation templates",
+      "request": {
+        "path": [],
+        "body": [
+          "expectedUserId",
+          "templateIds",
+          "favorite"
+        ]
+      },
+      "response": {
+        "data": "InvitationFavorites",
+        "meta": [
+          "requestId"
+        ]
+      },
+      "permissions": [
+        "authenticated_user"
+      ],
+      "validation": [
+        "valid server-side session",
+        "shared Zod request schema"
+      ],
+      "errors": [
+        "UNAUTHENTICATED",
+        "VALIDATION_FAILED",
+        "FORBIDDEN"
+      ],
+      "idempotency": "not required",
+      "concurrency": "atomic per-template deltas",
+      "audit": false,
+      "eventsEmitted": [],
+      "jobsTriggered": [],
+      "currentBackendCoverage": "IMPLEMENTED",
       "implementationStatus": "active",
       "reusedBy": [],
       "handoffStatuses": [

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 390 812" preserveAspectRatio="none">
+  <defs>
+    <path id="spoke" d="M-10 0V-46H-7C-6-58-15-71-7-91L-10-113V-149H-7C-4-166-16-184-11-203Q-8-214 0-214T11-203C16-184 4-166 7-149H10V-113L7-91C15-71 6-58 7-46H10V0Z"/>
+  </defs>
+  <g transform="translate(196 284) scale(.93 1)">
+    <circle r="40"/>
+    <circle r="128" fill="none" stroke="black" stroke-width="33"/>
+    <use xlink:href="#spoke"/>
+    <use xlink:href="#spoke" transform="rotate(45)"/>
+    <use xlink:href="#spoke" transform="rotate(90)"/>
+    <use xlink:href="#spoke" transform="rotate(135)"/>
+    <use xlink:href="#spoke" transform="rotate(180)"/>
+    <use xlink:href="#spoke" transform="rotate(225)"/>
+    <use xlink:href="#spoke" transform="rotate(270)"/>
+    <use xlink:href="#spoke" transform="rotate(315)"/>
+  </g>
+</svg>

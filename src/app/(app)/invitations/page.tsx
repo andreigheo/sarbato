@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Eye,
   MailPlus,
+  Images,
   Pencil,
   Plus,
   Send,
@@ -638,6 +639,14 @@ export default function InvitationsPage() {
         description="Construiește experiența, publică versiunea verificată și distribuie accesul personal fiecărui invitat."
         actions={
           <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => router.push("/invitations/gallery")}
+            >
+              <Images className="size-3.5" aria-hidden />
+              Galerie și favorite
+            </Button>
             <Button
               variant="outline"
               size="sm"

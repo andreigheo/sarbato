@@ -6,6 +6,7 @@ export * from "./commercial";
 export * from "./marketing";
 export * from "./marketing-capability-manifest";
 
+export * from "./invitation-favorites";
 export * from "./slice3";
 
 export const DEFAULT_LOCALE = "ro-RO" as const;

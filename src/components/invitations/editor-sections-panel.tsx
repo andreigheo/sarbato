@@ -67,6 +67,16 @@ export function EditorSectionsPanel({
     }),
   );
   const ids = snapshot.sections.map((section) => section.id);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="true"]')?.closest("li");
+    if (!list || !active) return;
+    const bounds = list.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+    else if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top;
+  }, [selectedId]);
 
   const onDragEnd = (event: DragEndEvent) => {
     const activeId = String(event.active.id);
@@ -89,10 +99,10 @@ export function EditorSectionsPanel({
         <p className="mt-1 text-xs text-muted">
           {structuralLocked
             ? "În variantă poți schimba conținutul și vizibilitatea, nu structura."
-            : "Ordinea de aici este ordinea invitației. Trage de mâner sau folosește săgețile."}
+            : "Trage de mâner pentru a schimba ordinea."}
         </p>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-2">
         <DndContext
           sensors={structuralLocked ? [] : sensors}
           collisionDetection={closestCenter}
@@ -180,7 +190,7 @@ function SortableSectionRow({
         isDragging && "z-10 opacity-60 shadow-pop",
       )}
     >
-      <div className="flex items-center gap-1.5 p-1.5">
+      <div className="flex items-center gap-1 p-1">
         <button
           type="button"
           ref={setActivatorNodeRef}
@@ -188,14 +198,15 @@ function SortableSectionRow({
           {...listeners}
           disabled={structuralLocked}
           aria-label={`Mută secțiunea ${section.label}`}
-          className="grid size-11 shrink-0 place-items-center rounded-md text-faint enabled:cursor-grab enabled:hover:bg-surface enabled:hover:text-ink enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid h-11 w-11 min-[960px]:w-8 shrink-0 touch-none place-items-center rounded-md text-faint enabled:cursor-grab enabled:hover:bg-surface enabled:hover:text-ink enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
         >
           <GripVertical className="size-3.5" aria-hidden />
         </button>
         <button
           type="button"
+          aria-current={active ? "true" : undefined}
           onClick={() => onSelect(section.id)}
-          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1 text-left"
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 py-1 text-left"
         >
           <span
             className={cn(
@@ -212,7 +223,7 @@ function SortableSectionRow({
           </span>
           <span
             className={cn(
-              "truncate text-sm font-medium",
+              "min-w-0 break-words text-sm font-medium leading-tight",
               section.visible ? "text-ink" : "text-faint line-through",
             )}
           >
@@ -222,7 +233,7 @@ function SortableSectionRow({
         <button
           type="button"
           onClick={() => onToggle(section)}
-          className="grid size-11 cursor-pointer place-items-center rounded-md text-faint hover:bg-surface hover:text-ink"
+          className="grid h-11 w-11 min-[960px]:w-8 shrink-0 cursor-pointer place-items-center rounded-md text-faint hover:bg-surface hover:text-ink"
           aria-label={
             section.visible ? "Ascunde secțiunea" : "Afișează secțiunea"
           }

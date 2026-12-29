@@ -1,8 +1,10 @@
 "use client";
 
+import { editInvitationSection } from "@/lib/invitations/editor-event-date";
 import { StudioImport } from "@/components/invitations/studio-import";
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlignCenter,
   AlignLeft,
@@ -54,10 +56,12 @@ import {
   array,
   createAdvancedSection,
   createDefaultSection,
+  createInvitationSectionId,
   createInitialSnapshot,
   invitationReadiness,
   invitationStarterSectionId,
   invitationVariantOverrides,
+  applyInvitationTemplate,
   invitationTemplates,
   isInvitationHexColor,
   nextInvitationPaletteColor,
@@ -94,6 +98,7 @@ import {
   invitationEditableField,
   invitationEditableFields,
   invitationContentValue,
+  removeInvitationItem,
   setInvitationContentValue,
 } from "@/lib/invitations/editor-content";
 import {
@@ -111,6 +116,14 @@ import {
   type InvitationCanvasZoom,
 } from "@/lib/invitations/editor-zoom";
 import { cn } from "@/lib/utils";
+import { isScene, scenes, sceneHue } from "@/lib/invitations/scenes";
+import { useAccountChoices } from "@/components/invitations/use-account-choices";
+import { TemplateCard, ComparisonTray } from "@/components/invitations/template-choices";
+import { TemplateComparison } from "@/components/invitations/template-comparison";
+import { readOpening } from "@/lib/invitations/opening";
+import { TemplateFilterBar } from "@/components/invitations/template-filters";
+import { emptyFilters, filterTemplates } from "@/lib/invitations/template-filters";
+import { createTemplateSearch } from "@/lib/invitations/template-search";
 import { InvitationExperiencePanel } from "@/components/invitations/editor-experience-panel";
 import { EditorRevealPreview } from "@/components/invitations/editor-reveal-preview";
 import {
@@ -151,7 +164,7 @@ const deviceWidths: Record<Device, number> = {
 
 type InspectorTab = "content" | "design" | "experience" | "publish";
 type LeftPanelTab = "blocks" | "layers";
-type EditorViewport = "mobile" | "tablet" | "desktop" | "studio";
+type EditorViewport = "mobile" | "tablet" | "studio";
 
 function useEditorViewport() {
   const [viewport, setViewport] =
@@ -160,15 +173,7 @@ function useEditorViewport() {
   React.useEffect(() => {
     const update = () => {
       const width = window.innerWidth;
-      setViewport(
-        width < 768
-          ? "mobile"
-          : width < 1024
-            ? "tablet"
-            : width < 1280
-              ? "desktop"
-              : "studio",
-      );
+      setViewport(width < 768 ? "mobile" : width < 960 ? "tablet" : "studio");
     };
     update();
     window.addEventListener("resize", update);
@@ -177,6 +182,8 @@ function useEditorViewport() {
 
   return viewport;
 }
+
+const searchTemplates = createTemplateSearch(invitationTemplates);
 
 export default function InvitationEditorPage() {
   const router = useRouter();
@@ -192,11 +199,11 @@ export default function InvitationEditorPage() {
   );
   const [selectedId, setSelectedId] = React.useState("hero");
   const [selectedContentKey, setSelectedContentKey] = React.useState<string | null>(
-    "names",
+    null,
   );
   const [structurePanelOpen, setStructurePanelOpen] = React.useState(true);
   const [inspectorPanelOpen, setInspectorPanelOpen] = React.useState(true);
-  const [device, setDevice] = React.useState<Device>("desktop");
+  const [device, setDevice] = React.useState<Device>("mobile");
   const [leftPanelTab, setLeftPanelTab] =
     React.useState<LeftPanelTab>("layers");
   const [inspectorTab, setInspectorTab] =
@@ -213,7 +220,37 @@ export default function InvitationEditorPage() {
   const [publicPreviewMode, setPublicPreviewMode] =
     React.useState<PublicPreviewMode>("invitation");
   const [revealPreviewOpen, setRevealPreviewOpen] = React.useState(false);
-  const [templateOpen, setTemplateOpen] = React.useState(false);
+  const params = useSearchParams();
+  const fromGallery = invitationTemplates.find(t => t.id === params.get("model"));
+  const [templateOpen, setTemplateOpen] = React.useState(
+    !!fromGallery || params.get("favorite") === "1",
+  );
+  const [templateFilters, setTemplateFilters] = React.useState(() => ({
+    ...emptyFilters, query: fromGallery?.name ?? "",
+  }));
+  const choices = useAccountChoices(templateOpen, params.get("favorite") === "1");
+  const { included } = choices;
+  const templateResults = React.useMemo(() => {
+    const ranked = searchTemplates(templateFilters.query);
+    return filterTemplates(
+      included ? ranked.filter(t => included.has(t.id)) : ranked,
+      templateFilters,
+    );
+  }, [templateFilters, included]);
+  const matchingTemplates = templateOpen ? templateResults.items : [];
+  function closeTemplatePicker() {
+    setTemplateOpen(false);
+    setTemplateFilters(emptyFilters);
+    choices.setOnlyFavorites(false);
+    if (choices.comparing) choices.back();
+  }
+  function applyModel(next: InvitationEditorSnapshot) {
+    commit(next);
+    if (isScene(next.design.template)) {
+      selectSectionFromRail(next.sections.find(section => section.type === "hero")?.id ?? next.sections[0]?.id ?? "");
+    }
+    closeTemplatePicker();
+  }
   const [workflowOpen, setWorkflowOpen] = React.useState(false);
   const [addOpen, setAddOpen] = React.useState(false);
   const [sectionsOpen, setSectionsOpen] = React.useState(false);
@@ -240,13 +277,7 @@ export default function InvitationEditorPage() {
   const [syncPreview, setSyncPreview] =
     React.useState<InvitationSyncPreviewResource | null>(null);
 
-  React.useEffect(() => {
-    const width = window.innerWidth;
-    const initialDevice: Device =
-      width < 768 ? "mobile" : width < 1024 ? "tablet" : "desktop";
-    const timer = window.setTimeout(() => setDevice(initialDevice), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+
   const [preflight, setPreflight] =
     React.useState<InvitationPreflightResource | null>(null);
   const [preflightBusy, setPreflightBusy] = React.useState(false);
@@ -260,7 +291,7 @@ export default function InvitationEditorPage() {
     React.useState<InvitationVersionHistoryItemResource | null>(null);
   const editRevisionRef = React.useRef(0);
   const canvasScrollRef = React.useRef<HTMLDivElement>(null);
-  const scrollRequestRef = React.useRef<string | null>(null);
+  const [scrollRequest, setScrollRequest] = React.useState<{ id: string } | null>(null);
   const zoomAnchorRef = React.useRef<number | null>(null);
   const [zoomPreferences, setZoomPreferences] = React.useState<
     Partial<Record<Device, InvitationCanvasZoom>>
@@ -292,11 +323,8 @@ export default function InvitationEditorPage() {
   const activeVariant =
     variants.find((variant) => variant.id === activeVariantId) ?? null;
   const mobileEditor = editorViewport === "mobile";
-  const drawerInspector =
-    editorViewport === "tablet" || editorViewport === "desktop";
-  const permanentInspector = editorViewport === "studio";
-  const permanentStructure =
-    editorViewport === "desktop" || editorViewport === "studio";
+  const permanentInspector = !mobileEditor;
+  const permanentStructure = editorViewport === "studio";
 
   React.useEffect(() => {
     if (!currentWorkspace || demoMode) {
@@ -510,9 +538,13 @@ export default function InvitationEditorPage() {
     editRevisionRef.current += 1;
     setPreflight(null);
     setHistoryState(result.state);
+    if (!result.snapshot.sections.some(section => section.id === selectedId)) {
+      setSelectedId(result.snapshot.sections[0]?.id ?? "");
+      setSelectedContentKey(null);
+    }
     setSnapshot(result.snapshot);
     setDirty(true);
-  }, [historyState, snapshot]);
+  }, [historyState, selectedId, snapshot]);
 
   const redo = React.useCallback(() => {
     const result = redoInvitationHistory(historyState, snapshot);
@@ -520,9 +552,20 @@ export default function InvitationEditorPage() {
     editRevisionRef.current += 1;
     setPreflight(null);
     setHistoryState(result.state);
+    if (!result.snapshot.sections.some(section => section.id === selectedId)) {
+      setSelectedId(result.snapshot.sections[0]?.id ?? "");
+      setSelectedContentKey(null);
+    }
     setSnapshot(result.snapshot);
     setDirty(true);
-  }, [historyState, snapshot]);
+  }, [historyState, selectedId, snapshot]);
+
+  const saveAfterEdit = React.useRef(false);
+  React.useEffect(() => {
+    if (!saveAfterEdit.current) return;
+    saveAfterEdit.current = false;
+    void saveDraft();
+  }, [saveDraft]);
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -530,7 +573,12 @@ export default function InvitationEditorPage() {
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
-        void saveDraft();
+        if (event.target instanceof HTMLElement && event.target.isContentEditable) {
+          const revision = editRevisionRef.current;
+          event.target.blur();
+          if (revision !== editRevisionRef.current) saveAfterEdit.current = true;
+          else void saveDraft();
+        } else void saveDraft();
         return;
       }
       // Inline canvas text is contentEditable and only reaches the snapshot on
@@ -559,9 +607,7 @@ export default function InvitationEditorPage() {
     commit(
       {
         ...snapshot,
-        sections: snapshot.sections.map((section) =>
-          section.id === id ? { ...section, ...update } : section,
-        ),
+        sections: editInvitationSection(snapshot.sections, id, update),
       },
       coalesceKey,
     );
@@ -572,7 +618,7 @@ export default function InvitationEditorPage() {
     updateSection(
       selected.id,
       { content: setInvitationContentValue(selected.content, key, value) },
-      invitationContentCoalesceKey(selected.id, key),
+      key === "items" ? itemEditKey(selected, value) : invitationContentCoalesceKey(selected.id, key),
     );
   };
 
@@ -581,7 +627,7 @@ export default function InvitationEditorPage() {
     updateSection(
       selected.id,
       { content: { ...selected.content, ...values } },
-      invitationRecordCoalesceKey(`content:${selected.id}`, values),
+      "items" in values ? null : invitationRecordCoalesceKey(`content:${selected.id}`, values),
     );
   };
 
@@ -616,6 +662,7 @@ export default function InvitationEditorPage() {
     const sections = [...snapshot.sections];
     [sections[index], sections[target]] = [sections[target], sections[index]];
     commit({ ...snapshot, sections });
+    setScrollRequest({ id });
   };
 
   const reorderSection = (id: string, toIndex: number) => {
@@ -627,6 +674,7 @@ export default function InvitationEditorPage() {
     const [moved] = sections.splice(from, 1);
     sections.splice(to, 0, moved);
     commit({ ...snapshot, sections });
+    selectSectionFromRail(id);
   };
 
   const duplicateSection = (id: string) => {
@@ -636,7 +684,7 @@ export default function InvitationEditorPage() {
     const source = snapshot.sections[index];
     const copy: InvitationSection = {
       ...source,
-      id: `section-${Date.now()}`,
+      id: createInvitationSectionId(),
       label: `${source.label}, copie`,
       content: structuredClone(source.content),
       style: { ...source.style },
@@ -644,7 +692,9 @@ export default function InvitationEditorPage() {
     const sections = [...snapshot.sections];
     sections.splice(index + 1, 0, copy);
     commit({ ...snapshot, sections });
-    setSelectedId(copy.id);
+    selectSectionFromRail(copy.id);
+    setSectionsOpen(false);
+    if (mobileEditor) setInspectorOpen(true);
   };
 
   const removeSection = (id: string) => {
@@ -656,7 +706,7 @@ export default function InvitationEditorPage() {
     const index = snapshot.sections.findIndex((section) => section.id === id);
     const sections = snapshot.sections.filter((section) => section.id !== id);
     commit({ ...snapshot, sections });
-    setSelectedId(
+    selectSectionFromRail(
       sections[Math.max(0, index - 1)]?.id ?? sections[0]?.id ?? "",
     );
   };
@@ -676,8 +726,9 @@ export default function InvitationEditorPage() {
     if (structureLockedByVariant()) return;
     const section = createDefaultSection(type);
     commit({ ...snapshot, sections: [...snapshot.sections, section] });
-    setSelectedId(section.id);
-    setInspectorTab("content");
+    selectSectionFromRail(section.id);
+    setSectionsOpen(false);
+    setLeftPanelTab("layers");
     setAddOpen(false);
     if (permanentInspector) setInspectorPanelOpen(true);
     else setInspectorOpen(true);
@@ -687,8 +738,9 @@ export default function InvitationEditorPage() {
     if (structureLockedByVariant()) return;
     const section = createAdvancedSection(blockKind);
     commit({ ...snapshot, sections: [...snapshot.sections, section] });
-    setSelectedId(section.id);
-    setInspectorTab("content");
+    selectSectionFromRail(section.id);
+    setSectionsOpen(false);
+    setLeftPanelTab("layers");
     setAddOpen(false);
     if (permanentInspector) setInspectorPanelOpen(true);
     else setInspectorOpen(true);
@@ -714,6 +766,7 @@ export default function InvitationEditorPage() {
     setHistoryState(createInvitationHistory());
     setDirty(false);
     setSelectedId(next.sections[0]?.id ?? "");
+    setSelectedContentKey(null);
   };
 
   const createVariant = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -899,11 +952,20 @@ export default function InvitationEditorPage() {
     }
   };
 
+  // Retain previews across undo/redo, and release them when leaving the studio.
+  const previewUrls = React.useRef(new Set<string>());
+  React.useEffect(() => {
+    const urls = previewUrls.current;
+    return () => {
+      urls.forEach(url => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
+
   const uploadInvitationImage = async (
     file: File,
     apply: (mediaId: string, fileName: string) => void,
   ) => {
-    if (!currentWorkspace || demoMode || !canWrite) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       toast({
         title: "Format neacceptat",
@@ -918,6 +980,21 @@ export default function InvitationEditorPage() {
         description: "Limita pentru o imagine este 20 MB.",
         variant: "error",
       });
+      return;
+    }
+    const preview = (mediaId: string) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrls.current.add(previewUrl);
+      setMediaPreviews(current => ({ ...current, [mediaId]: previewUrl }));
+      apply(mediaId, file.name);
+    };
+    if (demoMode) {
+      preview(crypto.randomUUID());
+      toast({ title: "Imagine adăugată doar în această previzualizare", variant: "success" });
+      return;
+    }
+    if (!currentWorkspace || !canWrite) {
+      toast({ title: "Nu ai permisiunea de a încărca imagini", variant: "warning" });
       return;
     }
     setUploadingMedia(true);
@@ -950,9 +1027,7 @@ export default function InvitationEditorPage() {
       const mediaId = String(completed.storageObjectId ?? "");
       if (!mediaId)
         throw new Error("Storage-ul nu a returnat identificatorul imaginii.");
-      const previewUrl = URL.createObjectURL(file);
-      setMediaPreviews((current) => ({ ...current, [mediaId]: previewUrl }));
-      apply(mediaId, file.name);
+      preview(mediaId);
       toast({
         title: "Imagine adăugată",
         description:
@@ -986,8 +1061,6 @@ export default function InvitationEditorPage() {
   );
 
   const openRevealPreview = () => {
-    setInspectorTab("experience");
-    setInspectorOpen(false);
     setRevealPreviewOpen(true);
   };
 
@@ -1136,24 +1209,25 @@ export default function InvitationEditorPage() {
     setSelectedId(id);
     setSelectedContentKey(null);
     setInspectorTab("content");
-    scrollRequestRef.current = id;
+    setInspectorPanelOpen(true);
+    setScrollRequest({ id });
   };
 
   React.useEffect(() => {
-    const id = scrollRequestRef.current;
-    if (!id) return;
-    scrollRequestRef.current = null;
-    const target = canvasScrollRef.current?.querySelector<HTMLElement>(
+    if (!scrollRequest) return;
+    const { id } = scrollRequest;
+    const container = canvasScrollRef.current;
+    const target = container?.querySelector<HTMLElement>(
       `[data-invitation-section-id="${cssAttributeValue(id)}"]`,
     );
-    if (!target) return;
-    target.scrollIntoView({
-      block: "start",
+    if (!target || !container) return;
+    container.scrollTo({
+      top: container.scrollTop + target.getBoundingClientRect().top - container.getBoundingClientRect().top - 10,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
     });
-  }, [selectedId]);
+  }, [scrollRequest]);
 
   React.useEffect(() => {
     if (!mobileEditor || !inspectorOpen) return;
@@ -1185,7 +1259,7 @@ export default function InvitationEditorPage() {
       });
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [inspectorOpen, mobileEditor, selectedContentKey, selectedId]);
+  }, [inspectorOpen, mobileEditor, mobileInspectorExpanded, selectedContentKey, selectedId]);
 
   const showInspectorTab = (tab: InspectorTab) => {
     setInspectorTab(tab);
@@ -1236,15 +1310,13 @@ export default function InvitationEditorPage() {
     if (action.kind === "starter-section") {
       const sectionId = invitationStarterSectionId(snapshot);
       if (!sectionId) return;
-      setSelectedId(sectionId);
-      setInspectorTab("content");
+      selectSectionFromRail(sectionId);
     }
   };
 
   const resolveReadinessCheck = (sectionId?: string) => {
     if (sectionId) {
-      setSelectedId(sectionId);
-      setInspectorTab("content");
+      selectSectionFromRail(sectionId);
       return;
     }
     setInspectorOpen(false);
@@ -1258,6 +1330,22 @@ export default function InvitationEditorPage() {
   );
   const canvasZoom = zoom === "fit" ? fitZoom : zoom;
   const canvasWidth = activeCanvasWidth * canvasZoom;
+  const lastDevice = React.useRef(device);
+  React.useLayoutEffect(() => {
+    if (device === lastDevice.current) return;
+    lastDevice.current = device;
+    const container = canvasScrollRef.current;
+    if (!container) return;
+    const section = container.querySelector<HTMLElement>(
+      `[data-invitation-section-id="${cssAttributeValue(selectedId)}"]`,
+    );
+    const focus = selectedContentKey && section?.querySelector<HTMLElement>(
+      `[data-invitation-content-key="${cssAttributeValue(selectedContentKey)}"]`,
+    );
+    const target = focus || section;
+    if (target) container.scrollTop += target.getBoundingClientRect().top -
+      container.getBoundingClientRect().top - (focus ? container.clientHeight / 3 : 10);
+  }, [device, selectedId, selectedContentKey]);
   const canvasOverflows =
     canvasViewportWidth > 0 && canvasWidth > canvasViewportWidth + 1;
 
@@ -1302,6 +1390,7 @@ export default function InvitationEditorPage() {
     updateCanvasZoom(clampInvitationCanvasZoom(canvasZoom + delta));
   const renderInspector = (compact = false) => (
     <Inspector
+      resolveMedia={resolveMedia}
       compact={compact}
       tab={inspectorTab}
       onTabChange={setInspectorTab}
@@ -1318,6 +1407,11 @@ export default function InvitationEditorPage() {
       onUpdateContentMany={updateContentMany}
       onUpdateDesign={updateDesign}
       onUpdateExperience={updateExperience}
+      onUpdateCover={(cover, key, value) => updateSection(
+        cover.id,
+        { content: setInvitationContentValue(cover.content, key, value) },
+        invitationContentCoalesceKey(cover.id, key),
+      )}
       coverPreviewUrl={experienceCoverUrl}
       onUploadExperienceCover={(file) =>
         void uploadInvitationImage(file, (mediaId) =>
@@ -1372,8 +1466,11 @@ export default function InvitationEditorPage() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-1rem)] min-h-[42rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface sm:h-[calc(100dvh-1.5rem)]">
-      <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 sm:gap-2 sm:px-3">
+    <div className={cn(
+      "flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface",
+      demoMode ? "h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-3rem)]" : "h-[calc(100dvh-1rem)] sm:h-[calc(100dvh-1.5rem)]",
+    )}>
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-1 border-b border-line bg-surface px-2 sm:gap-2 sm:px-3">
         <Button
           variant="ghost"
           size="icon-sm"
@@ -1385,13 +1482,13 @@ export default function InvitationEditorPage() {
         >
           <ArrowLeft className="size-4" aria-hidden />
         </Button>
-        <div className="min-w-0 flex-1 border-l border-line pl-2 sm:pl-3 xl:flex-none">
+        <div className="hidden min-w-0 flex-1 border-l border-line pl-3 md:block">
           <div className="flex items-center gap-2">
             <h1 className="truncate font-brand text-base font-semibold text-brand">
               <span className="sm:hidden">Studio</span>
               <span className="hidden sm:inline">Studio invitație</span>
             </h1>
-            {saving ? (
+            {demoMode ? null : saving ? (
               <Badge className="hidden md:inline-flex" variant="info" dot>
                 Se salvează
               </Badge>
@@ -1405,8 +1502,10 @@ export default function InvitationEditorPage() {
               </Badge>
             )}
           </div>
-          <p className="hidden text-xs text-faint xl:block">
-            {activeVariant
+          <p className="truncate text-xs text-muted">
+            {demoMode ? (isScene(snapshot.design.template)
+              ? scenes[snapshot.design.template].name
+              : invitationTemplates.find(item => item.id === snapshot.design.template)?.name) : activeVariant
               ? `Personalizare pentru: ${activeVariant.name}`
               : saving
                 ? "Se creează o versiune sigură…"
@@ -1417,9 +1516,14 @@ export default function InvitationEditorPage() {
                     : "Ciornă nouă"}
           </p>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+        <Button size="sm" variant="secondary" aria-label="Alege stilul" onClick={() => setTemplateOpen(true)}>
+          <LayoutTemplate className="size-4" aria-hidden />
+          <span className="hidden sm:inline">Alege stilul</span>
+          <span className="sm:hidden">Modele</span>
+        </Button>
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1 max-sm:[&_button]:px-1.5 max-sm:[&_button]:min-w-9 max-sm:[&_button]:max-w-16 max-sm:[&_button.size-11]:w-9">
           <span className="sr-only" role="status" aria-live="polite">
-            {saving
+            {demoMode ? "Modificările sunt temporare" : saving
               ? "Se salvează invitația"
               : dirty
                 ? "Invitația are modificări nesalvate"
@@ -1429,12 +1533,13 @@ export default function InvitationEditorPage() {
             <span className="hidden md:inline-flex">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size={permanentStructure ? "icon-sm" : "sm"}
                 onClick={toggleInvitationStructure}
                 aria-label={permanentStructure && structurePanelOpen ? "Ascunde structura invitației" : "Arată structura invitației"}
                 aria-pressed={permanentStructure ? structurePanelOpen : undefined}
               >
                 <LayoutPanelLeft className="size-4" aria-hidden />
+                {!permanentStructure && "Secțiuni"}
               </Button>
             </span>
           </Tooltip>
@@ -1452,7 +1557,7 @@ export default function InvitationEditorPage() {
             </span>
           </Tooltip>
           <Tooltip content="Refă · Ctrl+Shift+Z">
-            <span className="hidden min-[360px]:inline-flex">
+            <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -1464,24 +1569,18 @@ export default function InvitationEditorPage() {
               </Button>
             </span>
           </Tooltip>
-          <Button
-            className="hidden xl:inline-flex"
-            variant="ghost"
-            size="sm"
-            onClick={() => setTemplateOpen(true)}
-          >
-            <LayoutTemplate className="size-3.5" aria-hidden />
-            Alege stilul
-          </Button>
-          <Button
-            className="hidden min-[1440px]:inline-flex"
+
+          {!demoMode && <Button
+            className="hidden sm:inline-flex"
+            aria-label="Sincronizare și versiuni"
+            title="Sincronizare și versiuni"
             variant="ghost"
             size="sm"
             onClick={() => setWorkflowOpen(true)}
           >
             <SlidersHorizontal className="size-3.5" aria-hidden />
-            Sincronizare și versiuni
-          </Button>
+            <span className="hidden min-[1440px]:inline">Sincronizare și versiuni</span>
+          </Button>}
           <Button
             className="hidden md:inline-flex"
             variant="ghost"
@@ -1493,6 +1592,15 @@ export default function InvitationEditorPage() {
             <PanelRight className="size-4" aria-hidden />
           </Button>
           {canWrite && !demoMode && currentWorkspace && <StudioImport key={currentWorkspace.id} workspaceId={currentWorkspace.id} active={activeVariant} variants={variants} dirty={dirty} saving={saving} design={snapshot.design} apply={(palette,accent)=>commit({...snapshot,design:{...snapshot.design,palette,accent}})} />}
+          <Button size="sm" variant={demoMode ? "primary" : "outline"}
+            aria-label="Vezi animația de deschidere a invitației" title="Vezi animația de deschidere a invitației" onClick={openRevealPreview}>
+            <PlayCircle className="size-4" aria-hidden />
+            <span className="hidden min-[960px]:inline">Vezi deschiderea</span>
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label="Deschide previzualizarea mare" title="Previzualizare" onClick={() => { setPublicPreviewMode("invitation"); setCanvasPreviewOpen(true); }}>
+            <Maximize2 className="size-4" aria-hidden />
+          </Button>
+          {!demoMode && <>
           <Button
             className="relative"
             variant="outline"
@@ -1528,33 +1636,14 @@ export default function InvitationEditorPage() {
           >
             Publică
           </Button>
+          </>}
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        {permanentStructure ? (
-          <DesktopToolRail
-            activeTab={inspectorTab}
-            leftPanelTab={leftPanelTab}
-            structureOpen={structurePanelOpen}
-            onStructure={() => {
-              if (structurePanelOpen && leftPanelTab === "layers") {
-                setStructurePanelOpen(false);
-                return;
-              }
-              openInvitationStructure("layers");
-            }}
-            onAddSection={() => openInvitationStructure("blocks")}
-            onTemplates={() => setTemplateOpen(true)}
-            onContent={() => showInspectorTab("content")}
-            onDesign={() => showInspectorTab("design")}
-            onExperience={() => showInspectorTab("experience")}
-            onReview={() => showInspectorTab("publish")}
-            onWorkflow={() => setWorkflowOpen(true)}
-          />
-        ) : null}
 
-        {permanentStructure && structurePanelOpen ? <aside className="hidden w-[210px] shrink-0 flex-col border-r border-line bg-surface lg:flex 2xl:w-[240px]" aria-label="Structura invitației">
+        {permanentStructure && structurePanelOpen ? <aside className="hidden w-[242px] shrink-0 flex-col border-r border-line bg-surface min-[960px]:flex xl:w-[266px]" aria-label="Structura invitației">
+
           <CreativeRail
             tab={leftPanelTab}
             onTabChange={setLeftPanelTab}
@@ -1575,102 +1664,43 @@ export default function InvitationEditorPage() {
         </aside> : null}
 
         <section
-          className="flex min-w-0 flex-1 flex-col bg-sunken/60"
+          className="@container flex min-w-0 flex-1 flex-col bg-sunken/60"
           aria-label="Canvasul editorului de invitații"
         >
-          <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-3">
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="size-2 rounded-full bg-success" aria-hidden />
-              <span className="text-xs text-muted">
-                Trage textele pentru a le muta · dublu clic pentru editare
-              </span>
-            </div>
+          <div className="flex min-h-14 shrink-0 items-center justify-between gap-1 border-b border-line bg-surface px-1 @min-[400px]:px-2">
             <SegmentedControl
               ariaLabel="Dispozitiv de previzualizare"
+              className="@max-[365px]:[&>button]:min-w-9 @max-[365px]:[&>button]:px-1"
               value={device}
               onChange={setDevice}
               size="sm"
               options={[
                 {
                   value: "desktop",
-                  label: <span className="hidden min-[360px]:inline">Desktop</span>,
+                  label: <span className="hidden @min-[560px]:inline">Desktop</span>,
                   ariaLabel: "Previzualizare desktop",
                   icon: <Monitor className="size-3.5" />,
                 },
                 {
                   value: "tablet",
-                  label: <span className="hidden min-[360px]:inline">Tabletă</span>,
+                  label: <span className="hidden @min-[560px]:inline">Tabletă</span>,
                   ariaLabel: "Previzualizare tabletă",
                   icon: <Tablet className="size-3.5" />,
                 },
                 {
                   value: "mobile",
-                  label: <span className="hidden min-[360px]:inline">Mobil</span>,
+                  label: <span className="hidden @min-[560px]:inline">Mobil</span>,
                   ariaLabel: "Previzualizare mobilă",
                   icon: <Smartphone className="size-3.5" />,
                 },
               ]}
             />
-            <div className="flex items-center gap-1">
-              <Tooltip content="Vezi cum se deschide invitația">
-                <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Vezi animația de deschidere a invitației"
-                    onClick={openRevealPreview}
-                  >
-                    <PlayCircle className="size-4" aria-hidden />
-                  </Button>
-                </span>
-              </Tooltip>
-              <Tooltip content="Previzualizare la lățime reală">
-                <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Deschide previzualizarea mare"
-                    onClick={() => setCanvasPreviewOpen(true)}
-                  >
-                    <Maximize2 className="size-4" aria-hidden />
-                  </Button>
-                </span>
-              </Tooltip>
-            </div>
-          </div>
-          <div className="hidden md:block lg:hidden">
-            <EditorJourneyBar
-              activeTab={inspectorTab}
-              choosingStyle={templateOpen}
-              onChooseStyle={() => setTemplateOpen(true)}
-              onChooseOpening={() => showInspectorTab("experience")}
-              onEditSections={() => openInvitationStructure("layers")}
-              onPersonalize={() => showInspectorTab("design")}
-              onReview={() => showInspectorTab("publish")}
-            />
-          </div>
-          <EditorMobileQuickBar
-            activeTab={inspectorTab}
-            inspectorOpen={inspectorOpen}
-            onSections={() => openInvitationStructure("layers")}
-            onContent={() => showInspectorTab("content")}
-            onDesign={() => showInspectorTab("design")}
-            onExperience={() => showInspectorTab("experience")}
-          />
-          <div
-            ref={canvasScrollRef}
-            data-testid="invitation-canvas-scroll"
-            className="min-h-0 flex-1 overflow-auto px-3 py-5 sm:p-8"
-          >
-            <div
-              data-testid="invitation-zoom-toolbar"
-              className="sticky left-0 top-0 z-20 mb-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-sunken px-1 text-xs text-muted"
-            >
-              <span className="hidden shrink-0 lg:inline">
-                {Math.round(activeCanvasWidth)} px
-                {canvasOverflows ? " · derulează lateral" : " · încadrat"}
+
+            <div data-testid="invitation-zoom-toolbar" className="flex items-center gap-1 text-xs text-muted">
+              <span className="hidden @min-[760px]:inline">
+                {activeCanvasWidth} px{canvasOverflows ? " · derulează lateral" : ""}
               </span>
-              <div className="mx-auto flex shrink-0 items-center gap-0.5">
+              <div className="flex items-center gap-0.5 @max-[365px]:[&>button]:w-9 @max-[365px]:[&>button]:min-w-9 @max-[365px]:[&>button]:px-0">
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -1685,11 +1715,11 @@ export default function InvitationEditorPage() {
                   onClick={() => updateCanvasZoom(1)}
                   aria-label="Revino la dimensiunea reală de 100%"
                   className={cn(
-                    "min-h-8 min-w-[4.5rem] cursor-pointer rounded-md px-2 font-medium tabular-nums hover:bg-surface hover:text-ink",
+                    "min-h-8 min-w-10 cursor-pointer whitespace-nowrap rounded-md px-2 font-medium tabular-nums hover:bg-surface hover:text-ink",
                     zoom === 1 && "text-brand",
                   )}
                 >
-                  {zoom === "fit" ? "Auto · " : null}
+                  {zoom === "fit" ? <span className="hidden @min-[400px]:inline">Auto · </span> : null}
                   {Math.round(canvasZoom * 100)}%
                 </button>
                 <Button
@@ -1703,24 +1733,37 @@ export default function InvitationEditorPage() {
                 </Button>
                 <Button
                   variant={zoom === "fit" ? "secondary" : "ghost"}
-                  size="sm"
+                  size="sm" title="Încadrează"
                   onClick={() => updateCanvasZoom("fit")}
                   aria-label="Încadrează automat previzualizarea în spațiul disponibil"
                 >
                   <Maximize2 className="size-3.5" aria-hidden />
-                  <span className="hidden min-[360px]:inline">Încadrează</span>
+                  <span className="hidden @min-[470px]:inline">Încadrează</span>
                 </Button>
               </div>
-              <span className="hidden shrink-0 xl:inline">
-                {snapshot.sections.filter((section) => section.visible).length}{" "}
-                secțiuni vizibile
-              </span>
+
             </div>
+          </div>
+          <EditorMobileQuickBar
+            activeTab={inspectorTab}
+            inspectorOpen={inspectorOpen}
+            onSections={() => openInvitationStructure("layers")}
+            onContent={() => showInspectorTab("content")}
+            onDesign={() => showInspectorTab("design")}
+            onExperience={() => showInspectorTab("experience")}
+            onReview={() => showInspectorTab("publish")}
+          />
+          <div
+            ref={canvasScrollRef}
+            data-testid="invitation-canvas-scroll"
+            className="min-h-0 flex-1 overflow-auto p-1 sm:p-3 lg:p-4"
+          >
+
             {/* `w-fit min-w-full` keeps the canvas centered while it fits and
                 makes both edges reachable once it is wider than the panel. */}
             <div className="mx-auto flex w-fit min-w-full flex-col">
               <div
-                className="mx-auto shrink-0"
+                className="mx-auto shrink-0 shadow-overlay"
                 style={{ width: activeCanvasWidth, zoom: canvasZoom }}
               >
                 <InvitationCanvas
@@ -1737,14 +1780,14 @@ export default function InvitationEditorPage() {
                     else setInspectorOpen(true);
                   }}
                   activeContent={selectedContentKey ? { sectionId: selectedId, key: selectedContentKey } : null}
-                  onContentFocus={(id, key, mode) => {
+                  onContentFocus={(id, key) => {
                     setSelectedId(id);
                     setSelectedContentKey(key);
                     setInspectorTab("content");
                     if (permanentInspector) setInspectorPanelOpen(true);
-                    else if (mode === "structured") setInspectorOpen(true);
+                    else setInspectorOpen(true);
                   }}
-                  onUpdateSection={updateSection}
+
                   onMoveContent={(sectionId, key, position) => {
                     const section = snapshot.sections.find(
                       (item) => item.id === sectionId,
@@ -1885,7 +1928,8 @@ export default function InvitationEditorPage() {
         </section>
 
         {permanentInspector && inspectorPanelOpen ? (
-          <aside className="hidden w-[300px] shrink-0 flex-col border-l border-line bg-surface xl:flex 2xl:w-[330px]" aria-label="Inspectorul invitației">
+          <aside className="hidden w-[300px] shrink-0 flex-col border-l border-line bg-surface md:flex 2xl:w-[330px]" aria-label="Inspectorul invitației">
+
             {renderInspector()}
           </aside>
         ) : null}
@@ -1902,7 +1946,7 @@ export default function InvitationEditorPage() {
           onSelect={(id) => {
             selectSectionFromRail(id);
             setSectionsOpen(false);
-            setInspectorOpen(true);
+            if (mobileEditor) setInspectorOpen(true);
           }}
           onMove={moveSection}
           onReorder={reorderSection}
@@ -1916,17 +1960,15 @@ export default function InvitationEditorPage() {
         />
       </Drawer>
 
-      <Drawer
-        open={drawerInspector && inspectorOpen}
-        onClose={() => setInspectorOpen(false)}
-        title="Editează invitația"
-      >
-        {renderInspector()}
-      </Drawer>
 
       <EditorRevealPreview
         open={revealPreviewOpen}
         onClose={() => setRevealPreviewOpen(false)}
+        onRsvp={() => {
+          setRevealPreviewOpen(false);
+          setPublicPreviewMode("rsvp");
+          setCanvasPreviewOpen(true);
+        }}
         snapshot={snapshot}
         device={device}
         coverImageUrl={experienceCoverUrl}
@@ -1953,13 +1995,13 @@ export default function InvitationEditorPage() {
           />
         </div>
         <div className="overflow-auto rounded-xl bg-sunken p-2 sm:p-4">
-          <div className="mx-auto" style={{ width: deviceWidths[device] }}>
+          <div className="mx-auto" style={{ width: deviceWidths[device], maxWidth: device === "mobile" ? "100%" : undefined }}>
             {publicPreviewMode === "invitation" ? (
               <div className="overflow-hidden rounded-xl shadow-overlay">
                 <InvitationRenderer
                   snapshot={snapshot}
                   resolveMedia={resolveMedia}
-                  rsvpHref="#preview-rsvp"
+                  onRsvp={() => setPublicPreviewMode("rsvp")}
                 />
               </div>
             ) : publicPreviewMode === "rsvp" ? (
@@ -2071,94 +2113,147 @@ export default function InvitationEditorPage() {
 
       <Modal
         open={templateOpen}
-        onClose={() => setTemplateOpen(false)}
-        title="Alege stilul invitației"
-        description="Alege direcția de design de la care vrei să pornești. Textele și secțiunile tale rămân neschimbate."
+        onClose={choices.comparing ? choices.back : closeTemplatePicker}
+        title={choices.comparing ? undefined : "Alege stilul invitației"}
+        aria-label={choices.comparing ? "Compară modelele" : undefined}
+        hideClose={choices.comparing}
+        description={
+          choices.comparing
+            ? undefined
+            : "Alege un model de pornire. Textele pe care le-ai schimbat rămân ale tale."
+        }
         size="lg"
       >
-        <div className="grid gap-3 sm:grid-cols-2">
-          {invitationTemplates.map((entry) => (
-            <button
-              key={entry.id}
-              onClick={() => {
-                commit({
-                  ...snapshot,
-                  design: { ...entry.design },
-                  experience:
-                    entry.id === "nocturne"
-                      ? {
-                          ...snapshot.experience,
-                          enabled: true,
-                          style: "envelope",
-                          panelColor: "#3B183F",
-                          backgroundColor: "#180F1C",
-                          accentColor: "#F06449",
-                          durationMs: 2300,
-                        }
-                      : snapshot.experience,
-                });
-                setTemplateOpen(false);
-              }}
-              className={cn(
-                "cursor-pointer overflow-hidden rounded-xl border-2 text-left transition-colors",
-                snapshot.design.template === entry.id
-                  ? "border-brand"
-                  : "border-line hover:border-line-strong",
-              )}
-            >
-              <div
-                className="relative flex h-28 items-center justify-center overflow-hidden"
-                style={{
-                  backgroundColor: entry.design.background,
-                  ...(entry.id === "nocturne"
-                    ? {
-                        backgroundImage:
-                          'linear-gradient(90deg, rgb(24 15 28 / 32%), rgb(24 15 28 / 8%)), url("/invitation-art/nocturne-glass.webp")',
-                        backgroundPosition: "center 64%",
-                        backgroundSize: "cover",
+        {choices.comparing ? (
+          <div
+            className="mx-auto"
+            style={{ maxWidth: "clamp(320px, calc(92dvh - 350px), 620px)" }}
+          >
+            <TemplateComparison
+              choices={choices}
+              initialMode={readOpening(snapshot.experience.opening)}
+              snapshot={snapshot}
+              resolveMedia={resolveMedia}
+              onApply={applyModel}
+            />
+          </div>
+        ) : (
+          <>
+            <TemplateFilterBar
+              choices={choices}
+              filters={templateFilters}
+              onChange={setTemplateFilters}
+              results={templateResults}
+              total={invitationTemplates.length}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 min-[375px]:grid-cols-2 sm:col-span-2 sm:grid-cols-3">
+                {matchingTemplates.map((entry) => {
+                  const { id, design } = entry;
+                  if (!isScene(id)) return null;
+                  return (
+                    <TemplateCard key={id} template={entry} choices={choices}>
+                      <button
+                        type="button"
+                        aria-pressed={snapshot.design.template === id}
+                        onClick={() => applyModel(applyInvitationTemplate(snapshot, design))}
+                        className="group cursor-pointer overflow-hidden rounded-xl border-2 border-line text-left hover:border-brand aria-pressed:border-brand"
+                      >
+                        <span className="flex aspect-[3/2] overflow-hidden" aria-hidden>
+                          <Image
+                            src={`/invitation-art/${id}-preview.webp`}
+                            alt=""
+                            width={480}
+                            height={320}
+                            loading="lazy"
+                            unoptimized
+                            className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                          />
+                        </span>
+                        <span className="block p-3 text-sm font-semibold text-ink">
+                          {scenes[id].name}
+                          <span className="mt-1 block text-xs font-normal text-muted">
+                            {scenes[id].description}
+                          </span>
+                        </span>
+                      </button>
+                    </TemplateCard>
+                  );
+                })}
+              </div>
+              {matchingTemplates
+                .filter((entry) => !isScene(entry.id))
+                .map((entry) => (
+                  <TemplateCard key={entry.id} template={entry} choices={choices}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        applyModel(applyInvitationTemplate(snapshot, entry.design))
                       }
-                    : {}),
-                }}
-              >
-                {entry.id === "nocturne" ? (
-                  <span className="absolute left-2 top-2 bg-[#F06449] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#251629]">
-                    Nou · cinematic
-                  </span>
-                ) : null}
-                <div
-                  className={cn(
-                    "border px-8 py-5 text-center",
-                    radiusClass(entry.design.radius),
-                  )}
-                  style={{
-                    backgroundColor: entry.design.surface,
-                    borderColor: `${entry.design.accent}30`,
-                  }}
-                >
-                  <p
-                    className={cn(
-                      "text-xl",
-                      entry.design.headingFont === "display"
-                        ? "font-display"
-                        : "font-sans font-semibold",
-                    )}
-                    style={{ color: entry.design.accent }}
-                  >
-                    A & M
-                  </p>
-                  <div
-                    className="mx-auto mt-2 h-px w-10"
-                    style={{ backgroundColor: entry.design.accent }}
-                  />
-                </div>
-              </div>
-              <div className="px-3 py-3">
-                <p className="text-sm font-semibold text-ink">{entry.name}</p>
-                <p className="mt-0.5 text-xs text-muted">{entry.description}</p>
-              </div>
-            </button>
-          ))}
-        </div>
+                      className={cn(
+                        "cursor-pointer overflow-hidden rounded-xl border-2 text-left transition-colors",
+                        snapshot.design.template === entry.id
+                          ? "border-brand"
+                          : "border-line hover:border-line-strong",
+                      )}
+                    >
+                      <div
+                        className="relative flex h-28 items-center justify-center overflow-hidden"
+                        style={{
+                          backgroundColor: entry.design.background,
+                          ...(entry.id === "nocturne"
+                            ? {
+                                backgroundImage:
+                                  'linear-gradient(90deg, rgb(24 15 28 / 32%), rgb(24 15 28 / 8%)), url("/invitation-art/nocturne-glass.webp")',
+                                backgroundPosition: "center 64%",
+                                backgroundSize: "cover",
+                              }
+                            : {}),
+                        }}
+                      >
+                        {entry.id === "nocturne" ? (
+                          <span className="absolute left-2 top-2 bg-[#F06449] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#251629]">
+                            Cinematic
+                          </span>
+                        ) : null}
+                        <div
+                          className={cn(
+                            "border px-8 py-5 text-center",
+                            radiusClass(entry.design.radius),
+                          )}
+                          style={{
+                            backgroundColor: entry.design.surface,
+                            borderColor: `${entry.design.accent}30`,
+                          }}
+                        >
+                          <p
+                            className={cn(
+                              "text-xl",
+                              entry.design.headingFont === "display"
+                                ? "font-display"
+                                : "font-sans font-semibold",
+                            )}
+                            style={{ color: entry.design.accent }}
+                          >
+                            A & M
+                          </p>
+                          <div
+                            className="mx-auto mt-2 h-px w-10"
+                            style={{ backgroundColor: entry.design.accent }}
+                          />
+                        </div>
+                      </div>
+                      <div className="px-3 py-3">
+                        <p className="text-sm font-semibold text-ink">{entry.name}</p>
+                        <p className="mt-0.5 text-xs text-muted">{entry.description}</p>
+                      </div>
+                    </button>
+                  </TemplateCard>
+                ))}
+            </div>
+            <ComparisonTray choices={choices} />
+          </>
+        )}
       </Modal>
 
       <Modal
@@ -2271,129 +2366,6 @@ export default function InvitationEditorPage() {
   );
 }
 
-function DesktopToolRail({
-  activeTab,
-  leftPanelTab,
-  structureOpen,
-  onStructure,
-  onAddSection,
-  onTemplates,
-  onContent,
-  onDesign,
-  onExperience,
-  onReview,
-  onWorkflow,
-}: {
-  activeTab: InspectorTab;
-  leftPanelTab: LeftPanelTab;
-  structureOpen: boolean;
-  onStructure: () => void;
-  onAddSection: () => void;
-  onTemplates: () => void;
-  onContent: () => void;
-  onDesign: () => void;
-  onExperience: () => void;
-  onReview: () => void;
-  onWorkflow: () => void;
-}) {
-  const primaryActions = [
-    {
-      label: "Structură",
-      Icon: LayoutPanelLeft,
-      onClick: onStructure,
-      active: structureOpen && leftPanelTab === "layers",
-    },
-    {
-      label: "Secțiuni",
-      Icon: Plus,
-      onClick: onAddSection,
-      active: structureOpen && leftPanelTab === "blocks",
-    },
-    {
-      label: "Stiluri",
-      Icon: LayoutTemplate,
-      onClick: onTemplates,
-      active: false,
-    },
-  ] as const;
-  const inspectorActions = [
-    {
-      label: "Text",
-      Icon: PencilLine,
-      onClick: onContent,
-      active: activeTab === "content",
-    },
-    {
-      label: "Design",
-      Icon: Palette,
-      onClick: onDesign,
-      active: activeTab === "design",
-    },
-    {
-      label: "Plic",
-      Icon: PlayCircle,
-      onClick: onExperience,
-      active: activeTab === "experience",
-    },
-    {
-      label: "Verifică",
-      Icon: Check,
-      onClick: onReview,
-      active: activeTab === "publish",
-    },
-  ] as const;
-
-  const renderAction = ({
-    label,
-    Icon,
-    onClick,
-    active,
-  }: (typeof primaryActions)[number] | (typeof inspectorActions)[number]) => (
-    <button
-      key={label}
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      aria-pressed={active || undefined}
-      className={cn(
-        "group relative flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold leading-none transition-colors",
-        active
-          ? "bg-brand-softer text-brand-strong"
-          : "text-faint hover:bg-subtle hover:text-ink",
-      )}
-    >
-      {active ? (
-        <span
-          className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-brand"
-          aria-hidden
-        />
-      ) : null}
-      <Icon className="size-[18px]" strokeWidth={1.8} aria-hidden />
-      <span>{label}</span>
-    </button>
-  );
-
-  return (
-    <aside className="hidden w-16 shrink-0 flex-col border-r border-line bg-surface lg:flex" aria-label="Instrumentele studioului">
-      <nav className="flex min-h-0 flex-1 flex-col" aria-label="Instrumente editor">
-        <div className="border-b border-line py-1">
-          {primaryActions.map(renderAction)}
-        </div>
-        <div className="py-1">{inspectorActions.map(renderAction)}</div>
-        <div className="mt-auto border-t border-line py-1">
-          <button
-            type="button"
-            onClick={onWorkflow}
-            className="flex min-h-[58px] w-full cursor-pointer flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold leading-none text-faint transition-colors hover:bg-subtle hover:text-ink"
-          >
-            <SlidersHorizontal className="size-[18px]" strokeWidth={1.8} aria-hidden />
-            <span>Versiuni</span>
-          </button>
-        </div>
-      </nav>
-    </aside>
-  );
-}
 
 function EditorMobileQuickBar({
   activeTab,
@@ -2402,6 +2374,7 @@ function EditorMobileQuickBar({
   onContent,
   onDesign,
   onExperience,
+  onReview,
 }: {
   activeTab: InspectorTab;
   inspectorOpen: boolean;
@@ -2409,22 +2382,24 @@ function EditorMobileQuickBar({
   onContent: () => void;
   onDesign: () => void;
   onExperience: () => void;
+  onReview: () => void;
 }) {
   const actions = [
     ["Secțiuni", LayoutPanelLeft, onSections, false],
     ["Editează", PencilLine, onContent, inspectorOpen && activeTab === "content"],
     ["Stil", Palette, onDesign, inspectorOpen && activeTab === "design"],
     [
-      "Deschidere",
+      "Plic",
       PlayCircle,
       onExperience,
       inspectorOpen && activeTab === "experience",
     ],
+    ["Verifică", Check, onReview, inspectorOpen && activeTab === "publish"],
   ] as const;
 
   return (
     <nav
-      className="grid shrink-0 grid-cols-4 border-b border-line bg-surface md:hidden"
+      className="grid shrink-0 grid-cols-5 border-b border-line bg-surface md:hidden"
       aria-label="Instrumente rapide pentru invitație"
     >
       {actions.map(([label, Icon, onClick, active]) => (
@@ -2448,109 +2423,6 @@ function EditorMobileQuickBar({
   );
 }
 
-function EditorJourneyBar({
-  activeTab,
-  choosingStyle,
-  onChooseStyle,
-  onChooseOpening,
-  onEditSections,
-  onPersonalize,
-  onReview,
-}: {
-  activeTab: InspectorTab;
-  choosingStyle: boolean;
-  onChooseStyle: () => void;
-  onChooseOpening: () => void;
-  onEditSections: () => void;
-  onPersonalize: () => void;
-  onReview: () => void;
-}) {
-  const steps = [
-    {
-      label: "Alege stilul",
-      compactLabel: "Stil",
-      description: "Direcția vizuală",
-      active: choosingStyle,
-      onClick: onChooseStyle,
-    },
-    {
-      label: "Deschiderea",
-      compactLabel: "Deschidere",
-      description: "Plic, panouri sau direct",
-      active: activeTab === "experience",
-      onClick: onChooseOpening,
-    },
-    {
-      label: "Secțiunile",
-      compactLabel: "Secțiuni",
-      description: "Ordine și conținut",
-      active: activeTab === "content" && !choosingStyle,
-      onClick: onEditSections,
-    },
-    {
-      label: "Personalizează",
-      compactLabel: "Design",
-      description: "Culori și tipografie",
-      active: activeTab === "design" && !choosingStyle,
-      onClick: onPersonalize,
-    },
-    {
-      label: "Verifică",
-      compactLabel: "Publicare",
-      description: "Previzualizare și publicare",
-      active: activeTab === "publish" && !choosingStyle,
-      onClick: onReview,
-    },
-  ];
-
-  return (
-    <nav
-      className="shrink-0 border-b border-line bg-subtle/55 px-2 py-2"
-      aria-label="Pașii recomandați pentru construirea invitației"
-    >
-      <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1">
-        {steps.map((step, index) => (
-          <button
-            key={step.label}
-            type="button"
-            onClick={step.onClick}
-            aria-label={`${step.label}: ${step.description}`}
-            aria-current={step.active ? "step" : undefined}
-            className={cn(
-              "flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-1 text-center transition-colors 2xl:min-h-12 2xl:flex-row 2xl:gap-2 2xl:px-3 2xl:text-left",
-              step.active
-                ? "bg-surface text-brand-strong shadow-card"
-                : "text-muted hover:bg-surface/70 hover:text-ink",
-            )}
-          >
-            <span
-              className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold 2xl:size-6 2xl:text-xs",
-                step.active
-                  ? "bg-brand text-on-brand"
-                  : "bg-surface text-faint",
-              )}
-              aria-hidden
-            >
-              {index + 1}
-            </span>
-            <span className="min-w-0">
-              <span className="block w-full truncate text-[10px] font-semibold leading-tight min-[360px]:text-[11px] sm:hidden">
-                {step.compactLabel}
-              </span>
-              <span className="hidden text-xs font-semibold leading-tight sm:block">
-                {step.label}
-              </span>
-              <span className="mt-0.5 hidden text-xs leading-tight text-faint 2xl:block">
-                {step.description}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </nav>
-  );
-}
 
 function CreativeRail({
   tab,
@@ -2706,6 +2578,7 @@ function Inspector({
   onUpdateContentMany,
   onUpdateDesign,
   onUpdateExperience,
+  onUpdateCover,
   coverPreviewUrl,
   onUploadExperienceCover,
   device,
@@ -2721,7 +2594,9 @@ function Inspector({
   canPublish,
   onPreflightAction,
   onPreviewReveal,
+  resolveMedia,
 }: {
+  resolveMedia: (mediaId: string, url?: string) => string;
   compact?: boolean;
   tab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
@@ -2736,6 +2611,7 @@ function Inspector({
   onUpdateContentMany: (values: Record<string, unknown>) => void;
   onUpdateDesign: (update: Partial<InvitationDesign>) => void;
   onUpdateExperience: (update: Partial<InvitationExperienceSettings>) => void;
+  onUpdateCover: (cover: InvitationSection, key: string, value: string) => void;
   coverPreviewUrl: string;
   onUploadExperienceCover: (file: File) => void;
   device: Device;
@@ -2755,6 +2631,7 @@ function Inspector({
   onPreflightAction: (action: InvitationPreflightAction) => void;
   onPreviewReveal: () => void;
 }) {
+  const cover = snapshot.sections.find(section => section.type === "hero" && section.visible);
   return (
     <div className="flex h-full min-h-0 flex-col">
       {!compact ? <div className="grid grid-cols-4 border-b border-line bg-surface px-2 pt-2">
@@ -2783,7 +2660,7 @@ function Inspector({
           </button>
         ))}
       </div> : null}
-      {!compact ? <div className="border-b border-line px-3 py-2 sm:hidden">
+      {tab === "publish" && canPublish ? <div className="border-b border-line px-3 py-2 sm:hidden">
         <Button
           className="w-full"
           variant="ghost"
@@ -2794,9 +2671,11 @@ function Inspector({
           Sincronizare și versiuni
         </Button>
       </div> : null}
-      <div className="min-h-0 flex-1 overscroll-contain overflow-y-auto">
+      <div key={JSON.stringify([tab, selected?.id, selectedContentKey])} className="min-h-0 flex-1 overscroll-contain overflow-y-auto">
+
         {tab === "content" && selected && (
           <SectionInspector
+            resolveMedia={resolveMedia}
             compact={compact}
             section={selected}
             design={snapshot.design}
@@ -2819,12 +2698,28 @@ function Inspector({
         )}
         {tab === "experience" && (
           <InvitationExperiencePanel
+            headline={cover ? text(cover.content.names) : ""}
+            hue={typeof cover?.content.sceneHue === "number" ? cover.content.sceneHue : 0}
+            template={snapshot.design.template}
             experience={snapshot.experience}
             onChange={onUpdateExperience}
             uploading={uploadingMedia}
             onUploadCover={onUploadExperienceCover}
             coverPreviewUrl={coverPreviewUrl}
             onPreviewReveal={onPreviewReveal}
+            coverFields={cover && isScene(snapshot.design.template) && (
+              <div className="mt-4 space-y-3">
+                <Field label="Inscripția de pe copertă">
+                  <Input value={text(cover.content.inscription)}
+                    onChange={event => onUpdateCover(cover, "inscription", event.target.value)} />
+                </Field>
+                <Field label="Îndemn la deschidere">
+                  <Input value={text(cover.content.openLabel)}
+                    placeholder={scenes[snapshot.design.template].action}
+                    onChange={event => onUpdateCover(cover, "openLabel", event.target.value)} />
+                </Field>
+              </div>
+            )}
           />
         )}
         {tab === "publish" && (
@@ -2899,7 +2794,7 @@ function Inspector({
             <Button
               className="w-full"
               disabled={
-                readiness.completed !== readiness.total ||
+                !canPublish || readiness.completed !== readiness.total ||
                 (preflight !== null && !preflight.ready)
               }
               onClick={onPublish}
@@ -3047,7 +2942,9 @@ function SectionInspector({
   onUpdateSection,
   onUpdateContent,
   onUpdateContentMany,
+  resolveMedia,
 }: {
+  resolveMedia: (mediaId: string, url?: string) => string;
   compact?: boolean;
   section: InvitationSection;
   design: InvitationDesign;
@@ -3063,12 +2960,11 @@ function SectionInspector({
   onUpdateContent: (key: string, value: unknown) => void;
   onUpdateContentMany: (values: Record<string, unknown>) => void;
 }) {
-  const fields = invitationEditableFields(section);
-  const activeContentKey =
-    selectedContentKey ?? fields.find((field) => field.direct)?.path ?? null;
+  const activeContentKey = selectedContentKey && invitationEditableField(section, selectedContentKey)
+    ? selectedContentKey : null;
   return (
-    <div className={cn(compact ? "space-y-3 p-3" : "space-y-5 p-4")}>
-      <div className="flex items-center gap-3">
+    <div className={cn(compact ? "space-y-3 p-3" : "space-y-4 p-4")}>
+      {!(compact && activeContentKey) && <div className="flex items-center gap-3">
         <span className="grid size-9 place-items-center rounded-lg bg-brand-softer text-brand-strong">
           {React.createElement(invitationSectionIcon(section), {
             className: "size-4",
@@ -3078,9 +2974,7 @@ function SectionInspector({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink">{section.label}</p>
           <p className="text-xs text-muted">
-            {compact
-              ? "Editare în panou · previzualizare live"
-              : "Editare live în canvas"}
+            {section.visible ? "Apare în invitație" : "Ascunsă pentru invitați"}
           </p>
         </div>
         <Switch
@@ -3088,19 +2982,12 @@ function SectionInspector({
           onCheckedChange={(visible) => onUpdateSection({ visible })}
           aria-label={`Afișează secțiunea ${section.label} în invitație`}
         />
-      </div>
-      {selectedContentKey && !compact ? (
-        <div className="rounded-lg border border-brand/20 bg-brand-softer/60 px-3 py-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-strong">
-            Element selectat
-          </p>
-          <p className="mt-0.5 text-sm font-medium text-ink">
-            {invitationEditableField(section, selectedContentKey)?.label ??
-              "Text din invitație"}
-          </p>
-        </div>
-      ) : null}
+      </div>}
       {activeContentKey ? (
+        <>
+          <button type="button" className="flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-brand" onClick={() => onSelectContentKey(null)}>
+            <ArrowLeft className="size-4" aria-hidden /> Toate câmpurile secțiunii
+          </button>
         <ContextualTextControls
           key={`${section.id}:${activeContentKey}:${device}`}
           compact={compact}
@@ -3114,8 +3001,24 @@ function SectionInspector({
           onUpdateContentMany={onUpdateContentMany}
           onUpdateSection={onUpdateSection}
         />
-      ) : null}
+        </>
+      ) : (
+          <ContentFields
+            resolveMedia={resolveMedia}
+            template={design.template}
+            section={section}
+            selectedContentKey={selectedContentKey}
+            uploadingMedia={uploadingMedia}
+            onUploadImage={onUploadImage}
+            onUpdate={onUpdateContent}
+            onUpdateMany={onUpdateContentMany}
+            onUpdateSection={onUpdateSection}
+          />
+      )}
+      <details className="rounded-xl border border-line p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-ink">Straturi și decorațiuni</summary>
       <EditorLayerStudio
+        illustrated={section.type === "hero" && isScene(design.template)}
         key={`layers:${section.id}`}
         section={section}
         device={device}
@@ -3125,10 +3028,9 @@ function SectionInspector({
         onUpdateContent={onUpdateContent}
         onUploadImage={onUploadImage}
       />
-      <details className="rounded-xl border border-line bg-subtle/30 p-3">
-        <summary className="cursor-pointer text-sm font-semibold text-ink">
-          Toate câmpurile secțiunii
-        </summary>
+      </details>
+      <details className="rounded-xl border border-line p-3">
+        <summary className="cursor-pointer text-sm font-semibold text-ink">Setările secțiunii</summary>
         <div className="mt-4 space-y-4">
           <Field label="Numele secțiunii" hint="Este vizibil doar în editor.">
             <Input
@@ -3136,18 +3038,8 @@ function SectionInspector({
               onChange={(event) => onUpdateSection({ label: event.target.value })}
             />
           </Field>
-          <ContentFields
-            section={section}
-            selectedContentKey={selectedContentKey}
-            uploadingMedia={uploadingMedia}
-            onUploadImage={onUploadImage}
-            onUpdate={onUpdateContent}
-            onUpdateMany={onUpdateContentMany}
-            onUpdateSection={onUpdateSection}
-          />
-        </div>
-      </details>
-      <div className="border-t border-line pt-4">
+
+      {!(section.type === "hero" && isScene(design.template)) && <div className="border-t border-line pt-4">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="size-4 text-brand" />
           <p className="text-sm font-semibold text-ink">Compoziție</p>
@@ -3223,7 +3115,9 @@ function SectionInspector({
           onUploadImage={onUploadImage}
           onUpdateContentMany={onUpdateContentMany}
         />
-      </div>
+          </div>}
+        </div>
+      </details>
     </div>
   );
 }
@@ -3266,7 +3160,8 @@ function ContextualTextControls({
   const [deviceScope, setDeviceScope] =
     React.useState<TextStyleDeviceScope>(device);
   const field = invitationEditableField(section, contentKey);
-  const activeScope = compact ? "element" : scope;
+  const illustrated = section.type === "hero" && isScene(design.template);
+  const activeScope = compact || illustrated ? "element" : scope;
   const rawValue = invitationContentValue(section.content, contentKey);
   const value = text(rawValue);
   const stylesValue =
@@ -3291,6 +3186,24 @@ function ContextualTextControls({
     deviceScope === "all" ? device : deviceScope,
     design,
   );
+  // Illustrated covers scale type with container width and the actual name.
+  // Read the rendered size before the first adjustment instead of guessing it.
+  const [renderedSize, setRenderedSize] = React.useState<number>();
+  React.useLayoutEffect(() => {
+    const node = document.querySelector<HTMLElement>(
+      `[data-invitation-section-id="${cssAttributeValue(section.id)}"] [data-invitation-content-key="${cssAttributeValue(contentKey)}"]`,
+    );
+    if (!node) return;
+    const measure = () => {
+      const px = parseFloat(window.getComputedStyle(node).fontSize);
+      if (Number.isFinite(px)) setRenderedSize(Math.round(px));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [section.id, contentKey, device, design.template, value, section.visible, scopedStyle.fontSize]);
+  if (renderedSize && deviceScope === device) defaults.fontSize = renderedSize;
   const styleValue = <K extends keyof TextElementStyle>(key: K) => {
     const fallback = defaults[
       key as keyof DefaultTextElementStyle
@@ -3344,6 +3257,43 @@ function ContextualTextControls({
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="p-3">
+            <Field
+              label={field?.label ?? "Text"}
+              hint={
+                field?.direct
+                  ? "Poți scrie aici sau direct în invitație."
+                  : "Se aplică pe toate dispozitivele."
+              }
+            >
+              {field?.kind === "multiline" ? (
+                <Textarea
+                  value={value}
+                  onChange={(event) =>
+                    onUpdateContent(contentKey, event.target.value)
+                  }
+                />
+              ) : (
+                <Input
+                  type={
+                    field?.kind === "time"
+                      ? "time"
+                      : field?.kind === "phone"
+                        ? "tel"
+                        : field?.kind === "url"
+                          ? "url"
+                          : field?.kind === "date-time" && value.includes("T")
+                            ? "datetime-local"
+                            : "text"
+                  }
+                  value={value}
+                  onChange={(event) =>
+                    onUpdateContent(contentKey, event.target.value)
+                  }
+                />
+              )}
+            </Field>
+      </div>
       <div className="grid grid-cols-3 border-b border-line">
         {(
           [
@@ -3377,7 +3327,7 @@ function ContextualTextControls({
             <p className="mt-0.5 text-xs text-muted">
               {hasDeviceOverride
                 ? `Poziție personalizată pe ${deviceLabel(device)}`
-                : `Moștenește poziția pe ${deviceLabel(device)}`}
+                : `Poziție implicită pe ${deviceLabel(device)}`}
             </p>
           </div>
           {hasDeviceOverride && deviceScope === device ? (
@@ -3386,7 +3336,7 @@ function ContextualTextControls({
               className="min-h-9 shrink-0 rounded-md px-2 text-xs font-semibold text-brand hover:bg-surface"
               onClick={() => resetStyle()}
             >
-              Șterge override
+              Resetează
             </button>
           ) : (
             <span
@@ -3397,7 +3347,7 @@ function ContextualTextControls({
                   : "bg-surface text-muted",
               )}
             >
-              {hasDeviceOverride ? "Override" : "Moștenit"}
+              {hasDeviceOverride ? "Personalizat" : "Implicit"}
             </span>
           )}
         </div>
@@ -3429,7 +3379,7 @@ function ContextualTextControls({
         ) : null}
         {tab !== "image" && !compact ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex rounded-lg border border-line p-0.5">
+            {!illustrated && <div className="flex rounded-lg border border-line p-0.5">
               {(["element", "section"] as const).map((value) => (
                 <button
                   key={value}
@@ -3445,7 +3395,7 @@ function ContextualTextControls({
                   {value === "element" ? "Element" : "Secțiune"}
                 </button>
               ))}
-            </div>
+            </div>}
             {activeScope === "element" ? (
               <div className="text-right">
                 <Select
@@ -3471,41 +3421,7 @@ function ContextualTextControls({
 
         {tab === "text" && activeScope === "element" ? (
           <>
-            <Field
-              label={field?.label ?? "Text"}
-              hint={
-                field?.direct
-                  ? "Poți scrie aici sau direct în invitație."
-                  : "Valoare structurată, editată în siguranță aici."
-              }
-            >
-              {field?.kind === "multiline" ? (
-                <Textarea
-                  value={value}
-                  onChange={(event) =>
-                    onUpdateContent(contentKey, event.target.value)
-                  }
-                />
-              ) : (
-                <Input
-                  type={
-                    field?.kind === "time"
-                      ? "time"
-                      : field?.kind === "phone"
-                        ? "tel"
-                        : field?.kind === "url"
-                          ? "url"
-                          : field?.kind === "date-time" && value.includes("T")
-                            ? "datetime-local"
-                            : "text"
-                  }
-                  value={value}
-                  onChange={(event) =>
-                    onUpdateContent(contentKey, event.target.value)
-                  }
-                />
-              )}
-            </Field>
+
             <NumericStepper
               label="Mărimea textului"
               value={styleValue("fontSize")}
@@ -3674,7 +3590,7 @@ function ContextualTextControls({
           <>
             {section.type === "hero" ? (
               <MediaUploader
-                title="Schimbă imaginea principală"
+                title={illustrated ? "Fotografie sub ilustrație" : "Schimbă imaginea principală"}
                 fileName={text(section.content.mediaName)}
                 uploading={uploadingMedia}
                 onFile={(file) =>
@@ -3687,13 +3603,13 @@ function ContextualTextControls({
                 }
               />
             ) : null}
-            <SectionBackgroundControls
+            {!illustrated && <SectionBackgroundControls
               section={section}
               onUpdateSection={onUpdateSection}
               uploading={uploadingMedia}
               onUploadImage={onUploadImage}
               onUpdateContentMany={onUpdateContentMany}
-            />
+            />}
           </>
         ) : null}
       </div>
@@ -3841,9 +3757,10 @@ function NumericStepper({
             max={max}
             step={step}
             onBlur={(event) => {
-              const next = Number(event.target.value);
-              event.target.value = String(Number.isFinite(next) ? clamp(next) : value);
-              if (Number.isFinite(next)) onChange(clamp(next));
+              const next = event.target.valueAsNumber;
+              const normalized = Number.isFinite(next) ? clamp(next) : value;
+              event.target.value = String(normalized);
+              if (normalized !== value) onChange(normalized);
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter") event.currentTarget.blur();
@@ -3987,6 +3904,7 @@ function deviceLabel(device: TextStyleDeviceScope) {
 }
 
 function ContentFields({
+  template,
   section,
   selectedContentKey,
   uploadingMedia,
@@ -3994,7 +3912,10 @@ function ContentFields({
   onUpdate,
   onUpdateMany,
   onUpdateSection,
+  resolveMedia,
 }: {
+  resolveMedia: (mediaId: string, url?: string) => string;
+  template: InvitationDesign["template"];
   section: InvitationSection;
   selectedContentKey: string | null;
   uploadingMedia: boolean;
@@ -4066,9 +3987,8 @@ function ContentFields({
           <p className="text-sm font-semibold text-brand-strong">
             Textul copertei
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
-            Editează aici sau direct în previzualizare. Enter confirmă, Shift +
-            Enter adaugă un rând, iar Escape anulează editarea directă.
+          <p className="text-xs leading-relaxed text-muted">
+            Alege un text din invitație ca să-i schimbi aspectul. Trage-l pentru a-l muta.
           </p>
           <div className="mt-4 space-y-3">
             {input("eyebrow", "Supratitlu", "De exemplu: Ne căsătorim")}
@@ -4082,16 +4002,25 @@ function ContentFields({
                 onChange={(event) => onUpdate("names", event.target.value)}
               />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              {input("date", "Data afișată")}
-              {input("venue", "Orașul sau locația")}
-            </div>
+            {input("date", "Data afișată", "16 august 2030")}
+            {isScene(template) && input("hour", "Ora evenimentului", "16:00")}
+            {input("venue", "Orașul sau locația")}
             {area("title", "Mesajul principal")}
             {area("subtitle", "Introducerea")}
             {input("buttonLabel", "Textul butonului RSVP")}
+            {isScene(template) && <>
+              <Field label={`Nuanța ilustrațiilor · ${sceneHue(c.sceneHue)}°`} hint="Se aplică pe copertă, în animație și pe invitație. La 0° revii la original.">
+                <input type="range" min="-180" max="180" step="5" className="w-full min-h-11 accent-[var(--brand)]"
+                  value={sceneHue(c.sceneHue)} onChange={event => onUpdate("sceneHue",Number(event.target.value))} />
+              </Field>
+              {input("agendaLabel", "Legătura spre program")}
+              {input("openLabel", "Îndemn la deschidere", scenes[template].action)}
+              {input("inscription", "Inscripția de pe copertă", template === "luna" ? "Povestea lui" : template === "prisma" ? "Invitație nominală" : "Pentru destinatar")}
+              {template === "luna" && input("introLabel", "Text deasupra titlului", "Vă invităm la")}
+            </>}
           </div>
         </div>
-
+        {!isScene(template) && <>
         <div className="rounded-xl bg-subtle/70 p-3">
           <p className="text-sm font-semibold text-ink">
             Poziția blocului de text
@@ -4199,9 +4128,10 @@ function ContentFields({
             {range("actionsGap", "Înainte de buton", 0, 100, 28, 2)}
           </div>
         </details>
-
+        </>}
         <div>
-          <p className="mb-3 text-sm font-semibold text-ink">Imaginea copertei</p>
+          <p className="mb-3 text-sm font-semibold text-ink">{isScene(template) ? "Fotografie sub ilustrație" : "Imaginea copertei"}</p>
+
           <MediaUploader
             title="Imaginea principală"
             fileName={text(c.mediaName)}
@@ -4236,6 +4166,7 @@ function ContentFields({
             className="min-h-11 w-full accent-[var(--brand)]"
           />
         </Field>
+        {!isScene(template) && (
         <div className="grid grid-cols-2 gap-3">
           <ColorField
             label="Culoarea stratului peste imagine"
@@ -4257,6 +4188,7 @@ function ContentFields({
             />
           </Field>
         </div>
+        )}
         <p className="text-xs leading-5 text-muted">
           Butonul duce automat la pagina RSVP separată. Lasă textul gol și
           ascunde secțiunea RSVP dacă invitația este doar informativă.
@@ -4311,6 +4243,7 @@ function ContentFields({
             ["detail", "Detaliu"],
           ]}
           onChange={(items) => onUpdate("items", items)}
+          onRemove={(index) => onUpdateMany(removeInvitationItem(c, index))}
           selectedContentKey={selectedContentKey}
         />
       </>
@@ -4328,6 +4261,7 @@ function ContentFields({
             ["url", "Link hartă"],
           ]}
           onChange={(items) => onUpdate("items", items)}
+          onRemove={(index) => onUpdateMany(removeInvitationItem(c, index))}
           selectedContentKey={selectedContentKey}
         />
       </>
@@ -4401,8 +4335,10 @@ function ContentFields({
         {input("title", "Titlu")}
         {area("body", "Introducere")}
         <GalleryItems
+            resolveMedia={resolveMedia}
           items={array(c.items)}
           onChange={(items) => onUpdate("items", items)}
+          onRemove={(index) => onUpdateMany(removeInvitationItem(c, index))}
           selectedContentKey={selectedContentKey}
         />
       </>
@@ -4429,6 +4365,7 @@ function ContentFields({
             ["url", "Link"],
           ]}
           onChange={(items) => onUpdate("items", items)}
+          onRemove={(index) => onUpdateMany(removeInvitationItem(c, index))}
           selectedContentKey={selectedContentKey}
         />
       </>
@@ -4445,6 +4382,7 @@ function ContentFields({
             ["answer", "Răspuns"],
           ]}
           onChange={(items) => onUpdate("items", items)}
+          onRemove={(index) => onUpdateMany(removeInvitationItem(c, index))}
           multiline={["answer"]}
           selectedContentKey={selectedContentKey}
         />
@@ -4627,11 +4565,8 @@ function MediaUploader({
   const [dragging, setDragging] = React.useState(false);
   const acceptFiles = React.useCallback(
     (files: File[]) => {
-      const images = files.filter((file) =>
-        ["image/jpeg", "image/png", "image/webp"].includes(file.type),
-      );
-      if (multiple) void onFiles?.(images);
-      else if (images[0]) onFile?.(images[0]);
+      if (multiple) void onFiles?.(files);
+      else if (files[0]) onFile?.(files[0]);
     },
     [multiple, onFile, onFiles],
   );
@@ -4711,12 +4646,16 @@ function MediaUploader({
 }
 
 function GalleryItems({
+  onRemove,
   items,
   onChange,
   selectedContentKey,
+  resolveMedia,
 }: {
+  resolveMedia: (mediaId: string, url?: string) => string;
   items: Array<Record<string, unknown>>;
   onChange: (items: Array<Record<string, unknown>>) => void;
+  onRemove: (index: number) => void;
   selectedContentKey: string | null;
 }) {
   if (!items.length)
@@ -4737,14 +4676,19 @@ function GalleryItems({
               : "border-line",
           )}
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-subtle text-faint">
-            <ImageIcon className="size-4" />
+          <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-md bg-subtle text-faint">
+            {item.mediaId || item.url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={resolveMedia(text(item.mediaId), text(item.url)) || undefined}
+                className="size-full object-cover" alt="" loading="lazy" />
+            ) : <ImageIcon className="size-4" />}
           </span>
           <Input
-            className="h-9"
+            className="h-11"
+            aria-label={`Legenda imaginii ${index + 1}`}
             data-content-field={`items.${index}.caption`}
             value={text(item.caption)}
-            placeholder={text(item.fileName, `Imagine ${index + 1}`)}
+            placeholder="Adaugă o legendă"
             onChange={(event) =>
               onChange(
                 items.map((current, itemIndex) =>
@@ -4757,7 +4701,7 @@ function GalleryItems({
           />
           <button
             onClick={() =>
-              onChange(items.filter((_, itemIndex) => itemIndex !== index))
+              onRemove(index)
             }
             className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md text-faint hover:bg-danger-soft hover:text-danger"
             aria-label={`Șterge imaginea ${index + 1}`}
@@ -5040,6 +4984,7 @@ function SectionBackgroundControls({
 }
 
 function Repeater({
+  onRemove,
   label,
   items,
   fields,
@@ -5052,8 +4997,18 @@ function Repeater({
   fields: Array<[string, string]>;
   multiline?: string[];
   onChange: (items: Array<Record<string, unknown>>) => void;
+  onRemove: (index: number) => void;
   selectedContentKey: string | null;
 }) {
+  const rowsRef = React.useRef<HTMLDivElement>(null);
+  const added = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!added.current) return;
+    added.current = false;
+    const row = rowsRef.current?.lastElementChild;
+    row?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+  }, [items.length]);
   return (
     <div>
       <div className="flex items-center justify-between">
@@ -5061,18 +5016,20 @@ function Repeater({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() =>
+          aria-label={`Adaugă element în ${label}`}
+          onClick={() => {
+            added.current = true;
             onChange([
               ...items,
               Object.fromEntries(fields.map(([key]) => [key, ""])),
-            ])
-          }
+            ]);
+          }}
         >
           <Plus className="size-3.5" />
           Adaugă
         </Button>
       </div>
-      <div className="mt-2 space-y-2">
+      <div className="mt-2 space-y-2" ref={rowsRef}>
         {items.map((item, index) => (
           <div
             key={index}
@@ -5084,7 +5041,7 @@ function Repeater({
               </span>
               <button
                 onClick={() =>
-                  onChange(items.filter((_, itemIndex) => itemIndex !== index))
+                  onRemove(index)
                 }
                 className="grid size-11 cursor-pointer place-items-center rounded-md text-faint hover:bg-danger-soft hover:text-danger"
                 aria-label={`Șterge elementul ${index + 1}`}
@@ -5239,7 +5196,7 @@ function DesignInspector({
             <p className="text-sm font-semibold text-ink">Stilul invitației</p>
             <p className="mt-0.5 text-xs text-muted">
               {
-                invitationTemplates.find((item) => item.id === design.template)
+                isScene(design.template) ? scenes[design.template].name : invitationTemplates.find((item) => item.id === design.template)
                   ?.name
               }
             </p>
@@ -5438,7 +5395,7 @@ function InvitationCanvas({
   resolveMedia,
   onSelect,
   onContentFocus,
-  onUpdateSection,
+
   onUpdateContent,
   onMoveContent,
 }: {
@@ -5455,7 +5412,7 @@ function InvitationCanvas({
     key: string,
     mode?: "direct" | "structured",
   ) => void;
-  onUpdateSection: (id: string, update: Partial<InvitationSection>) => void;
+
   onUpdateContent: (sectionId: string, key: string, value: unknown) => void;
   onMoveContent: (
     sectionId: string,
@@ -5502,59 +5459,7 @@ function InvitationCanvas({
           aria-label={`Editează secțiunea ${section.label}`}
           tabIndex={0}
         >
-          {selectedId === section.id && (
-            <div className="absolute left-1/2 top-3 z-30 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-ink px-1.5 py-1 font-sans text-white shadow-overlay">
-              <span className="max-w-24 truncate px-2 text-[10px] font-semibold">
-                {section.label}
-              </span>
-              <span className="h-4 w-px bg-white/20" />
-              <button
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onUpdateSection(section.id, {
-                    style: { ...section.style, align: "left" },
-                  });
-                }}
-                className={cn(
-                  "grid size-11 place-items-center rounded-md",
-                  section.style.align === "left" && "bg-white/15",
-                )}
-                aria-label="Aliniază la stânga"
-              >
-                <AlignLeft className="size-3.5" aria-hidden />
-              </button>
-              <button
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onUpdateSection(section.id, {
-                    style: { ...section.style, align: "center" },
-                  });
-                }}
-                className={cn(
-                  "grid size-11 place-items-center rounded-md",
-                  section.style.align === "center" && "bg-white/15",
-                )}
-                aria-label="Aliniază la centru"
-              >
-                <AlignCenter className="size-3.5" aria-hidden />
-              </button>
-              <button
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onUpdateSection(section.id, {
-                    style: { ...section.style, align: "right" },
-                  });
-                }}
-                className={cn(
-                  "grid size-11 place-items-center rounded-md",
-                  section.style.align === "right" && "bg-white/15",
-                )}
-                aria-label="Aliniază la dreapta"
-              >
-                <AlignRight className="size-3.5" aria-hidden />
-              </button>
-            </div>
-          )}
+
           {children}
         </div>
       )}
@@ -5574,7 +5479,10 @@ function EditorRsvpPublicPreview({
     .map((item) => text(item.title))
     .filter(Boolean)
     .slice(0, 3);
-  const labels = moments.length ? moments : ["Moment publicat în program"];
+  const labels = moments.length ? moments : ["Participare la eveniment"];
+  const [answers, setAnswers] = React.useState<Record<number, string>>({});
+  const [confirmed, setConfirmed] = React.useState(false);
+  const completed = Object.values(answers).filter(Boolean).length;
 
   return (
     <div
@@ -5587,31 +5495,37 @@ function EditorRsvpPublicPreview({
           Confirmarea invitaților
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          În pagina publică, numele și întrebările sunt completate din linkul
-          personal al destinatarului. Invitația nu apare deasupra formularului.
+          Simulare pe baza programului. Răspunsurile nu se trimit. Formularul real
+          folosește întrebările configurate pentru destinatar.
         </p>
       </div>
       <div className="mt-7">
-        <Progress value={0} max={labels.length} />
+        <Progress value={completed} max={labels.length} />
         <div className="mt-7 space-y-6">
           <section aria-labelledby="preview-rsvp-person">
             <h3 id="preview-rsvp-person" className="font-semibold">
               Persoană din invitație
             </h3>
             <div className="mt-4 space-y-4">
-              {labels.map((label) => (
-                <Field key={label} label={label}>
-                  <Select value="" disabled aria-label={`Răspuns pentru ${label}`}>
+              {labels.map((label, index) => (
+                <Field key={index} label={label}>
+                  <Select value={answers[index] ?? ""} onChange={(event) => {
+                    setConfirmed(false);
+                    setAnswers({ ...answers, [index]: event.target.value });
+                  }} aria-label={`Răspuns pentru ${label}`}>
                     <option value="">Alege răspunsul</option>
+                    <option value="yes">Particip</option>
+                    <option value="no">Nu particip</option>
                   </Select>
                 </Field>
               ))}
               <Field label="Mesaj pentru organizatori">
-                <Textarea disabled placeholder="Mesaj opțional" />
+                <Textarea onChange={() => setConfirmed(false)} placeholder="Mesaj opțional" />
               </Field>
             </div>
           </section>
-          <Button disabled>Salvează RSVP</Button>
+          <Button disabled={completed !== labels.length} onClick={() => setConfirmed(true)}>Simulează confirmarea</Button>
+          {confirmed && <p role="status" className="text-sm text-success">Simulare finalizată. Niciun răspuns nu a fost trimis.</p>}
         </div>
       </div>
     </div>
@@ -5671,6 +5585,17 @@ function EditorGuestFlowPreview() {
  * Text and slider edits belong to one undo step per field; discrete changes
  * such as toggling visibility always get their own.
  */
+// Typing in a row is one undo step. Adding or removing a row is always its own.
+function itemEditKey(section: InvitationSection, next: unknown) {
+  const before = array(section.content.items);
+  const after = array(next);
+  if (before.length !== after.length) return null;
+  const index = after.findIndex((item, i) => item !== before[i]);
+  if (index < 0) return null;
+  const field = Object.keys(after[index]).find(key => after[index][key] !== before[index][key]);
+  return field ? invitationContentCoalesceKey(section.id, `items.${index}.${field}`) : null;
+}
+
 function defaultSectionCoalesceKey(
   id: string,
   update: Partial<InvitationSection>,

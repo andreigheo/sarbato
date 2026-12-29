@@ -1,0 +1,535 @@
+/* Preload the foreground masks before the first tap. */
+.scene:is(
+    [data-model="gramofon"],
+    [data-model="telecabina"],
+    [data-model="lebada"],
+    [data-model="titirez"],
+    [data-model="aerostat"]
+  ):not([data-opening])
+  i:first-child {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+.scene[data-opening]::before {
+  animation-name: clear;
+}
+@keyframes clear {
+  0% {
+    opacity: 1;
+  }
+  7%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening] i:first-child,
+.scene[data-opening]:is(
+    [data-model="inima"],
+    [data-model="ascensor"],
+    [data-model="hortensii"],
+    [data-model="motan"]
+  )
+  i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+}
+
+/* The cabinet's fixed frame stays in front of the courtyard. */
+.scene[data-opening][data-model="inima"]::before {
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    12.7% 19%,
+    12.7% 63%,
+    87.6% 63%,
+    87.6% 19%,
+    12.7% 19%
+  );
+  animation-name: through;
+}
+@keyframes through {
+  21% {
+    transform: none;
+    opacity: 1;
+  }
+  35%,
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+.scene[data-model="inima"] i:first-child {
+  clip-path: inset(19% 49.8% 37% 12.5%);
+  transform-origin: 12.5% 41%;
+  animation-name: hingeLeft;
+}
+.scene[data-model="inima"] i:last-child {
+  clip-path: inset(19% 12.2% 37% 50%);
+  transform-origin: 87.8% 41%;
+  animation-name: hingeRight;
+}
+@keyframes hingeLeft {
+  4% {
+    transform: none;
+  }
+  22% {
+    transform: rotateY(-86deg);
+    opacity: 1;
+  }
+  32%,
+  100% {
+    transform: rotateY(-124deg);
+    opacity: 0;
+  }
+}
+@keyframes hingeRight {
+  1% {
+    transform: none;
+  }
+  20% {
+    transform: rotateY(86deg);
+    opacity: 1;
+  }
+  31%,
+  100% {
+    transform: rotateY(124deg);
+    opacity: 0;
+  }
+}
+
+.scene[data-opening][data-model="gramofon"]::before {
+  animation-name: concert;
+}
+@keyframes concert {
+  10% {
+    opacity: 1;
+  }
+  27%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-model="gramofon"] i:first-child {
+  mask: url("/invitation-art/gramofon-pavilion.svg") center/100% 100% no-repeat;
+  transform-origin: 43% 24%;
+  animation-name: brass;
+}
+@keyframes brass {
+  7% {
+    transform: scale(1.05);
+  }
+  12% {
+    transform: scale(1);
+  }
+  19% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.scene[data-model="gramofon"] i:last-child {
+  inset: 10% 29% 60% 19%;
+  border: 1px solid #fff4b9;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 10px #ffe0a333,
+    0 0 0 25px #ffda7c20;
+  animation-name: echo;
+}
+@keyframes echo {
+  0%,
+  4% {
+    opacity: 0;
+    transform: rotate(32deg) scale(0.5);
+  }
+  9% {
+    opacity: 1;
+  }
+  23%,
+  100% {
+    transform: rotate(32deg) scale(2.3);
+    opacity: 0;
+  }
+}
+
+/* Sliding leaves with a brief glow on the indicator above. */
+.scene[data-opening][data-model="ascensor"]::before {
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    18% 17%,
+    18% 73.5%,
+    82.5% 73.5%,
+    82.5% 17%,
+    18% 17%
+  );
+  animation-name: lobby;
+}
+@keyframes lobby {
+  0%,
+  20% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="ascensor"]::after {
+  content: "";
+  position: absolute;
+  inset: 4% 31% 83%;
+  background: radial-gradient(ellipse at 50% 100%, #ffdd8a, transparent 71%);
+  animation: indicator var(--reveal-duration) both;
+}
+@keyframes indicator {
+  0%,
+  15%,
+  100% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+}
+.scene[data-model="ascensor"] i:first-child {
+  clip-path: inset(17% 49.5% 26.5% 18%);
+  animation-name: slideLeft;
+}
+.scene[data-model="ascensor"] i:last-child {
+  clip-path: inset(17% 17.5% 26.5% 50.4%);
+  animation-name: slideRight;
+}
+@keyframes slideLeft {
+  7% {
+    clip-path: inset(17% 49.5% 26.5% 18%);
+    transform: none;
+  }
+  25%,
+  100% {
+    transform: translateX(-32.5%);
+    clip-path: inset(17% 49.5% 26.5% 50.5%);
+  }
+}
+@keyframes slideRight {
+  7% {
+    clip-path: inset(17% 17.5% 26.5% 50.4%);
+    transform: none;
+  }
+  25%,
+  100% {
+    transform: translateX(32.1%);
+    clip-path: inset(17% 17.5% 26.5% 82.5%);
+  }
+}
+
+.scene[data-opening][data-model="hortensii"]::before {
+  animation-name: exposure;
+}
+@keyframes exposure {
+  0% {
+    clip-path: circle(100% at 50% 32%);
+  }
+  10% {
+    filter: brightness(1.3);
+    clip-path: circle(32% at 50% 32%);
+  }
+  26%,
+  100% {
+    clip-path: circle(0% at 50% 32%);
+    opacity: 0;
+  }
+}
+.scene[data-model="hortensii"] i:first-child {
+  clip-path: polygon(
+    38% 30%,
+    42% 25%,
+    48% 26%,
+    51% 30%,
+    57% 29%,
+    56% 35%,
+    52% 37%,
+    47% 36%,
+    44% 34%
+  );
+  transform-origin: 47% 31%;
+  animation-name: floret;
+}
+.scene[data-model="hortensii"] i:last-child {
+  clip-path: ellipse(8% 4.5% at 26% 28%);
+  transform-origin: 26% 28%;
+  animation-name: petal;
+}
+@keyframes floret {
+  8% {
+    transform: none;
+  }
+  21% {
+    transform: translate(16%, 6%) rotate(70deg);
+    opacity: 1;
+  }
+  42%,
+  100% {
+    transform: translate(34%, 42%) rotate(204deg);
+    opacity: 0;
+  }
+}
+@keyframes petal {
+  10% {
+    transform: none;
+  }
+  23% {
+    transform: translate(-12%, 9%) rotate(-58deg);
+    opacity: 1;
+  }
+  38%,
+  100% {
+    transform: translate(6%, 36%) rotate(-165deg);
+    opacity: 0;
+  }
+}
+
+.scene[data-model="telecabina"] i:first-child {
+  mask: url("/invitation-art/telecabina-urcare.svg") center/100% 100% no-repeat;
+  transform-origin: 52% 25%;
+  animation-name: ascent;
+}
+@keyframes ascent {
+  6% {
+    transform: none;
+  }
+  12% {
+    transform: translate(5%, -1.1%) rotate(4deg);
+  }
+  23% {
+    transform: translate(36%, -7.75%) rotate(-3deg);
+  }
+  37%,
+  100% {
+    transform: translate(78%, -16.8%);
+  }
+}
+.scene[data-model="telecabina"] i:last-child {
+  inset: 25.7% -10% auto;
+  height: 1px;
+  transform: rotate(-23.3deg);
+  background: #253c3e;
+  box-shadow: 0 3px #253c3e;
+  animation-name: cable;
+  z-index: -1;
+}
+@keyframes cable {
+  30% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.scene[data-model="cocosel"] i:first-child {
+  clip-path: ellipse(47.7% 24.3% at 50% 39.4%);
+  transform-origin: 50% 39.4%;
+  animation-name: wheel;
+}
+@keyframes wheel {
+  6% {
+    transform: none;
+  }
+  16% {
+    transform: rotate(-32deg) scale(0.94);
+  }
+  27% {
+    transform: rotate(105deg) scale(0.67);
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: rotate(360deg) scale(0.08);
+    opacity: 0;
+  }
+}
+
+.scene[data-model="lebada"] i:first-child {
+  mask: url("/invitation-art/lebada-aripa.svg") center/100% 100% no-repeat;
+  animation-name: glide;
+}
+@keyframes glide {
+  6% {
+    transform: none;
+  }
+  17% {
+    transform: translate(11%, 2%);
+  }
+  26% {
+    transform: translate(30%, 0);
+    opacity: 1;
+  }
+  44%,
+  100% {
+    transform: translate(82%, 3%);
+    opacity: 0;
+  }
+}
+.scene[data-model="lebada"] i:last-child {
+  inset: 44% 35% 50% 8%;
+  border-radius: 50%;
+  border: 1px solid #fff5de;
+  box-shadow: 0 0 0 6px #fff5de47;
+  animation-name: wake;
+}
+@keyframes wake {
+  0%,
+  6% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+/* The rolling ball pulls back the blanket from right to left. */
+.scene[data-opening][data-model="motan"]::before {
+  mask: linear-gradient(90deg, black 44%, transparent 56%) 0% 50% / 230% 100%
+    no-repeat;
+  animation-name: blanket;
+}
+.scene[data-opening][data-model="motan"] i:first-child {
+  display: none;
+}
+.scene[data-model="motan"] i:last-child {
+  clip-path: ellipse(13% 6.4% at 83% 52%);
+  transform-origin: 83% 52%;
+  animation-name: yarn;
+}
+@keyframes blanket {
+  0%,
+  2% {
+    mask-position: 0% 50%;
+  }
+  10% {
+    mask-position: 48% 50%;
+  }
+  18% {
+    mask-position: 58% 50%;
+  }
+  26% {
+    mask-position: 78% 50%;
+  }
+  37%,
+  100% {
+    mask-position: 100% 50%;
+  }
+}
+@keyframes yarn {
+  9% {
+    transform: none;
+  }
+  18% {
+    transform: translate(-34%, 4%) rotate(-150deg);
+  }
+  26% {
+    transform: translate(-60%, 1%) rotate(-264deg);
+  }
+  38%,
+  100% {
+    transform: translate(-100%, 7%) rotate(-440deg);
+  }
+}
+
+.scene[data-model="titirez"] i:first-child {
+  mask: url("/invitation-art/titirez-lemn.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 70%;
+  animation-name: spin;
+}
+@keyframes spin {
+  6% {
+    transform: none;
+  }
+  11% {
+    transform: rotate(12deg) scaleX(0.94);
+  }
+  16% {
+    transform: rotate(-10deg);
+  }
+  21% {
+    transform: rotate(7deg) scaleX(0.97);
+  }
+  26% {
+    transform: rotate(-5deg);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    transform: rotate(54deg) translateX(53%) scale(0.36);
+    opacity: 0;
+  }
+}
+.scene[data-model="titirez"] i:last-child {
+  inset: 31% 3% 44%;
+  border-radius: 50%;
+  border-top: 2px solid #fff6cf;
+  border-bottom: 2px solid #fff6cf;
+  animation-name: orbit;
+}
+@keyframes orbit {
+  0%,
+  6% {
+    opacity: 0;
+    transform: rotate(-16deg) scale(0.75);
+  }
+  13%,
+  20% {
+    opacity: 0.9;
+  }
+  29%,
+  100% {
+    opacity: 0;
+    transform: rotate(16deg) scale(1.12);
+  }
+}
+
+.scene[data-model="aerostat"] i:first-child {
+  mask: url("/invitation-art/aerostat-nacela.svg") center/100% 100% no-repeat;
+  transform-origin: 50% 38%;
+  animation-name: lift;
+}
+@keyframes lift {
+  6% {
+    transform: none;
+  }
+  13% {
+    transform: translate(-4%, 2%) rotate(-3deg);
+  }
+  25% {
+    transform: translate(8%, -11%) rotate(4deg) scale(0.7);
+  }
+  34% {
+    transform: translate(29%, -22%) scale(0.28);
+    opacity: 1;
+  }
+  43%,
+  100% {
+    transform: translate(37%, -24%) scale(0.045);
+    opacity: 0;
+  }
+}
