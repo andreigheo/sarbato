@@ -60,11 +60,11 @@ Rollback: pornește api/worker/web cu primele două configurații din release-ul
 
 Activat pe serverul curent: `/opt/sarbato/releases/20261023T072435Z-6e24f6c`, symlink `/opt/sarbato/current`. Cod live: `6e24f6c76bf52558a310cec8f4b9ec7abf39a922`. Build ID verificat în container: `G-7m9CbYbC6QNj-kPfxTS`. Nu s-a făcut push Git.
 
-| Serviciu | Imagine activă | ID SHA256 |
-|---|---|---|
-| web | `sarbato-web:ux-20261023-r1` | `4eff30fe8eafe22cb0c36d4f40d67ffe552fd8407d1f258a51bdb891dc65e7b3` |
-| api | `sarbato-api:ux-20261023-r1` | `88cc0273623483599f4b02a4d485d5b4ba55830563931067a8dfca475c5ba569` |
-| worker | `sarbato-worker:ux-20261023-r1` | `305ae84d26c00ddb31e9fccb62cda08bb10227f8b8bf2e6d1fd35df2867682a1` |
+| Serviciu | Imagine activă                  | ID SHA256                                                          |
+| -------- | ------------------------------- | ------------------------------------------------------------------ |
+| web      | `sarbato-web:ux-20261023-r1`    | `4eff30fe8eafe22cb0c36d4f40d67ffe552fd8407d1f258a51bdb891dc65e7b3` |
+| api      | `sarbato-api:ux-20261023-r1`    | `88cc0273623483599f4b02a4d485d5b4ba55830563931067a8dfca475c5ba569` |
+| worker   | `sarbato-worker:ux-20261023-r1` | `305ae84d26c00ddb31e9fccb62cda08bb10227f8b8bf2e6d1fd35df2867682a1` |
 
 Toate cele trei imagini au eticheta OCI cu revizia completă. Nodemailer 10.0.10, proxy-addr 2.0.8, Sharp 0.35.5, Next 16.4.1, React 19.2.9 și Node 22.23.4 au fost verificate în imaginea reală, împreună cu încărcarea clientului Prisma și a contractelor noi. Trivy raportează pentru fiecare imagine 59 alerte HIGH/CRITICAL de sistem, fără patch disponibil; zero alerte de limbaj HIGH/CRITICAL și zero alerte HIGH/CRITICAL cu remediu disponibil. Nu s-au ascuns alerte printr-un fișier ignore.
 

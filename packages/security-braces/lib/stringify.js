@@ -1,18 +1,18 @@
-'use strict';
+"use strict";
 
-const utils = require('./utils');
-const { assertDepth } = require('./depth');
+const utils = require("./utils");
+const { assertDepth } = require("./depth");
 
 module.exports = (ast, options = {}) => {
   assertDepth(ast);
   const stringify = (node, parent = {}) => {
     const invalidBlock = options.escapeInvalid && utils.isInvalidBrace(parent);
     const invalidNode = node.invalid === true && options.escapeInvalid === true;
-    let output = '';
+    let output = "";
 
     if (node.value) {
       if ((invalidBlock || invalidNode) && utils.isOpenOrClose(node)) {
-        return '\\' + node.value;
+        return "\\" + node.value;
       }
       return node.value;
     }

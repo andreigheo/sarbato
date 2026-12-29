@@ -1565,9 +1565,7 @@ test("cardurile de status din hero — urmează ordinea, iconografia și paleta 
     "Vezi lista",
     "Vezi furnizorii",
   ]);
-  await expect(cards.locator("strong")).toHaveText([
-    "—", "—", "—", "—",
-  ]);
+  await expect(cards.locator("strong")).toHaveText(["—", "—", "—", "—"]);
   await expect(cards.first().locator("xpath=..")).toHaveAttribute(
     "data-metric-source",
     "unavailable",

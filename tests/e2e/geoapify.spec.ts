@@ -36,7 +36,7 @@ for (const width of [1280, 360])
     page,
   }) => {
     const browserErrors: string[] = [];
-    page.on("pageerror", error => browserErrors.push(error.message));
+    page.on("pageerror", (error) => browserErrors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
     await authorizePage(page, owner);
     await page.goto("/accommodation");

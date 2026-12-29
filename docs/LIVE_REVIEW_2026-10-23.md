@@ -12,24 +12,24 @@ Nu s-a făcut deploy de cod, upgrade de abonament, plată sau schimbare DNS. Act
 
 ## Mediul real
 
-| Element | Confirmare live |
-| --- | --- |
-| Domeniu | https://sarbato.space |
-| Server actual | 51.195.86.175 / vps-c078631a |
-| Release de bază | /opt/sarbato/releases/20260914T064238Z-0a95835 |
-| Commit de bază | 0a9583507bedd7e98822d906fb58279dc82c060c |
-| Ramură GitHub corespunzătoare | codex/accommodation-expansion-20260910 |
-| GitHub main / checkout local inițial | 4025c7385bb123602e352f8964084de9c82ca823 |
-| Diferență main → baza live | 323 fișiere; main nu trebuie redeployat peste live |
-| Runtime web | Node v22.23.4, Next 16.4.1, verificate în container |
-| Imagini active | security-20261023/*, inventar complet în operational-final.json |
-| PostgreSQL | 127 migrări, fără migrări incomplete; ultima 20260912150000_accommodation_provider_leads |
-| Stare API intern | ready; database/redis connected; worker healthy; outbox dispatching; identitate și referințe verificate |
-| Stare publică | OPERATIONAL |
-| Containere | 8 running; cele 7 cu healthcheck healthy; worker fără healthcheck Docker |
-| Sistem | zero unități systemd failed; circa 4,4 GiB RAM disponibilă |
-| Disc | 81% ocupat, circa 14 GiB disponibili |
-| TLS public | Let's Encrypt, expiră 5 ianuarie 2027 |
+| Element                              | Confirmare live                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Domeniu                              | https://sarbato.space                                                                                   |
+| Server actual                        | 51.195.86.175 / vps-c078631a                                                                            |
+| Release de bază                      | /opt/sarbato/releases/20260914T064238Z-0a95835                                                          |
+| Commit de bază                       | 0a9583507bedd7e98822d906fb58279dc82c060c                                                                |
+| Ramură GitHub corespunzătoare        | codex/accommodation-expansion-20260910                                                                  |
+| GitHub main / checkout local inițial | 4025c7385bb123602e352f8964084de9c82ca823                                                                |
+| Diferență main → baza live           | 323 fișiere; main nu trebuie redeployat peste live                                                      |
+| Runtime web                          | Node v22.23.4, Next 16.4.1, verificate în container                                                     |
+| Imagini active                       | security-20261023/*, inventar complet în operational-final.json                                         |
+| PostgreSQL                           | 127 migrări, fără migrări incomplete; ultima 20260912150000_accommodation_provider_leads                |
+| Stare API intern                     | ready; database/redis connected; worker healthy; outbox dispatching; identitate și referințe verificate |
+| Stare publică                        | OPERATIONAL                                                                                             |
+| Containere                           | 8 running; cele 7 cu healthcheck healthy; worker fără healthcheck Docker                                |
+| Sistem                               | zero unități systemd failed; circa 4,4 GiB RAM disponibilă                                              |
+| Disc                                 | 81% ocupat, circa 14 GiB disponibili                                                                    |
+| TLS public                           | Let's Encrypt, expiră 5 ianuarie 2027                                                                   |
 
 Aliasurile SSH locale sarbato-vps și shared-vps indică adrese vechi. Auditul a folosit accesul existent și host key verificat pentru serverul pe care indică DNS-ul actual.
 
@@ -39,21 +39,21 @@ Versiunile din sursa release-ului și imaginile active diferă: package.json din
 
 Moment de separare: 23 octombrie 2026, 06:15 UTC / 09:15 București.
 
-| Indicator | Valoare înainte de test |
-| --- | ---: |
-| Conturi | 11 |
-| Conturi cu e-mail verificat | 11 |
-| Spații de eveniment | 6 |
-| Invitați | 3 |
-| Momente ale evenimentelor | 9 |
-| Organizații furnizori | 2 |
-| Site-uri de invitații | 3 |
-| Răspunsuri RSVP | 1 |
-| Sarcini | 46 |
-| Campanii | 4 |
-| Ultima înregistrare | 6 octombrie 2026, 17:26 București |
+| Indicator                                      |           Valoare înainte de test |
+| ---------------------------------------------- | --------------------------------: |
+| Conturi                                        |                                11 |
+| Conturi cu e-mail verificat                    |                                11 |
+| Spații de eveniment                            |                                 6 |
+| Invitați                                       |                                 3 |
+| Momente ale evenimentelor                      |                                 9 |
+| Organizații furnizori                          |                                 2 |
+| Site-uri de invitații                          |                                 3 |
+| Răspunsuri RSVP                                |                                 1 |
+| Sarcini                                        |                                46 |
+| Campanii                                       |                                 4 |
+| Ultima înregistrare                            | 6 octombrie 2026, 17:26 București |
 | Ultima autentificare / activitate a sesiunilor | 6 octombrie 2026, 17:26 București |
-| Ultima activitate de produs în activity_items | 6 octombrie 2026 |
+| Ultima activitate de produs în activity_items  |                  6 octombrie 2026 |
 
 Acestea sunt conturi în baza live, nu 11 clienți confirmați. Există date de test și evenimente ale proprietarului; clasificarea fiecărui cont ca test/client necesită contextul proprietarului. Un eveniment vechi are titlul `undefined & undefined`; nu l-am redenumit.
 
@@ -78,24 +78,24 @@ Cont: `andrei+sarbato-audit-20261023@futureforgelabs.dev`, nume `Test Sarbato Or
 
 Eveniment: `TEST AUDIT LIVE — 23 octombrie 2026`, tip corporate, ID `9a5f8646-4eeb-486e-a1fb-98759bfe0ad1`.
 
-| Flux | Rezultat și limită |
-| --- | --- |
-| Înregistrare | PASS, cont persistat în baza live |
-| E-mail | PASS, mesaj real primit în Inbox-ul conectat; SPF și DKIM pass |
-| Verificarea adresei | PASS, link de unică folosință consumat; e-mail confirmat |
-| Login | PASS, sesiune autentică și acces la onboarding |
-| Creare rapidă eveniment | PASS, eveniment corporate persistat și dashboard disponibil |
-| Sarcină | PASS, creare → reload → atribuire → finalizare; progres 100% vizibil și stare COMPLETED în DB |
-| CRM | PASS, grup și persoană sintetice persistate; niciun contact real terț folosit |
-| Buget | PASS, țintă sintetică 1.000 RON, categorie 250 RON și estimare 100 RON; totalurile se actualizează; nu este plată |
-| Invitație | PASS pentru deschidere și salvare explicită a ciornei; invitația rămâne DRAFT, nepublicată |
-| RSVP | PASS pentru salvarea și publicarea versiunii formularului în evenimentul de test; nicio invitație distribuită |
-| Preflight invitație | Verificarea serverului blochează publicarea până când formularul RSVP este publicat; checklistul de conținut are rezultate fals pozitive, detaliate mai jos |
-| Cazare | FAIL la integrarea externă pentru o căutare de 2 km în jurul Pieței Universității, București; UI spune că OpenStreetMap nu răspunde |
-| Planuri | Mese și transport: ecran de limită Plus; centrul operațional: ecran Pro. Nu am cumpărat un plan |
-| Documente Free | Butoanele Folder nou și Încarcă sunt dezactivate; încărcarea, scanarea și descărcarea nu au fost executate din acest cont |
-| Separare admin | PASS: contul organizatorului ajunge la access-denied pentru platform.dashboard.read; API fără sesiune răspunde 401 |
-| Storage public anonim | PASS: listarea bucketului privat răspunde 403 |
+| Flux                    | Rezultat și limită                                                                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Înregistrare            | PASS, cont persistat în baza live                                                                                                                           |
+| E-mail                  | PASS, mesaj real primit în Inbox-ul conectat; SPF și DKIM pass                                                                                              |
+| Verificarea adresei     | PASS, link de unică folosință consumat; e-mail confirmat                                                                                                    |
+| Login                   | PASS, sesiune autentică și acces la onboarding                                                                                                              |
+| Creare rapidă eveniment | PASS, eveniment corporate persistat și dashboard disponibil                                                                                                 |
+| Sarcină                 | PASS, creare → reload → atribuire → finalizare; progres 100% vizibil și stare COMPLETED în DB                                                               |
+| CRM                     | PASS, grup și persoană sintetice persistate; niciun contact real terț folosit                                                                               |
+| Buget                   | PASS, țintă sintetică 1.000 RON, categorie 250 RON și estimare 100 RON; totalurile se actualizează; nu este plată                                           |
+| Invitație               | PASS pentru deschidere și salvare explicită a ciornei; invitația rămâne DRAFT, nepublicată                                                                  |
+| RSVP                    | PASS pentru salvarea și publicarea versiunii formularului în evenimentul de test; nicio invitație distribuită                                               |
+| Preflight invitație     | Verificarea serverului blochează publicarea până când formularul RSVP este publicat; checklistul de conținut are rezultate fals pozitive, detaliate mai jos |
+| Cazare                  | FAIL la integrarea externă pentru o căutare de 2 km în jurul Pieței Universității, București; UI spune că OpenStreetMap nu răspunde                         |
+| Planuri                 | Mese și transport: ecran de limită Plus; centrul operațional: ecran Pro. Nu am cumpărat un plan                                                             |
+| Documente Free          | Butoanele Folder nou și Încarcă sunt dezactivate; încărcarea, scanarea și descărcarea nu au fost executate din acest cont                                   |
+| Separare admin          | PASS: contul organizatorului ajunge la access-denied pentru platform.dashboard.read; API fără sesiune răspunde 401                                          |
+| Storage public anonim   | PASS: listarea bucketului privat răspunde 403                                                                                                               |
 
 92/92 rute au trecut scriptul smoke din release-ul live. Scriptul confirmă HTTP/HTML după redirect; nu dovedește funcționalitatea operațiilor din fiecare pagină.
 

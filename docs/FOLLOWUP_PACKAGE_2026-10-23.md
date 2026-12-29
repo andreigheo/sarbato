@@ -4,10 +4,10 @@
 
 ## Ce este pe live
 
-| Componentă | Imagine | Revizie |
-| --- | --- | --- |
-| Web | sarbato-web:ux-20261023-r4 | 842e756dde63449323879e96732a100f2dbed82b |
-| API | sarbato-api:ux-20261023-r2 | 1db22173f39f8ba3f974c00e07b79efd55fbcca8 |
+| Componentă      | Imagine                       | Revizie                                  |
+| --------------- | ----------------------------- | ---------------------------------------- |
+| Web             | sarbato-web:ux-20261023-r4    | 842e756dde63449323879e96732a100f2dbed82b |
+| API             | sarbato-api:ux-20261023-r2    | 1db22173f39f8ba3f974c00e07b79efd55fbcca8 |
 | Worker, păstrat | sarbato-worker:ux-20261023-r1 | 6e24f6c76bf52558a310cec8f4b9ec7abf39a922 |
 
 Release activ: `/opt/sarbato/releases/20261023T092756Z-842e756`.

@@ -430,10 +430,11 @@ export class PlanningService {
         const phaseIds = new Map<string, string>();
         const milestoneIds = new Map<string, string>();
         const taskIds = new Map<string, string>();
-        const actingMembership = await transaction.workspaceMembership.findFirst({
-          where: { workspaceId, userId, status: "ACTIVE" },
-          select: { id: true },
-        });
+        const actingMembership =
+          await transaction.workspaceMembership.findFirst({
+            where: { workspaceId, userId, status: "ACTIVE" },
+            select: { id: true },
+          });
         const organizerOwnerTypes = new Set([
           "couple",
           "couple_owner",

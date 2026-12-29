@@ -29,15 +29,15 @@ S-a recreat numai webul, cu Compose v5.6.1, `up -d --wait --wait-timeout 60 --no
 
 S-a folosit evenimentul de test existent, cu titlul `TEST UX — pachet 1 — 23 octombrie 2026`, și sarcina activă fără termen din același workspace. Nu s-au modificat date pentru acest retest.
 
-| Scenariu | Rezultat |
-|---|---|
-| Desktop 1083 px, după refresh | O singură apariție „Fără termen” în cardul recomandării; 0 sarcini depășite. |
-| Selector desktop | Înainte: dreapta 365,86 px, în afara sidebarului de 268 px. După: buton 243 px, de la x=12 la x=255, integral în sidebar. |
-| Meniu deschis | Titlurile complete sunt lizibile pe mai multe rânduri. clientWidth=scrollWidth=262 px, fără depășire. Escape închide meniul și redă focusul selectorului. |
-| Mobil 360×800, după refresh | O singură apariție în card; clientWidth=scrollWidth=350 px (restul lățimii revine barei verticale de derulare), fără derulare orizontală. |
-| Mobil 390×844 | O singură apariție în card; clientWidth=scrollWidth=380 px, fără derulare orizontală. |
-| Responsivitate selector | Sidebarul desktop rămâne ascuns sub breakpointul lg, conform designului existent; meniul și navigarea mobilă nu sunt schimbate. |
-| Consolă browser | Fără erori sau avertismente în verificarea finală. |
+| Scenariu                      | Rezultat                                                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Desktop 1083 px, după refresh | O singură apariție „Fără termen” în cardul recomandării; 0 sarcini depășite.                                                                              |
+| Selector desktop              | Înainte: dreapta 365,86 px, în afara sidebarului de 268 px. După: buton 243 px, de la x=12 la x=255, integral în sidebar.                                 |
+| Meniu deschis                 | Titlurile complete sunt lizibile pe mai multe rânduri. clientWidth=scrollWidth=262 px, fără depășire. Escape închide meniul și redă focusul selectorului. |
+| Mobil 360×800, după refresh   | O singură apariție în card; clientWidth=scrollWidth=350 px (restul lățimii revine barei verticale de derulare), fără derulare orizontală.                 |
+| Mobil 390×844                 | O singură apariție în card; clientWidth=scrollWidth=380 px, fără derulare orizontală.                                                                     |
+| Responsivitate selector       | Sidebarul desktop rămâne ascuns sub breakpointul lg, conform designului existent; meniul și navigarea mobilă nu sunt schimbate.                           |
+| Consolă browser               | Fără erori sau avertismente în verificarea finală.                                                                                                        |
 
 Viewportul a fost resetat la dimensiunea inițială, iar planul a rămas deschis. Capturile și măsurătorile sunt în `artifacts/visual-fixes/`: `desktop-live.png`, `selector-menu-live.png`, `mobile-360-detail-live.png`, `mobile-390-live.png`, `desktop-after.json`, `menu-after.json`, `mobile-360-after.json`, `mobile-390-after.json`. Dovezile de server sunt în `/var/backups/sarbato/visual-fixes-20261023`.
 

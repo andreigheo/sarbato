@@ -1,0 +1,55 @@
+name: Sarbato invitation release
+on:
+  push:
+    branches: [codex/invitations-live-20261229]
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      npm_config_workspace_concurrency: 2
+      NEXT_TELEMETRY_DISABLED: 1
+      NEXT_PUBLIC_DEMO_MODE_ENABLED: "false"
+      NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID: GTM-59ST3B86
+      API_INTERNAL_URL: http://api:4000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 22.24.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --child-concurrency=2
+      - run: npm run build
+      - name: Smoke test release routes
+        run: |
+          npm run start -- -H 127.0.0.1 -p 3091 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3091/ >/dev/null
+          SMOKE_BASE_URL=http://127.0.0.1:3091 npm run smoke
+          for route in produs contact despre-noi robots.txt sitemap.xml; do
+            curl -fsS "http://127.0.0.1:3091/$route" >/dev/null
+          done
+      - name: Package compiled application
+        run: |
+          echo "$GITHUB_SHA" >.weddingos-build-id
+          tar --exclude=.next/cache --exclude=.next/trace -czf release.tar.gz .weddingos-build-id .next public apps/{api,worker}/dist packages/{config,contracts,database,jobs}/dist node_modules/.pnpm/@prisma+client@*/node_modules/.prisma/client
+          sha256sum release.tar.gz
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: sarbato-release-${{ github.sha }}
+          path: release.tar.gz
+          retention-days: 1
+          compression-level: 0
+      - run: npm run typecheck
+      - run: pnpm test:web --maxWorkers=2
+      - run: pnpm --filter @weddingos/api test --maxWorkers=2
+      - run: pnpm --filter @weddingos/worker test --maxWorkers=2
