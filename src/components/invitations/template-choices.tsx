@@ -18,8 +18,8 @@ import {
 } from "@/lib/invitations/template-choices";
 import s from "./template-choices.module.css";
 
-const favoritesKey = "sarbato.invitation.favorites.v1";
-const pairKey = "sarbato.invitation.comparison.v1";
+const favoritesStorageName = "sarbato.invitation.favorites.v1";
+const comparisonStorageName = "sarbato.invitation.comparison.v1";
 const change = "sarbato:invitation-choices";
 const empty = () => null;
 function subscribe(refresh: () => void) {
@@ -37,7 +37,7 @@ function subscribe(refresh: () => void) {
 // still allow shortlisting and comparison until the page is closed.
 function useStoredIds(key: string) {
   const store = useCallback(
-    () => (key === favoritesKey ? window.localStorage : window.sessionStorage),
+    () => (key === favoritesStorageName ? window.localStorage : window.sessionStorage),
     [key],
   );
   const [temporary, setTemporary] = useState<TemplateId[]>();
@@ -50,7 +50,7 @@ function useStoredIds(key: string) {
   }, [key, store]);
   const raw = useSyncExternalStore(subscribe, read, empty);
   const ids = useMemo(
-    () => temporary ?? readChoices(raw, key === favoritesKey ? undefined : 2),
+    () => temporary ?? readChoices(raw, key === favoritesStorageName ? undefined : 2),
     [temporary, raw, key],
   );
   function toggle(id: TemplateId) {
@@ -80,9 +80,9 @@ export function useTemplateChoices(
   initialFavorites = false,
   account?: Account,
 ) {
-  const local = useStoredIds(favoritesKey);
+  const local = useStoredIds(favoritesStorageName);
   const favorites = account ?? local;
-  const pair = useStoredIds(account ? pairKey + "." + account.userId : pairKey);
+  const pair = useStoredIds(account ? comparisonStorageName + "." + account.userId : comparisonStorageName);
   const [onlyFavorites, setOnlyFavorites] = useState(initialFavorites);
   const [comparing, setComparing] = useState(false);
   const [full, setFull] = useState(false);
