@@ -116,7 +116,7 @@
       "cross-spawn": "7.1.2",
       "follow-redirects": "1.16.2",
       "glob": "14.0.6",
-      "minimatch@>=9": "11.0.18",
+      "minimatch@>=9": "11.0.31",
       "nodemailer": "10.6.11",
       "protobufjs": "7.6.6",
       "semver@6": "6.3.2",
