@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// Each demo starts in a fresh context. Let Playwright distribute these cases
+// across CI shards without splitting stateful suites in other files.
+test.describe.configure({ mode: "parallel" });
+
 const editor = "/invitations/editor?demo=1";
 
 async function openBook(page: Page) {
@@ -260,7 +264,8 @@ test("Modelele cu plic și primele colecții păstrează toate secțiunile pe p�
       .getByRole("button", { name: "Alege stilul", exact: true })
       .click();
     await modal.getByRole("searchbox").fill(model);
-    await modal.getByRole("button", { name: new RegExp(model) }).click();
+    // Favorite and comparison buttons include the same model in their aria-label.
+    await modal.getByRole("button").filter({ hasText: model }).click();
     const paper = canvas.locator(`[data-template="${id}"]`);
     await expect(paper.locator("[data-invitation-section]")).toHaveCount(8);
     await expect(paper.locator("h1")).toBeVisible();
