@@ -911,7 +911,7 @@ test("E2E 9 — Modify RSVP", async ({ page }) => {
     page.getByRole("link", { name: "Revino la invitație" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("status").filter({ hasText: "indecis" }),
+    page.getByRole("status").filter({ hasText: "încă nu știe" }),
   ).toBeVisible();
   await page.reload();
   await expect(
