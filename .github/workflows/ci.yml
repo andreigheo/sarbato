@@ -10,7 +10,12 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
+    # Each shard has its own database and runs a single browser worker.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
@@ -38,20 +43,24 @@ jobs:
           pnpm db:seed
           pnpm --filter @weddingos/database exec prisma migrate status --schema prisma/schema.prisma
       - name: Prepare isolated integration database
+        if: matrix.shard == 1
         run: pnpm db:test:prepare:integration
       - name: Verify Slice 0/1/2A
+        if: matrix.shard == 1
         run: pnpm verify
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Browser E2E
-        run: pnpm test:e2e
+        env:
+          SARBATO_GEOAPIFY_FIXTURE: "true"
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Reject skipped or retried E2E
         run: node scripts/verify-playwright-hard-gate.mjs
       - name: Upload Playwright evidence
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: playwright-evidence
+          name: playwright-evidence-${{ matrix.shard }}
           path: |
             playwright-report
             test-results

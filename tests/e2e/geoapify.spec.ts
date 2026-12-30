@@ -16,8 +16,9 @@ const ownerDatabase = new PrismaClient({
 type Account = { email: string; userId: string; api: APIRequestContext };
 const contexts: APIRequestContext[] = [];
 let owner: Account, workspaceId: string;
+const fixture = process.env.SARBATO_GEOAPIFY_FIXTURE === "true";
 test.skip(
-  process.env.SARBATO_GEOAPIFY_LIVE_TEST !== "true",
+  !fixture && process.env.SARBATO_GEOAPIFY_LIVE_TEST !== "true",
   "Requires an explicitly enabled Free-tier provider test and private API key.",
 );
 test.describe.configure({ mode: "serial" });
@@ -32,7 +33,7 @@ test.afterAll(async () => {
   await ownerDatabase.$disconnect();
 });
 for (const width of [1280, 360])
-  test(`Geoapify real search and save after refresh ${width}`, async ({
+  test(`Geoapify ${fixture ? "fixture" : "real"} search and save after refresh ${width}`, async ({
     page,
   }) => {
     const browserErrors: string[] = [];
