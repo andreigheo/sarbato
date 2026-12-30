@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Each shard has its own database and runs a single browser worker.
+    # Run the shared checks once, alongside the shorter final shard.
     strategy:
       fail-fast: false
       matrix:
@@ -43,10 +44,10 @@ jobs:
           pnpm db:seed
           pnpm --filter @weddingos/database exec prisma migrate status --schema prisma/schema.prisma
       - name: Prepare isolated integration database
-        if: matrix.shard == 1
+        if: matrix.shard == strategy.job-total
         run: pnpm db:test:prepare:integration
       - name: Verify Slice 0/1/2A
-        if: matrix.shard == 1
+        if: matrix.shard == strategy.job-total
         run: pnpm verify
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
