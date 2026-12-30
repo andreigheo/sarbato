@@ -28,6 +28,7 @@ import {
 } from "@/components/invitations/distribution-center";
 import { CampaignList } from "@/components/invitations/campaign-list";
 import { GuestMessagingCenter } from "@/components/invitations/guest-messaging-center";
+import { ReplyDialog } from "@/components/invitations/reply-sheet";
 import { InvitationRenderer } from "@/components/invitations/invitation-renderer";
 import {
   Badge,
@@ -70,6 +71,7 @@ export default function InvitationsPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { currentWorkspace, bootstrap, demoMode } = useWorkspace();
+  const [replyOpen, setReplyOpen] = React.useState(false);
   const [site, setSite] = React.useState<InvitationSiteResource | null>(null);
   const [campaigns, setCampaigns] = React.useState<CampaignResource[]>([]);
   const [campaignsTruncated, setCampaignsTruncated] = React.useState(false);
@@ -1266,6 +1268,7 @@ export default function InvitationsPage() {
       <Modal
         open={previewOpen}
         onClose={() => {
+          if (replyOpen) return setReplyOpen(false);
           setPreviewOpen(false);
           setPreviewRecipient(null);
         }}
@@ -1284,7 +1287,9 @@ export default function InvitationsPage() {
         {previewSnapshot && currentWorkspace ? (
           <div className="rounded-xl bg-sunken p-2 sm:p-4">
             <div className="mx-auto w-full max-w-[768px] overflow-hidden rounded-xl shadow-overlay">
+              {replyOpen && <ReplyDialog snapshot={previewSnapshot} onClose={() => setReplyOpen(false)} />}
               <InvitationRenderer
+                onRsvp={() => setReplyOpen(true)}
                 snapshot={previewSnapshot}
                 resolveMedia={(mediaId, externalUrl = "") =>
                   mediaId

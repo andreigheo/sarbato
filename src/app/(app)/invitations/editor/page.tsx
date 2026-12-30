@@ -1,6 +1,7 @@
 "use client";
 
 import { editInvitationSection } from "@/lib/invitations/editor-event-date";
+import { ReplyPreview } from "@/components/invitations/reply-sheet";
 import { invitationSaveState } from "@/lib/invitations/editor-save-state";
 import * as React from "react";
 import Image from "next/image";
@@ -2242,7 +2243,7 @@ function InvitationEditor() {
                 />
               </div>
             ) : publicPreviewMode === "rsvp" ? (
-              <EditorRsvpPublicPreview snapshot={snapshot} />
+              <ReplyPreview snapshot={snapshot} />
             ) : (
               <EditorGuestFlowPreview
                 snapshot={snapshot}
@@ -5849,111 +5850,6 @@ function InvitationCanvas({
   );
 }
 
-function EditorRsvpPublicPreview({
-  snapshot,
-  onComplete,
-}: {
-  snapshot: InvitationEditorSnapshot;
-  onComplete?: () => void;
-}) {
-  const schedule = snapshot.sections.find(
-    (section) => section.visible && section.type === "schedule",
-  );
-  const moments = array(schedule?.content.items)
-    .map((item) => text(item.title))
-    .filter(Boolean)
-    .slice(0, 3);
-  const labels = moments.length ? moments : ["Moment publicat în program"];
-  const [responses, setResponses] = React.useState<Record<number, string>>({});
-  const [message, setMessage] = React.useState("");
-  const [submitted, setSubmitted] = React.useState(false);
-  const completed = labels.filter((_, index) => responses[index]).length;
-
-  if (submitted)
-    return (
-      <div className="mx-auto grid min-h-[420px] max-w-3xl place-items-center bg-background px-4 py-8 text-ink sm:px-8">
-        <div className="max-w-md text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-full bg-success-soft text-success">
-            <Check className="size-6" aria-hidden />
-          </span>
-          <h2 className="mt-4 font-brand text-3xl font-semibold tracking-[-0.025em]">
-            Răspuns înregistrat în simulare
-          </h2>
-          <p role="status" className="mt-2 text-sm leading-6 text-muted">
-            Niciun răspuns nu a fost trimis. Simularea nu a înregistrat o deschidere reală.
-          </p>
-          <Button className="mt-5" variant="outline" onClick={() => setSubmitted(false)}>
-            Modifică răspunsul
-          </Button>
-        </div>
-      </div>
-    );
-
-  return (
-    <div
-      id="preview-rsvp"
-      className="mx-auto min-h-[640px] max-w-3xl bg-background px-4 py-8 text-ink sm:px-8 sm:py-12"
-    >
-      <div className="border-b border-line pb-6">
-        <Badge variant="brand">Confirmare RSVP</Badge>
-        <h2 className="mt-4 font-brand text-3xl font-semibold tracking-[-0.025em]">
-          Confirmarea invitaților
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Simulare pe baza programului. Răspunsurile nu se trimit. Formularul real
-          folosește întrebările configurate pentru destinatar.
-        </p>
-      </div>
-      <div className="mt-7">
-        <Progress value={completed} max={labels.length} />
-        <div className="mt-7 space-y-6">
-          <section aria-labelledby="preview-rsvp-person">
-            <h3 id="preview-rsvp-person" className="font-semibold">
-              Persoană din invitație
-            </h3>
-            <div className="mt-4 space-y-4">
-              {labels.map((label, index) => (
-                <Field key={index} label={label}>
-                  <Select
-                    value={responses[index] ?? ""}
-                    onChange={(event) =>
-                      setResponses((current) => ({
-                        ...current,
-                        [index]: event.target.value,
-                      }))
-                    }
-                    aria-label={`Răspuns pentru ${label}`}
-                  >
-                    <option value="">Alege răspunsul</option>
-                    <option value="yes">Particip</option>
-                    <option value="no">Nu particip</option>
-                  </Select>
-                </Field>
-              ))}
-              <Field label="Mesaj pentru organizatori">
-                <Textarea
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  placeholder="Mesaj opțional"
-                />
-              </Field>
-            </div>
-          </section>
-          <Button
-            disabled={completed !== labels.length}
-            onClick={() => {
-              setSubmitted(true);
-              onComplete?.();
-            }}
-          >
-            Simulează confirmarea
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function EditorGuestFlowPreview({
   snapshot,
   resolveMedia,
@@ -6019,7 +5915,7 @@ function EditorGuestFlowPreview({
           </div>
         </div>
       ) : stage === "rsvp" ? (
-        <EditorRsvpPublicPreview
+        <ReplyPreview
           snapshot={snapshot}
           onComplete={() => setStage("result")}
         />

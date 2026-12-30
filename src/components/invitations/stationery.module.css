@@ -150,9 +150,11 @@
 .lining {
   transform: scaleY(0);
   background:
-    var(--art) center 34% / cover,
-    var(--edge);
-  filter: hue-rotate(var(--tint));
+    var(--grain),
+    linear-gradient(to bottom, #12081933, transparent 30%),
+    color-mix(in srgb, var(--dye) 83%, var(--edge));
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow: inset 0 0 0 .4cqw var(--edge);
 }
 .seal {
   width: 23%;
@@ -229,6 +231,8 @@
   height: 60%;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: top;
+}
+.flap {
   background: linear-gradient(
     110deg,
     var(--edge),
@@ -804,4 +808,128 @@
 }
 .packet[data-cut="scallop"] .clasp {
   border-style: dotted;
+}
+
+/* The letter crops a 1:2 painting inside a 3:2 pocket. The film and the
+   print share the same registration point. Personal photos stay untouched. */
+.packet:not([data-card]) .letter::before {
+  background-position: center var(--register);
+}
+.film {
+  position: absolute;
+  pointer-events: none;
+  inset: var(--register) 0 auto;
+  aspect-ratio: 1 / 2;
+  transform: translateY(calc(-1 * var(--register)));
+  filter: hue-rotate(var(--tint));
+}
+[data-card] .film {
+  opacity: .73;
+}
+[data-card="minimal"] .film {
+  opacity:.9;
+}
+[data-moving] .packet[data-card="nocturne"] .letter { animation-name: archLight; }
+[data-moving] .packet[data-card="garden"] .letter { animation-name: leafTurn; transform-origin: 12% 89%; }
+[data-moving] .packet[data-card="editorial"] .letter { animation-name: pageLeft; transform-origin: left center; }
+[data-moving] .packet[data-card="minimal"] .letter { animation-name: hairline; }
+[data-moving] .packet[data-card="minimal"] { animation-name: fade; animation-delay:calc(.49 * var(--reveal-duration));animation-duration:calc(.33 * var(--reveal-duration));}
+@keyframes archLight {
+  0%,8% {clip-path:ellipse(100% 100% at 50% 50%)}
+  29% {clip-path:ellipse(30% 42% at 50% 48%);transform:translateY(-7%)}
+  70%,100% {clip-path:ellipse(88% 100% at 50% 50%);transform:scale(1.87)}
+}
+@keyframes leafTurn {
+  0% {transform:none}
+  29% {transform:rotate(-9deg) rotateY(-27deg)}
+  68%,100% {transform:rotate(7deg) rotateY(70deg) translateX(14%)}
+}
+@keyframes pageLeft {
+  0%,12% {transform:none}
+  32% {transform:rotateY(-36deg);box-shadow:1cqw 2cqw 6cqw #0004}
+  63%,100% {transform:rotateY(-103deg)}
+}
+@keyframes hairline {
+  0%,14% {clip-path:inset(0 round 2cqw)}
+  46%,100% {clip-path:inset(49.8% 0 round 2cqw)}
+}
+[data-moving] .packet:is([data-move="east"],[data-move="west"],[data-move="rush"],[data-move="snap"]) :is(.left,.right) {
+  animation-name: slide;
+}
+[data-moving] .packet:is([data-move="lift"],[data-move="rise"],[data-move="descend"]) :is(.left,.right) {
+  animation-name: counterweight;
+}
+[data-moving] .packet:is([data-move="orbit"],[data-move="swing"],[data-move="tilt"],[data-move="tide"]) :is(.left,.right) {
+  animation-name: fan;
+  transform-origin: center bottom;
+}
+[data-moving] .packet:is([data-move="beat"],[data-move="bounce"],[data-move="burst"]) :is(.left,.right) {
+  animation-name: kick;
+}
+.left { --sign: -1 }
+.right { --sign: 1 }
+@keyframes slide {
+  0%,9% {transform:none}
+  70% {opacity:1}
+  100% {transform:translateX(calc(var(--sign) * 145%));opacity:0}
+}
+@keyframes counterweight {
+  0% { transform:none }
+  65% { opacity:1 }
+  100% {transform:translateY(calc(var(--sign) * 120%));opacity:0}
+}
+@keyframes fan {
+  60% {opacity:1}
+  100% {transform:translateX(calc(var(--sign) * 65%)) rotate(calc(var(--sign) * 78deg)); opacity:0}
+}
+@keyframes kick {
+  25% {transform:rotateY(calc(var(--angle) * .17))}
+  39% {transform:rotateY(calc(var(--angle) * .1))}
+  100% {transform:rotateY(var(--angle));opacity:0}
+}
+[data-moving] .packet[data-reveal-envelope]:is([data-move="east"],[data-move="west"],[data-move="rush"]) {
+  animation-name: dispatch;
+}
+[data-moving] .packet[data-reveal-envelope]:is([data-move="swing"],[data-move="glide"],[data-move="drift"],[data-move="tide"]) {
+  animation-name: rock;
+}
+[data-moving] .packet[data-reveal-envelope]:is([data-move="snap"],[data-move="beat"],[data-move="burst"],[data-move="bounce"]) .letter {
+  animation-name: pop;
+}
+@keyframes dispatch {
+  0%,24% {transform:none}
+  51% {transform:translate(-5%,24%) rotate(-5deg)}
+  85%,100% {transform:translate(31%,92%) rotate(14deg)}
+}
+@keyframes rock {
+  0%,14% {transform:none}
+  30% {transform:rotate(4deg) translateY(3%)}
+  54% {transform:rotate(-4deg) translateY(27%)}
+  95%,100% {transform:translateY(98%) rotate(6deg) scale(1.23)}
+}
+@keyframes pop {
+  0%,32% {transform:none}
+  47% {transform:translateY(-84%) scale(1.09)}
+  55% {transform:var(--lift)}
+  80%,100% {transform:var(--fly)}
+}
+/* Reserve the centre of the printed cards for the monogram. */
+.packet[data-card] .film {
+  inset: 78% 15% auto;
+}
+.packet[data-card="garden"] .film {
+  inset: 63% 2% auto 60%;
+}
+.packet[data-card="nocturne"] .film {
+  inset: 23% 22% auto;
+}
+.packet[data-card="editorial"] .film {
+  inset: 48% 3% auto;
+}
+[data-moving] .packet[data-card="minimal"] .initials {
+  animation: fade calc(.14 * var(--reveal-duration)) ease-in
+    calc(.14 * var(--reveal-duration)) both;
+}
+[data-moving] .packet[data-card] .back {
+  animation: fade calc(.29 * var(--reveal-duration)) both;
 }

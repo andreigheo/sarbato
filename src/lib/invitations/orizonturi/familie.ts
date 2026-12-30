@@ -49,8 +49,8 @@ export const familie = {
       questions: [
         ["Ce putem aduce?", "O fotografie cu voi pentru cartea lui Luca."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 11:00. Prima oprire este la Casa bunicilor.",
+          "Venim și cu cei mici?",
+          "Da, ne-ar ajuta să știm câți copii vin cu voi.",
         ],
       ],
     }),
@@ -107,8 +107,8 @@ export const familie = {
           "Da, am pregătit un album pentru fotografiile prietenilor.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 17:00. Prima oprire este la Grădina familiei.",
+          "E nevoie să spun câteva cuvinte?",
+          "Nu. Puteți împărtăși o amintire sau doar să ascultați.",
         ],
       ],
     }),
@@ -166,8 +166,8 @@ export const familie = {
           "În curte, în clădirea de lângă clopotniță.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 17 iulie 2027, ca să putem pregăti locurile.",
+          "Pot participa doar la slujbă?",
+          "Desigur. Vă rugăm să ne spuneți separat dacă rămâneți la masă.",
         ],
       ],
     }),
@@ -225,8 +225,8 @@ export const familie = {
           "Primele rânduri din dreapta sunt păstrate pentru familii.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:30. Prima oprire este la Biserica Sfânta Familie.",
+          "Cum anunț câți rămânem la prânz?",
+          "La confirmare, treceți numărul celor care rămân după ceremonie.",
         ],
       ],
     }),
@@ -284,8 +284,8 @@ export const familie = {
           "Cu o jumătate de oră înainte de celebrare, la intrarea principală.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 29 iulie 2027.",
+          "Unde ne vedem după ceremonie?",
+          "Ne strângem în curte, împreună cu nașii și familiile.",
         ],
       ],
     }),
@@ -342,8 +342,8 @@ export const familie = {
           "La căminul cultural, înainte de începerea slujbei.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 10 august 2027, ca să putem pregăti locurile.",
+          "Cum pot ajuta la masă?",
+          "Anunțați-ne că doriți să ajutați la servire când confirmați.",
         ],
       ],
     }),
@@ -397,8 +397,8 @@ export const familie = {
           "Avem o poartă albastră și doi meri lângă gard.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 11:00. Prima oprire este la Casa familiei Pop.",
+          "Rămânem și la prânz?",
+          "Vă așteptăm cu drag. Spuneți-ne pentru câți să pregătim masa.",
         ],
       ],
     }),
@@ -452,8 +452,8 @@ export const familie = {
       questions: [
         ["Cadouri pentru toți?", "Anul acesta facem doar schimb de ornamente."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 17 decembrie 2027.",
+          "Cum împărțim felurile de mâncare?",
+          "Scrie-ne ce vrei să aduci, ca să nu pregătim toți același lucru.",
         ],
       ],
     }),
@@ -507,8 +507,8 @@ export const familie = {
       questions: [
         ["Aducem ghetuțe de acasă?", "Le confecționăm împreună la atelier."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 27 noiembrie 2027, ca să putem pregăti locurile.",
+          "Ce poartă copiii la atelier?",
+          "Un șorț peste hainele de joacă, pentru partea de pictură.",
         ],
       ],
     }),
@@ -566,8 +566,8 @@ export const familie = {
           "Da, îl puteți alege în mesajul de confirmare.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 18:30. Prima oprire este la Salonul Lalelelor.",
+          "Cum rezervăm în doi?",
+          "Trimite un singur răspuns, cu ambele nume și preferințele pentru meniu.",
         ],
       ],
     }),
@@ -621,8 +621,8 @@ export const familie = {
       questions: [
         ["Copiii pot veni?", "Da, avem un colț cu hârtie și creioane."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 3 martie 2027.",
+          "Putem sta la aceeași masă?",
+          "Da. Spune-ne cu cine vii, ca să așezăm grupul împreună.",
         ],
       ],
     }),
@@ -679,8 +679,8 @@ export const familie = {
           "Avem culori și pensule pentru toate grupele.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 26 mai 2027, ca să putem pregăti locurile.",
+          "Cum înscriu frații?",
+          "Spune-ne vârsta fiecăruia și câți adulți îi însoțesc.",
         ],
       ],
     }),
@@ -735,8 +735,8 @@ export const familie = {
       questions: [
         ["Există acces fără trepte?", "Da, pe intrarea laterală dinspre parc."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 15:00. Prima oprire este la Casa Generațiilor.",
+          "Cum facem cu transportul bunicilor?",
+          "Anunțați-ne din timp dacă aveți nevoie de transport și câte locuri vă trebuie.",
         ],
       ],
     }),
@@ -794,8 +794,8 @@ export const familie = {
           "Bineînțeles, pregătim brățări și pentru ei.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 6 august 2027.",
+          "Ce joc aduc?",
+          "Alege unul pe care îl jucam în vacanțe. Scrie-ne ce ai ales.",
         ],
       ],
     }),
@@ -853,8 +853,8 @@ export const familie = {
           "A doua zi între 09:00 și 10:00, după micul dejun.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 11 februarie 2027, ca să putem pregăti locurile.",
+          "Poate veni doar pentru seară?",
+          "Da. Anunță-ne dacă rămâne peste noapte și lasă un număr de contact.",
         ],
       ],
     }),
@@ -912,8 +912,8 @@ export const familie = {
           "Nașul adună fotografiile și se ocupă de album.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 16:00. Prima oprire este la Cabana Jepilor.",
+          "Cum împărțim mașinile?",
+          "Spune-ne de unde pleci și câte locuri libere ai.",
         ],
       ],
     }),
@@ -971,8 +971,8 @@ export const familie = {
           "Doar fotografia din prima vacanță, dacă o mai aveți.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 14 martie 2027.",
+          "Dacă nu putem ajunge atunci?",
+          "Propuneți altă oră. Ne dorim să avem timp de povestit pe îndelete.",
         ],
       ],
     }),
@@ -1030,8 +1030,8 @@ export const familie = {
           "Da, vă rugăm să ajungeți cu un sfert de oră înaintea lui Dan.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 6 noiembrie 2027, ca să putem pregăti locurile.",
+          "Pot veni cu cei mici?",
+          "Da, spune-ne câți sunteți ca să pregătim scaunele.",
         ],
       ],
     }),
@@ -1083,8 +1083,8 @@ export const familie = {
       questions: [
         ["Pot veni mai târziu?", "Da, sună-mă când ajungi la poartă."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 18:00. Prima oprire este la Grădina Dariei.",
+          "Cum alegem pizza?",
+          "Trimite-mi sortimentul preferat când îmi spui cu cine vii.",
         ],
       ],
     }),
@@ -1142,8 +1142,8 @@ export const familie = {
           "Vă anunțăm ora actualizată în grupul familiei.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 7 octombrie 2027.",
+          "Pot ajunge direct la masă?",
+          "Da, spune-ne să nu te așteptăm în gară.",
         ],
       ],
     }),

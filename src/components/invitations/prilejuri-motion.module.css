@@ -110,8 +110,6 @@
 }
 .scene[data-opening]:is(
     [data-model="intrebare"],
-    [data-model="butoni"],
-    [data-model="deceniu"],
     [data-model="diamant60"],
     [data-model="mitzvah"]
   )
@@ -131,7 +129,6 @@
 .scene[data-opening]:is(
     [data-model="bratara"],
     [data-model="doistele"],
-    [data-model="secret"],
     [data-model="saptezeci"],
     [data-model="firma"],
     [data-model="banchet"],
@@ -509,4 +506,542 @@
     transparent
   );
   mix-blend-mode: screen;
+}
+
+/* These openings have a physical joint in the illustration. Keep the two
+   cuts registered to the print until their edges begin to separate. */
+.scene[data-opening]:is(
+    [data-model="butoni"],
+    [data-model="veste"],
+    [data-model="promisiuni"],
+    [data-model="deceniu"],
+    [data-model="primazi"],
+    [data-model="secret"],
+    [data-model="bunvenit"],
+    [data-model="portelan20"]
+  )::before {
+  animation-name: release;
+}
+.scene[data-opening]:is(
+    [data-model="butoni"],
+    [data-model="veste"],
+    [data-model="promisiuni"],
+    [data-model="deceniu"],
+    [data-model="primazi"],
+    [data-model="secret"],
+    [data-model="bunvenit"],
+    [data-model="portelan20"]
+  )
+  i {
+  background: var(--cover) center/100% 100% no-repeat;
+  mask: none;
+
+  transform-origin: 30% 42%;
+  --hand: -1;
+  animation-name: pair;
+}
+.scene[data-opening]:is(
+    [data-model="butoni"],
+    [data-model="veste"],
+    [data-model="promisiuni"]
+  )
+  i:last-child {
+  transform-origin: 70% 42%;
+  --hand: 1;
+}
+@keyframes pair {
+  0%,
+  6% {
+    transform: none;
+  }
+  17% {
+    transform: translateX(calc(var(--hand) * 7%))
+      rotateY(calc(var(--hand) * 32deg));
+  }
+  25% {
+    transform: translateX(calc(var(--hand) * 14%))
+      rotateY(calc(var(--hand) * -19deg));
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: translateX(calc(var(--hand) * 57%))
+      rotateY(calc(var(--hand) * 82deg));
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="veste"] i {
+  animation-name: steps;
+}
+.scene[data-opening][data-model="veste"] i:last-child {
+  animation-name: secondStep;
+}
+@keyframes steps {
+  0%,
+  4% {
+    transform: none;
+  }
+  14% {
+    transform: translate(-3%, -9%) rotate(-7deg);
+  }
+  23% {
+    transform: translate(-6%, -5%) rotate(-2deg);
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translate(-31%, -70%) rotate(-18deg);
+    opacity: 0;
+  }
+}
+@keyframes secondStep {
+  0%,
+  11% {
+    transform: none;
+  }
+  21% {
+    transform: translate(5%, -12%) rotate(9deg);
+    opacity: 1;
+  }
+  30% {
+    transform: translate(8%, -8%);
+  }
+  44%,
+  100% {
+    transform: translate(34%, -63%) rotate(22deg);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="promisiuni"] i {
+  animation-name: swan;
+}
+@keyframes swan {
+  0%,
+  5% {
+    transform: none;
+  }
+  12% {
+    transform: translateX(calc(var(--hand) * 5%))
+      rotate(calc(var(--hand) * 7deg));
+  }
+  23% {
+    transform: none;
+    opacity: 1;
+  }
+  41%,
+  100% {
+    transform: translateY(-8%) scale(1.08);
+    opacity: 0;
+  }
+}
+.scene[data-model="deceniu"] {
+  --join: 51%;
+}
+.scene[data-model="primazi"] {
+  --join: 43%;
+}
+.scene[data-model="secret"] {
+  --join: 47%;
+}
+.scene[data-model="bunvenit"] {
+  --join: 46%;
+}
+.scene[data-model="portelan20"] {
+  --join: 51%;
+}
+.scene[data-opening]:is(
+    [data-model="deceniu"],
+    [data-model="primazi"],
+    [data-model="secret"],
+    [data-model="bunvenit"],
+    [data-model="portelan20"]
+  )
+  i:first-child {
+  transform-origin: 50% var(--join);
+  animation-name: lid;
+}
+.scene[data-opening]:is(
+    [data-model="deceniu"],
+    [data-model="primazi"],
+    [data-model="secret"],
+    [data-model="bunvenit"],
+    [data-model="portelan20"]
+  )
+  i:last-child {
+  animation-name: base;
+}
+@keyframes lid {
+  0%,
+  5% {
+    transform: none;
+  }
+  17% {
+    transform: translateY(-8%) rotateX(28deg);
+    opacity: 1;
+  }
+  36%,
+  100% {
+    transform: translateY(-32%) rotateX(99deg);
+    opacity: 0;
+  }
+}
+@keyframes base {
+  0%,
+  12% {
+    transform: none;
+  }
+  24% {
+    transform: translateY(7%);
+    opacity: 1;
+  }
+  44%,
+  100% {
+    transform: translateY(54%);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="primazi"] i:first-child {
+  animation-name: lunch;
+}
+@keyframes lunch {
+  0%,
+  3% {
+    transform: none;
+  }
+  16% {
+    transform: rotateX(-56deg);
+    opacity: 1;
+  }
+  32%,
+  100% {
+    transform: rotateX(-106deg) translateZ(8cqw);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="secret"] i:first-child {
+  animation-name: spring;
+}
+@keyframes spring {
+  0%,
+  5% {
+    transform: none;
+  }
+  15% {
+    transform: translateY(-22%) rotate(12deg);
+  }
+  22% {
+    transform: translateY(-14%) rotate(-9deg);
+    opacity: 1;
+  }
+  39%,
+  100% {
+    transform: translateY(-64%) rotate(32deg);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="bunvenit"] i:first-child {
+  animation-name: stack;
+}
+@keyframes stack {
+  0%,
+  5% {
+    transform: none;
+  }
+  14% {
+    transform: translateY(-11%);
+  }
+  19% {
+    transform: translateY(-3%);
+    opacity: 1;
+  }
+  38%,
+  100% {
+    transform: translateY(-53%) rotate(19deg);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="portelan20"] i:first-child {
+  animation-name: tea;
+}
+@keyframes tea {
+  0%,
+  6% {
+    transform: none;
+  }
+  17% {
+    transform: translate(7%, -11%) rotate(4deg);
+    opacity: 1;
+  }
+  35%,
+  100% {
+    transform: translate(47%, -24%) rotate(15deg);
+    opacity: 0;
+  }
+}
+
+/* Enter the opening between the ring's inner edges, the flower wreath
+   or the growth rings in the wood. */
+.scene[data-opening]:is(
+    [data-model="intrebare"],
+    [data-model="bratara"],
+    [data-model="lemnan"]
+  )
+  i:last-child {
+  background: var(--inside) center/100% 100%;
+  mask: none;
+  transform-origin: var(--eye);
+  animation-name: through;
+}
+.scene[data-model="intrebare"] {
+  --eye: 50% 50%;
+  --bore: 19%;
+}
+.scene[data-model="bratara"] {
+  --eye: 50% 40%;
+  --bore: 14%;
+}
+.scene[data-model="lemnan"] {
+  --eye: 50% 44%;
+  --bore: 7%;
+}
+@keyframes through {
+  0%,
+  9% {
+    clip-path: circle(0% at var(--eye));
+    opacity: 0;
+  }
+  18% {
+    clip-path: circle(var(--bore) at var(--eye));
+    opacity: 1;
+  }
+  35% {
+    clip-path: circle(83% at var(--eye));
+    opacity: 1;
+  }
+  43%,
+  100% {
+    clip-path: circle(100% at var(--eye));
+    opacity: 0;
+  }
+}
+
+@keyframes bell {
+  0% {
+    transform: none;
+  }
+  8% {
+    transform: rotate(-12deg);
+  }
+  16% {
+    transform: rotate(11deg);
+  }
+  23% {
+    transform: rotate(-5deg);
+    opacity: 1;
+  }
+  32% {
+    transform: rotate(3deg) scale(1.16);
+  }
+  43%,
+  100% {
+    transform: translateY(-42%) scale(1.42);
+    opacity: 0;
+  }
+}
+.scene[data-opening][data-model="casetofon"]::before {
+  animation-name: bass;
+}
+@keyframes bass {
+  0%,
+  12%,
+  23% {
+    transform: none;
+  }
+  7%,
+  18% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  35%,
+  100% {
+    transform: scale(1.52);
+    opacity: 0;
+  }
+}
+.scene[data-opening]:is([data-model="masaindoi"], [data-model="nasibotez"])
+  i:last-child {
+  animation-name: warmth;
+  background: radial-gradient(
+    ellipse at var(--point),
+    #fff6bbdb,
+    #ffae2744 27%,
+    transparent 60%
+  );
+  mask: none;
+  mix-blend-mode: screen;
+}
+@keyframes warmth {
+  0% {
+    opacity: 0;
+    transform: scale(0.03);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(0.66);
+  }
+  18% {
+    opacity: 0.76;
+    transform: scale(0.53);
+  }
+  27% {
+    opacity: 1;
+    transform: scale(1.23);
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: scale(2.5);
+  }
+}
+
+/* Isolate the moving objects from their printed grounds. Paths use the
+   cover's 100 × 200 coordinate system. Keep the intact first frame until
+   the tap, then dissolve the empty ground behind each articulated piece. */
+.scene[data-model="promisiuni"] {
+  --ground: #c8afd5;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M50 101 Q37 104 13 100 L4 94 14 95 8 90 18 92 11 84 21 86 15 81 Q27 80 37 92 C27 73 43 63 49 75 L50 82 C44 74 40 70 40 81 S50 92 50 101Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M50 101 C49 93 61 88 61 80 Q60 69 50 82 L52 75 C63 58 74 80 62 94 Q75 79 85 81 L79 85 89 84 82 90 90 89 84 95 96 94 Q86 105 50 101Z'/></svg>");
+}
+.scene[data-model="butoni"] {
+  --ground: #071326;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M11 72 Q11 69 27 68 L26 65 30 65 31 67 Q46 62 44 70 L32 72 33 74 41 73 48 78 50 94 45 102 29 105 21 100 19 84 25 76 29 75 28 72 Q9 78 11 72Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M59 81Q59 78 72 82 L76 81 78 83 Q95 86 90 93 L75 90 74 92 81 94 84 101 81 115 71 121 54 117 50 109 53 94 60 89 70 91 71 87 59 85Z'/></svg>");
+}
+.scene[data-model="veste"] {
+  --ground: #f5b28a;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M49 66 Q46 56 26 60 Q18 61 18 79 L20 85 Q4 99 10 112 Q16 123 34 119 Q48 117 49 105 L50 90Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M51 66 Q53 56 72 60 Q80 61 80 79 L78 85 Q95 99 89 112 Q83 123 66 119 Q51 117 50 105 L50 90Z'/></svg>");
+}
+.scene[data-model="bunvenit"] {
+  --ground: #ffab63;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M29 77Q29 68 36 66 Q37 54 43 54 C29 36 70 35 57 54 Q64 55 64 66 Q70 68 68 77 Q63 83 29 77Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M29 76Q50 84 67 76 Q74 77 73 88 Q78 91 76 100 Q81 102 80 111 Q85 115 84 121 Q89 125 86 133 C82 143 14 144 11 132 Q9 126 14 121 Q13 115 18 111 Q16 104 22 100 Q20 91 26 89 Q24 79 29 76Z'/></svg>");
+}
+.scene[data-model="secret"] {
+  --ground: #4e0858;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M17 63 L26 59 C15 59 20 33 42 51 L43 49 C47 28 71 37 55 49 L70 47 73 55 33 65 24 79 20 72 24 65Z M29 57L39 53 Q23 45 25 54Z M46 51 Q54 37 58 44 Q59 48 46 51Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M24 96L50 90 76 96 76 124 50 135 24 124Z'/><path fill='none' stroke='black' stroke-width='2' d='M44 97 C31 81 70 91 55 92 S35 77 57 83 C71 89 33 82 45 76 S70 80 54 78 S39 67 57 68 C76 70 37 81 43 66'/></svg>");
+}
+.scene[data-model="portelan20"] {
+  --ground: #fcfcff;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M20 70C17 64 76 63 77 71 L76 78 C96 57 99 90 80 93 Q69 94 62 111 Q50 115 37 111 Q26 106 23 84Z M74 81 Q67 97 71 93 C91 88 91 67 78 77 L78 81Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M4 104 Q4 98 27 96 L35 111 Q48 117 62 111 L70 96 Q96 99 93 106 Q90 112 71 119 Q43 129 19 116 Q4 110 4 104Z'/></svg>");
+}
+.scene[data-model="deceniu"] {
+  --ground: #526e87;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M8 98 L12 76 Q13 70 21 70 H79 Q86 70 88 76 L93 98 Q92 104 84 104 H16 Q7 104 8 98Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M8 99 Q9 104 16 104 H84 Q91 104 93 99 L91 115 Q90 120 83 120 H18 Q10 120 9 115Z'/></svg>");
+}
+.scene[data-model="primazi"] {
+  --ground: #f86647;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M15 84 L11 56 Q11 46 20 46 H40 V44 H60 V46 H79 Q90 46 90 56 L85 84Z'/></svg>");
+  --lower: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M15 84 H85 L94 120 Q95 132 89 133 H11 Q5 132 6 120Z'/></svg>");
+}
+.scene[data-model="alumni"] {
+  --ground: #5b0718;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M49 41H52L54 61 Q66 63 66 73 Q68 91 77 103 Q78 109 54 110 L51 115 47 110 Q21 109 23 103 Q33 91 34 73 Q34 63 47 61Z'/></svg>");
+}
+.scene[data-model="doistele"] {
+  --ground: #121b36;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M51 47 C6 69 22 100 31 96 Q17 82 31 78 Q36 70 44 74 Q52 63 51 77 L52 89 Q63 77 64 93 Q81 92 82 106 Q91 103 94 93 C84 151 0 133 7 82 Q11 52 51 47Z'/></svg>");
+}
+.scene[data-model="mossecret"] {
+  --ground: #04251d;
+  --upper: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path fill-rule='evenodd' d='M25 61Q7 46 25 44Q31 44 28 61L34 60 33 51 39 48 40 36 47 36 Q44 22 56 35 Q70 29 66 41 L71 42 69 52 76 56 75 63 Q81 68 74 84 L68 88 66 108 Q91 132 81 145 Q78 155 60 148 L22 134 Q11 129 20 109 L26 80 21 78Z M26 60Q29 44 20 48Q18 52 26 60Z'/></svg>");
+}
+.scene[data-opening]:is(
+    [data-model="promisiuni"],
+    [data-model="butoni"],
+    [data-model="veste"],
+    [data-model="bunvenit"],
+    [data-model="secret"],
+    [data-model="portelan20"],
+    [data-model="deceniu"],
+    [data-model="primazi"],
+    [data-model="alumni"],
+    [data-model="doistele"],
+    [data-model="mossecret"]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, #fff1, transparent 55%), var(--ground);
+  z-index: -1;
+  animation: ground var(--reveal-duration) both;
+}
+@keyframes ground {
+  0%,
+  8% {
+    opacity: 1;
+  }
+  32%,
+  100% {
+    opacity: 0;
+  }
+}
+.scene[data-opening]:is(
+    [data-model="promisiuni"],
+    [data-model="butoni"],
+    [data-model="veste"],
+    [data-model="bunvenit"],
+    [data-model="secret"],
+    [data-model="portelan20"],
+    [data-model="deceniu"],
+    [data-model="primazi"],
+    [data-model="alumni"],
+    [data-model="doistele"],
+    [data-model="mossecret"]
+  )::before {
+  animation-name: release;
+}
+.scene[data-opening]:is(
+    [data-model="promisiuni"],
+    [data-model="butoni"],
+    [data-model="veste"],
+    [data-model="bunvenit"],
+    [data-model="secret"],
+    [data-model="portelan20"],
+    [data-model="deceniu"],
+    [data-model="primazi"],
+    [data-model="alumni"],
+    [data-model="doistele"],
+    [data-model="mossecret"]
+  )
+  i:first-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  mask: var(--upper) center/100% 100% no-repeat;
+}
+.scene[data-opening]:is(
+    [data-model="promisiuni"],
+    [data-model="butoni"],
+    [data-model="veste"],
+    [data-model="bunvenit"],
+    [data-model="secret"],
+    [data-model="portelan20"],
+    [data-model="deceniu"],
+    [data-model="primazi"]
+  )
+  i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  mask: var(--lower) center/100% 100% no-repeat;
+}
+.scene[data-opening][data-model="alumni"] i:first-child {
+  transform-origin: 50% 29%;
+  animation-name: bell;
+}
+.scene[data-opening]:is([data-model="doistele"], [data-model="mossecret"])
+  i:first-child {
+  transform-origin: var(--pivot);
+  animation-name: printLift;
 }

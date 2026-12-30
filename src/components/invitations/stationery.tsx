@@ -9,6 +9,8 @@ import { invitationPrint, orizonturiSans } from "@/lib/invitations/orizonturi";
 import { artDirection } from "@/lib/invitations/atelier";
 import { readTexture } from "@/lib/invitations/stock";
 import { Engraving } from "./engraving";
+import { SceneAction } from "./scene-action";
+import { sceneDirection } from "@/lib/invitations/scene-direction";
 import { WaxSeal } from "./wax-seal";
 import {
   readableTextColor,
@@ -42,7 +44,10 @@ export function invitationInitials(name: string) {
   );
 }
 
-export function Envelope({ paper, name }: { paper: Paper; name: string }) {
+export function Envelope({
+  paper, name, moving = false,
+}: { paper: Paper; name: string; moving?: boolean }) {
+  const direction = sceneDirection(paper.template ?? "");
   const card = paper.opening === "model";
   const panels = paper.opening === "panels";
   const id = paper.template ?? "";
@@ -58,6 +63,7 @@ export function Envelope({ paper, name }: { paper: Paper; name: string }) {
     <span
       className={s.packet}
       data-card={card ? id : undefined}
+      data-move={moving ? direction[0] : undefined}
       data-kind={card ? id : panels ? "panels" : trim}
       data-cut={cut}
       data-material={material}
@@ -78,6 +84,7 @@ export function Envelope({ paper, name }: { paper: Paper; name: string }) {
           "--ink": readableTextColor(paper.backgroundColor),
           "--paper-ink": readableTextColor(paper.panelColor),
           "--art": scene ? sceneImage(scene, 0) : glass,
+          "--register": direction[3] + "%",
           "--picture": scene ? sceneImage(scene, 1) : "none",
           "--tint": sceneHue(paper.hue) + "deg",
         } as CSSProperties
@@ -95,6 +102,11 @@ export function Envelope({ paper, name }: { paper: Paper; name: string }) {
           />
         ) : null}
         {!scene && !photo && <span className={s.initials}>{monogram}</span>}
+        {moving && !photo && (
+          <span className={s.film}>
+            <SceneAction direction={direction} accent={paper.accentColor} />
+          </span>
+        )}
       </span>
       {panels && (
         <>
@@ -183,7 +195,7 @@ export function Stationery({
         disabled={opening}
         onClick={open}
       >
-        <Envelope paper={settings} name={name} />
+        <Envelope paper={settings} name={name} moving={opening} />
         <span className={s.action}>
           {settings.opening === "matched"
             ? "Deschide plicul"

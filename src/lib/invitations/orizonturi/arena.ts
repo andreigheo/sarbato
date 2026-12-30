@@ -49,8 +49,8 @@ export const arena = {
       questions: [
         ["Câte rezerve putem aduce?", "Până la patru pentru fiecare echipă."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:00. Prima oprire este la Stadionul de cartier.",
+          "Cum se stabilesc grupele?",
+          "Tragem la sorți înainte de încălzire, cu toți căpitanii de față.",
         ],
       ],
     }),
@@ -105,8 +105,8 @@ export const arena = {
           "Tribuna dinspre parc are locuri grupate pentru familii.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 11 aprilie 2027.",
+          "Cum rezervăm locuri împreună?",
+          "Trimite numărul total de persoane într-un singur răspuns.",
         ],
       ],
     }),
@@ -163,8 +163,8 @@ export const arena = {
           "Anunțăm noua dată în dimineața turneului.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 7 august 2027, ca să putem pregăti locurile.",
+          "Pot veni fără partener?",
+          "Da. Spune-ne la înscriere și formăm perechile pe plajă.",
         ],
       ],
     }),
@@ -222,8 +222,8 @@ export const arena = {
           "Clubul pune la dispoziție mingi pentru toate probele.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 15:00. Prima oprire este la Sala de joc.",
+          "Cum mă înscriu la dublu?",
+          "Menționează proba și numele partenerului, dacă ai deja unul.",
         ],
       ],
     }),
@@ -280,8 +280,8 @@ export const arena = {
           "Terasa are vedere spre ambele terenuri.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 8 iulie 2027.",
+          "Trebuie să am rachetă?",
+          "Începem prin a împărți rachetele. Spune-ne dacă ai deja una.",
         ],
       ],
     }),
@@ -332,8 +332,8 @@ export const arena = {
       questions: [
         ["Aduc tacul meu?", "Da, iar pentru restul avem tacuri la club."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 15 martie 2027, ca să putem pregăti locurile.",
+          "Cum anunț echipa?",
+          "Scrie numele tuturor jucătorilor în același răspuns.",
         ],
       ],
     }),
@@ -387,8 +387,8 @@ export const arena = {
           "Da, apoi facem o rundă de dublu pentru cei rămași.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 18:00. Prima oprire este la Clubul de pe Colț.",
+          "Am nevoie de un nume de joc?",
+          "Alege numele pe care vrei să îl vezi pe tabelul cu rezultatele.",
         ],
       ],
     }),
@@ -442,8 +442,8 @@ export const arena = {
       questions: [
         ["Unde așteaptă părinții?", "În tribuna mică de la etaj."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 15 mai 2027.",
+          "Cu ce centură vine copilul?",
+          "Cu cea pe care o poartă la antrenament. Noile centuri se acordă la final.",
         ],
       ],
     }),
@@ -495,8 +495,8 @@ export const arena = {
       questions: [
         ["Pot filma?", "Doar fotografia de la final este deschisă publicului."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 8 octombrie 2027, ca să putem pregăti locurile.",
+          "Putem susține un club din tribună?",
+          "Da. Spune-ne ce club susții când ceri locurile.",
         ],
       ],
     }),
@@ -553,8 +553,8 @@ export const arena = {
           "Da, le pregătim la recepție după mărimea indicată.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 10:00. Prima oprire este la Sala Verticală.",
+          "Este un atelier pentru începători?",
+          "Spune-ne ce experiență ai când te înscrii, ca să te îndrumăm spre grupa potrivită.",
         ],
       ],
     }),
@@ -612,8 +612,8 @@ export const arena = {
           "Organizatorii confirmă starea pârtiei cu o seară înainte.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 8 februarie 2027.",
+          "Unde ridic numărul?",
+          "La baza pârtiei, înainte de prima manșă. Spune-ne clubul și grupa de vârstă.",
         ],
       ],
     }),
@@ -671,8 +671,8 @@ export const arena = {
           "Clubul oferă echipamentul și face instructajul înainte de plecare.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 4 iulie 2027, ca să putem pregăti locurile.",
+          "Putem merge doi în același caiac?",
+          "Cere un caiac dublu în răspuns și trece numele amândurora.",
         ],
       ],
     }),
@@ -723,8 +723,8 @@ export const arena = {
       questions: [
         ["Primim busole?", "Avem o busolă pentru fiecare echipă."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:00. Prima oprire este la Poarta Pădurii.",
+          "Cum primim harta?",
+          "O împărțim echipelor la punctul de plecare.",
         ],
       ],
     }),
@@ -779,8 +779,8 @@ export const arena = {
       questions: [
         ["Există dușuri?", "Grupul sanitar este lângă recepția campingului."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 6 august 2027.",
+          "Ce dimensiune de cort anunț?",
+          "Spune-ne pentru câte persoane este cortul și câți veți dormi în el.",
         ],
       ],
     }),
@@ -835,8 +835,8 @@ export const arena = {
       questions: [
         ["Unde las bagajul?", "Avem o zonă de păstrare lângă start."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 13 mai 2027, ca să putem pregăti locurile.",
+          "Pot alerga în ștafetă?",
+          "Da. Specifică la înscriere dacă alergi individual sau în ștafetă.",
         ],
       ],
     }),
@@ -894,8 +894,8 @@ export const arena = {
           "Plasatorii deschid ușile între exerciții.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 16:30. Prima oprire este la Sala Panglica.",
+          "Cum găsesc grupa pe care o susțin?",
+          "Trece numele grupei în răspuns, ca să putem așeza familiile împreună.",
         ],
       ],
     }),
@@ -953,8 +953,8 @@ export const arena = {
           "Da, există și o secțiune deschisă amatorilor.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 3 octombrie 2027.",
+          "Am nevoie de legitimația de club?",
+          "Dacă ești legitimat, menționează clubul când ne trimiți numele complet.",
         ],
       ],
     }),
@@ -1009,8 +1009,8 @@ export const arena = {
       questions: [
         ["Pot însoți un participant?", "Da, poți urmări lecția de pe terasă."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 11 septembrie 2027, ca să putem pregăti locurile.",
+          "Contează dacă joc cu stânga?",
+          "Da, spune-ne cu ce mână joci ca să alegem crosele.",
         ],
       ],
     }),
@@ -1068,8 +1068,8 @@ export const arena = {
           "La intrarea tehnică, cu antrenorii de grupă.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 15:00. Prima oprire este la Velodromul din parc.",
+          "Cum particip ca sportiv?",
+          "Înscrierea pe pistă se face prin club. Aici ne anunți că vei fi prezent.",
         ],
       ],
     }),
@@ -1127,8 +1127,8 @@ export const arena = {
           "Sectorul de lângă pavilion este acoperit.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 10 iunie 2027.",
+          "De unde urmărim finalele?",
+          "Din tribună. Spune câte locuri rezervăm pentru grupul tău.",
         ],
       ],
     }),

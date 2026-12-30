@@ -70,6 +70,9 @@ import type { CinematicRevealSettings } from "./invitation-experience";
 import s from "./scene.module.css";
 import detail from "./scene-original.module.css";
 import copy from "./scene-cover-text.module.css";
+import { sceneDirection } from "@/lib/invitations/scene-direction";
+import { SceneAction } from "./scene-action";
+import action from "./scene-action.module.css";
 
 function motionClass(id: Scene) {
   if (!isJourney(id)) return motion.scene;
@@ -107,8 +110,13 @@ function motionClass(id: Scene) {
 // Measure the actual typeface and line breaks inside each piece of artwork.
 // Transforms during the reveal must not affect these layout measurements.
 function fitCoverText(box: HTMLElement) {
+  // A grid's intrinsic height can exceed the printable strip even when
+  // its children do not overflow the grid itself.
+  const limit = box.dataset.part === "gilding" && box.parentElement
+    ? box.parentElement.clientHeight * 0.145
+    : Infinity;
   const overflows = () =>
-    box.scrollHeight > box.clientHeight + 1 ||
+    box.scrollHeight > Math.min(limit, box.clientHeight) + 1 ||
     box.scrollWidth > box.clientWidth + 1;
   box.style.removeProperty("font-size");
   box.removeAttribute("data-dense");
@@ -158,6 +166,9 @@ export function SceneCover({
   const dedication = inscription || recipientLabel;
   const caption = inscription || "Invitație nominală";
   const original = hasSeparateBackdrop(id);
+  const direction = sceneDirection(id);
+  const [camera, , x, y] = direction;
+  const move = opening && !original && id !== "solar" ? camera : undefined;
   const label = openLabel || scenes[id].action;
   const frame = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -196,7 +207,12 @@ export function SceneCover({
       }
     >
       <div ref={frame} className={`${s.frame} ${copy.frame}`}>
-        <div className={s.inside} aria-hidden>
+        <div
+          className={move ? `${s.inside} ${action.camera}` : s.inside}
+          data-move={move}
+          aria-hidden
+          style={move ? { "--focus": `${x}% ${y}%` } as CSSProperties : undefined}
+        >
           {id === "herbar" && (
             <>
               <div data-part="letter" className={s.letter}>
@@ -225,6 +241,7 @@ export function SceneCover({
               <div className={s.ray} />
             </>
           )}
+          {opening && <SceneAction direction={direction} accent={scenes[id].foil} />}
         </div>
         <div className={s.closed} data-edition={isEdition(id) || undefined}>
           {!original && (
@@ -268,7 +285,12 @@ export function SceneCover({
           )}
           {id === "luna" && (
             <div className={s.book}>
-              <div data-part="gilding" data-fit="14" className={s.gilding}>
+              <div
+                data-part="gilding"
+                data-fit="14"
+                data-long-title={badge.length > 13 || undefined}
+                className={s.gilding}
+              >
                 <em>{inscription || "Povestea lui"}</em>
                 <span>{headline}</span>
               </div>

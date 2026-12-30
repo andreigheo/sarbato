@@ -90,13 +90,13 @@
     transform: scale(0.8);
   }
   25% {
-    opacity: 0.85;
-    transform: scale(4);
+    opacity: 0.41;
+    transform: scale(2.1);
   }
   44%,
   100% {
     opacity: 0;
-    transform: scale(7);
+    transform: scale(3.8);
   }
 }
 

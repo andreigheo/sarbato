@@ -1,0 +1,463 @@
+/* Each move is registered to the focus of the second painting. The camera
+   starts behind the outgoing cover. It slows before the editable text enters. */
+@media (prefers-reduced-motion: no-preference) {
+  .camera[data-move] {
+    transform-origin: var(--focus);
+    animation-duration: var(--reveal-duration);
+    animation-timing-function: cubic-bezier(0.27, 0.07, 0.22, 1);
+    animation-fill-mode: both;
+  }
+}
+.camera[data-move] {
+  overflow: hidden;
+}
+.camera[data-move][data-move="rise"] {
+  animation-name: rise;
+}
+.camera[data-move][data-move="east"] {
+  animation-name: east;
+}
+.camera[data-move][data-move="west"] {
+  animation-name: west;
+}
+.camera[data-move][data-move="lift"] {
+  animation-name: lift;
+}
+.camera[data-move][data-move="descend"] {
+  animation-name: descend;
+}
+.camera[data-move][data-move="dolly"] {
+  animation-name: dolly;
+}
+.camera[data-move][data-move="glide"] {
+  animation-name: glide;
+}
+.camera[data-move][data-move="rush"] {
+  animation-name: rush;
+}
+.camera[data-move][data-move="orbit"] {
+  animation-name: orbit;
+}
+.camera[data-move][data-move="swing"] {
+  animation-name: swing;
+}
+.camera[data-move][data-move="bounce"] {
+  animation-name: bounce;
+}
+.camera[data-move][data-move="tilt"] {
+  animation-name: tilt;
+}
+.camera[data-move][data-move="drift"] {
+  animation-name: drift;
+}
+.camera[data-move][data-move="snap"] {
+  animation-name: snap;
+}
+.camera[data-move][data-move="beat"] {
+  animation-name: beat;
+}
+.camera[data-move][data-move="tide"] {
+  animation-name: tide;
+}
+.camera[data-move][data-move="settle"] {
+  animation-name: settle;
+}
+.camera[data-move][data-move="burst"] {
+  animation-name: burst;
+}
+.camera[data-move][data-move="pulse"] {
+  animation-name: pulse;
+}
+.camera[data-move][data-move="still"] {
+  animation-name: none;
+}
+
+@keyframes rise {
+  0%,
+  24% {
+    transform-origin: 50% 100%;
+    transform: scale(1.27);
+  }
+  65%,
+  100% {
+    transform-origin: 50% 16%;
+    transform: scale(1.04);
+  }
+}
+@keyframes east {
+  0%,
+  19% {
+    transform-origin: 0 50%;
+    transform: scale(1.24);
+  }
+  71%,
+  100% {
+    transform-origin: 94% 50%;
+    transform: scale(1.07);
+  }
+}
+@keyframes west {
+  0%,
+  17% {
+    transform-origin: 100% 50%;
+    transform: scale(1.22);
+  }
+  70%,
+  100% {
+    transform-origin: 12% 50%;
+    transform: scale(1.08);
+  }
+}
+@keyframes lift {
+  0%,
+  18% {
+    transform: translateY(17%) scale(1.19);
+    transform-origin: 50% 100%;
+  }
+  51% {
+    transform: scale(1.03);
+    transform-origin: 50% 66%;
+  }
+  78%,
+  100% {
+    transform: scale(1.16);
+    transform-origin: 50% 18%;
+  }
+}
+@keyframes descend {
+  0%,
+  15% {
+    transform-origin: 50% 0;
+    transform: scale(1.35);
+  }
+  66%,
+  100% {
+    transform-origin: 50% 75%;
+    transform: scale(1.05);
+  }
+}
+@keyframes dolly {
+  0%,
+  19% {
+    transform: none;
+  }
+  77%,
+  100% {
+    transform: scale(1.31);
+  }
+}
+@keyframes glide {
+  0%,
+  20% {
+    transform-origin: 4% 84%;
+    transform: scale(1.22);
+  }
+  72%,
+  100% {
+    transform-origin: 91% 15%;
+    transform: scale(1.06);
+  }
+}
+@keyframes rush {
+  0%,
+  17% {
+    transform: scale(1.67);
+  }
+  36% {
+    transform: scale(1.01);
+  }
+  70%,
+  100% {
+    transform: scale(1.23);
+  }
+}
+@keyframes orbit {
+  0%,
+  15% {
+    transform: scale(1.59) rotate(-17deg);
+  }
+  54% {
+    transform: scale(1.09) rotate(1deg);
+  }
+  73%,
+  100% {
+    transform: scale(1.14) rotate(2deg);
+  }
+}
+@keyframes swing {
+  0%,
+  18% {
+    transform-origin: 50% 0;
+    transform: scale(1.44) rotate(9deg);
+  }
+  43% {
+    transform-origin: 50% 0;
+    transform: scale(1.17) rotate(-2.2deg);
+  }
+  65%,
+  100% {
+    transform-origin: 50% 0;
+    transform: scale(1.04);
+  }
+}
+@keyframes bounce {
+  0%,
+  22% {
+    transform: scale(1.38);
+  }
+  39% {
+    transform: scale(1.01);
+  }
+  48% {
+    transform: scale(1.085);
+  }
+  65%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes tilt {
+  0%,
+  18% {
+    transform-origin: 50% 50%;
+    transform: scale(1.31) rotate(6deg);
+  }
+  68%,
+  100% {
+    transform-origin: 50% 50%;
+    transform: scale(1.05);
+  }
+}
+@keyframes drift {
+  0%,
+  20% {
+    transform-origin: 85% 12%;
+    transform: scale(1.14);
+  }
+  70%,
+  100% {
+    transform-origin: 5% 75%;
+    transform: scale(1.1);
+  }
+}
+@keyframes snap {
+  0%,
+  21% {
+    transform: scale(1.36);
+  }
+  32%,
+  46% {
+    transform: scale(1.01);
+  }
+  55%,
+  100% {
+    transform: scale(1.14);
+  }
+}
+@keyframes beat {
+  0%,
+  18% {
+    transform: scale(1.28);
+  }
+  32%,
+  48%,
+  64%,
+  100% {
+    transform: scale(1.025);
+  }
+  37%,
+  53% {
+    transform: scale(1.1);
+  }
+}
+@keyframes tide {
+  0%,
+  15% {
+    transform: translateY(2%) rotate(-2.6deg) scale(1.16);
+    transform-origin: center;
+  }
+  45% {
+    transform: translateY(-1%) rotate(1.5deg) scale(1.11);
+    transform-origin: center;
+  }
+  72%,
+  100% {
+    transform: rotate(-0.6deg) scale(1.045);
+    transform-origin: center;
+  }
+}
+@keyframes settle {
+  0%,
+  22% {
+    transform: scale(1.18);
+  }
+  66%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes burst {
+  0%,
+  19% {
+    transform: scale(1.8) rotate(-7deg);
+  }
+  42%,
+  100% {
+    transform: scale(1.015);
+  }
+}
+@keyframes pulse {
+  0%,
+  21%,
+  40%,
+  58%,
+  100% {
+    transform: none;
+  }
+  30%,
+  48% {
+    transform: scale(1.09);
+  }
+}
+
+.action {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  color: #fff9de;
+}
+.action .motion {
+  animation: travel calc(var(--span) * var(--reveal-duration)) ease-in-out
+    calc(var(--start) * var(--reveal-duration)) both;
+}
+.action .line {
+  stroke: currentColor;
+  stroke-width: 0.68;
+  stroke-dasharray: 1;
+  animation-name: write;
+}
+.action .flash {
+  animation-name: spark;
+}
+.action .stream {
+  animation-name: stream;
+  animation-timing-function: linear;
+}
+@keyframes travel {
+  0% {
+    transform: var(--from);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  50% {
+    transform: var(--pass);
+  }
+  71% {
+    opacity: 1;
+  }
+  100% {
+    transform: var(--to);
+    opacity: 0;
+  }
+}
+@keyframes stream {
+  0% {
+    transform: var(--from);
+    opacity: 0;
+  }
+  14%,
+  74% {
+    opacity: 1;
+  }
+  50% {
+    transform: var(--pass);
+  }
+  100% {
+    transform: var(--to);
+    opacity: 0;
+  }
+}
+@keyframes write {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  64% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes spark {
+  0% {
+    transform: rotate(-28deg) scale(0.05);
+    opacity: 0;
+  }
+  38% {
+    transform: rotate(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(54deg) scale(0.05);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    display: none;
+  }
+}
+.wing {
+  animation: flutter calc(0.055 * var(--reveal-duration)) ease-in-out 11
+    alternate;
+}
+@keyframes flutter {
+  to {
+    transform: scaleX(0.22) skewY(-21deg);
+  }
+}
+.soar {
+  animation: flap calc(var(--reveal-duration) * 0.065) ease-in-out 11 alternate;
+}
+@keyframes flap {
+  to {
+    transform: scaleY(-0.58);
+  }
+}
+.gravity {
+  --in: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+  --out: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+  animation: gravity calc(var(--span) * var(--reveal-duration)) linear
+    calc(var(--start) * var(--reveal-duration)) both;
+}
+.gravity[data-bounce] {
+  --up: var(--in);
+  --down: var(--out);
+}
+@keyframes gravity {
+  0% {
+    transform: translateY(var(--launch));
+    animation-timing-function: var(--up, var(--out));
+  }
+  50% {
+    transform: translateY(var(--contact));
+    animation-timing-function: var(--down, var(--in));
+  }
+  100% {
+    transform: translateY(var(--end));
+  }
+}

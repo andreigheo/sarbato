@@ -146,18 +146,30 @@
 }
 
 .scene[data-opening][data-model="role"]::before {
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200' preserveAspectRatio='none'><path d='M18 36 Q30 25 41 24 Q46 23 48 32 C73 26 74 52 54 39 L64 68 Q71 80 86 85 Q98 89 94 105 L96 116 L98 123 L90 128 L82 137 L73 137 C68 147 51 146 47 137 H24 C11 145 -3 127 4 116 L16 109 L10 82 Q9 75 17 58Z'/></svg>") center/100% 100% no-repeat;
   transform-origin: 48% 66%;
   animation-name: skate;
 }
+.scene[data-opening][data-model="role"] i:last-child {
+  background: var(--cover) center/100% 100% no-repeat;
+  z-index: -1;
+  animation-name: leaveRink;
+}
+@keyframes leaveRink {
+  0% { opacity: 1; }
+  9%,100% { opacity: 0; }
+}
 @keyframes skate {
   0% { transform: none; }
-  12% { transform: translateX(-8%) rotate(-8deg); }
-  40%,100% { transform: translate(125%,-12%) rotate(6deg); }
+  12% { transform: translateX(-8%) rotate(-8deg); opacity: 1; }
+  26% { opacity: .43; }
+  40%,100% { transform: translate(125%,-12%) rotate(6deg); opacity: 0; }
 }
 .scene[data-opening][data-model="role"] i:first-child {
   background: linear-gradient(#f64576 33%,#ff7b32 33% 66%,#ffda8a 66%);
   inset: 57% 0 auto;
-  height: 9%;
+  height: 4.5%;
+  mask: linear-gradient(90deg, transparent, black 44% 80%, transparent);
   animation-name: stripes;
 }
 @keyframes stripes {

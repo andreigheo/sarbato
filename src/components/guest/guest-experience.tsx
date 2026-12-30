@@ -2,15 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { ReplySheet } from "@/components/invitations/reply-sheet";
+import { snapshotFromPersisted, type InvitationEditorSnapshot } from "@/lib/invitations/editor-model";
+import type { ReplyPayload } from "@/lib/invitations/reply-model";
 import {
   Armchair,
   BedDouble,
   Bus,
-  CheckCircle2,
   ImageIcon,
   QrCode,
   Radio,
-  Save,
   Upload,
   Users,
 } from "lucide-react";
@@ -19,34 +20,15 @@ import { apiErrorMessage, weddingOsApi } from "@/lib/api/client";
 import { PortalShell } from "@/components/portals/portal-shell";
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-  Checkbox,
   EmptyState,
-  Field,
-  Input,
-  Progress,
-  Select,
-  Textarea,
   useToast,
 } from "@/components/ui";
 
-type Member = {
-  id: string;
-  firstName?: string;
-  lastName?: string;
-  displayName?: string;
-  isChild?: boolean;
-  isPlusOne?: boolean;
-  plusOneAllowed?: boolean;
-  needsTransport?: boolean;
-  needsAccommodation?: boolean;
-  allergies?: string[];
-};
 export type EventItem = {
   id: string;
   title?: string;
@@ -61,845 +43,74 @@ export type EventItem = {
     appleMaps?: string;
   } | null;
 };
-type MenuItem = { id: string; name?: string; audience?: string };
-type AccommodationDetails = {
-  eventId: string;
-  arrivalDate: string;
-  departureDate: string;
-  roomPreference: string;
-  bookingMode: "recommendations_only" | "organizer_managed";
-  budget: string;
-};
 export type GuestOperations = {
   seating?: Array<Record<string, unknown>>;
   transport?: Array<Record<string, unknown>>;
   accommodation?: Array<Record<string, unknown>>;
 };
 export default function GuestRsvpPage() {
-  const { toast } = useToast();
   const [token, setToken] = React.useState("");
-  const [data, setData] = React.useState<GuestRsvpBootstrapResource | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [saving, setSaving] = React.useState(false);
-  const [summary, setSummary] = React.useState<string[]>([]);
+  const [data, setData] = React.useState<GuestRsvpBootstrapResource>();
+  const [snapshot, setSnapshot] = React.useState<InvitationEditorSnapshot>();
+  const [error, setError] = React.useState("");
   const [refreshFailed, setRefreshFailed] = React.useState(false);
-  const [saved, setSaved] = React.useState(false);
-  const [attendance, setAttendance] = React.useState<
-    Record<string, "CONFIRMED" | "DECLINED" | "UNSURE">
-  >({});
-  const [menus, setMenus] = React.useState<Record<string, string>>({});
-  const [transport, setTransport] = React.useState<Record<string, boolean>>({});
-  const [accommodation, setAccommodation] = React.useState<
-    Record<string, boolean>
-  >({});
-  const [accommodationDetails, setAccommodationDetails] = React.useState<
-    Record<string, AccommodationDetails>
-  >({});
-  const [allergies, setAllergies] = React.useState<Record<string, string>>({});
-  const [message, setMessage] = React.useState("");
-  const [plusOneAttending, setPlusOneAttending] = React.useState(false);
-  const [plusOneFirstName, setPlusOneFirstName] = React.useState("");
-  const [plusOneLastName, setPlusOneLastName] = React.useState("");
-  const [plusOneMenuId, setPlusOneMenuId] = React.useState("");
-
-  const updateAccommodationDetails = (
-    guestId: string,
-    patch: Partial<AccommodationDetails>,
-  ) =>
-    setAccommodationDetails((current) => ({
-      ...current,
-      [guestId]: {
-        ...(current[guestId] ?? {
-          eventId: "",
-          arrivalDate: "",
-          departureDate: "",
-          roomPreference: "",
-          bookingMode: "organizer_managed" as const,
-          budget: "",
-        }),
-        ...patch,
-      },
-    }));
 
   React.useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const value =
-        new URLSearchParams(window.location.search).get("token") ?? "";
-      setToken(value);
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      const value = new URLSearchParams(window.location.search).get("token");
       if (!value) {
-        setLoading(false);
-        setError(
-          "Linkul personal lipsește. Folosește linkul sau codul QR primit de la organizatori.",
-        );
+        setError("Linkul personal lipsește. Folosește linkul sau codul QR primit de la organizatori.");
         return;
       }
-      void weddingOsApi
-        .guestRsvpBootstrap(value)
-        .then((bootstrap) => {
-          setData(bootstrap);
-          const rsvp = bootstrap.rsvp as Record<string, unknown>;
-          const responses = Array.isArray(rsvp.responses)
-            ? (rsvp.responses as Array<Record<string, unknown>>)
-            : [];
-          const selections = Array.isArray(rsvp.selections)
-            ? (rsvp.selections as Array<Record<string, unknown>>)
-            : [];
-          const storedAccommodation = Array.isArray(rsvp.accommodationRequests)
-            ? (rsvp.accommodationRequests as Array<Record<string, unknown>>)
-            : [];
-          const householdMembers = (bootstrap.household.members ??
-            []) as Member[];
-          const existingPlusOne = householdMembers.find(
-            (member) => member.isPlusOne,
-          );
-          setSaved(Boolean(rsvp.submissionId) && responses.length > 0);
-          setAttendance(
-            Object.fromEntries(
-              responses.map((response) => [
-                `${String(response.guestId)}:${String(response.eventId)}`,
-                String(response.attendance).toUpperCase() as
-                  "CONFIRMED" | "DECLINED" | "UNSURE",
-              ]),
-            ),
-          );
-          setMenus(
-            Object.fromEntries(
-              selections.map((selection) => [
-                String(selection.guestId),
-                String(selection.menuId),
-              ]),
-            ),
-          );
-          setTransport(
-            Object.fromEntries(
-              householdMembers.map((member) => [
-                member.id,
-                Boolean(member.needsTransport),
-              ]),
-            ),
-          );
-          setAccommodation(
-            Object.fromEntries(
-              householdMembers.map((member) => [
-                member.id,
-                Boolean(member.needsAccommodation),
-              ]),
-            ),
-          );
-          setAccommodationDetails(
-            Object.fromEntries(
-              householdMembers.map((member) => [
-                member.id,
-                (() => {
-                  const stored = storedAccommodation.find(
-                    (request) => String(request.guestId) === member.id,
-                  );
-                  return {
-                    eventId: String(
-                      stored?.eventId ?? bootstrap.events[0]?.id ?? "",
-                    ),
-                    arrivalDate: String(stored?.arrivalDate ?? ""),
-                    departureDate: String(stored?.departureDate ?? ""),
-                    roomPreference: String(stored?.roomPreference ?? ""),
-                    bookingMode:
-                      stored?.bookingMode === "recommendations_only"
-                        ? ("recommendations_only" as const)
-                        : ("organizer_managed" as const),
-                    budget:
-                      typeof stored?.budgetMaxMinor === "number"
-                        ? String(stored.budgetMaxMinor / 100)
-                        : "",
-                  };
-                })(),
-              ]),
-            ),
-          );
-          setAllergies(
-            Object.fromEntries(
-              householdMembers.map((member) => [
-                member.id,
-                (member.allergies ?? []).join(", "),
-              ]),
-            ),
-          );
-          setPlusOneAttending(Boolean(existingPlusOne));
-          setPlusOneFirstName(existingPlusOne?.firstName ?? "");
-          setPlusOneLastName(existingPlusOne?.lastName ?? "");
-          setPlusOneMenuId(
-            existingPlusOne
-              ? String(
-                  selections.find(
-                    (selection) =>
-                      String(selection.guestId) === existingPlusOne.id,
-                  )?.menuId ?? "",
-                )
-              : "",
-          );
-          setMessage(typeof rsvp.message === "string" ? rsvp.message : "");
-        })
-        .catch((caught) => setError(apiErrorMessage(caught)))
-        .finally(() => setLoading(false));
+      try {
+        // The narrow RSVP endpoint owns all permissions. Read the published
+        // recipient variant for presentation only, without marking it opened.
+        const [resource, invitation] = await Promise.all([
+          weddingOsApi.guestRsvpBootstrap(value),
+          weddingOsApi.guestInvitation(value).then(({ invitation }) =>
+            snapshotFromPersisted(invitation.document.sections, invitation.settings)
+          ).catch(() => undefined),
+        ]);
+        if (!active) return;
+        setToken(value);
+        setSnapshot(invitation);
+        setData(resource);
+      } catch (caught) {
+        if (active) setError(apiErrorMessage(caught));
+      }
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {active = false; window.clearTimeout(timer);};
   }, []);
 
-  const householdMembers = (data?.household.members ?? []) as Member[];
-  const members = householdMembers.filter((member) => !member.isPlusOne);
-  const events = (data?.events ?? []) as EventItem[];
-  const rsvpEvents = events.filter((event) => event.rsvpEnabled !== false);
-  const separateAnswers = data?.rsvpConfig.perEventAttendance !== false;
-  const questions = separateAnswers ? rsvpEvents : rsvpEvents.slice(0, 1);
-  const answerFor = (guestId: string, eventId: string) => {
-    const value = attendance[`${guestId}:${eventId}`] ?? "";
-    if (separateAnswers) return value;
-    return rsvpEvents.every((item) => attendance[`${guestId}:${item.id}`] === value)
-      ? value
-      : "";
-  };
-  const answeredRsvpCount = members.reduce(
-    (total, member) =>
-      total +
-      questions.filter(
-        (event) => Boolean(answerFor(member.id, event.id)),
-      ).length,
-    0,
-  );
-  const menuOptions = (data?.menus ?? []) as MenuItem[];
-  const rsvp = (data?.rsvp ?? {}) as Record<string, unknown>;
-  const attendanceCollection = data?.rsvpConfig.attendanceEnabled !== false;
-  const menuSelection = data?.rsvpConfig.menuSelection !== false;
-  const allergyCollection = data?.rsvpConfig.allergyCollection !== false;
-  const transportQuestion = data?.rsvpConfig.transportQuestion !== false;
-  const accommodationQuestion =
-    data?.rsvpConfig.accommodationQuestion !== false;
-  const guestMessage = data?.rsvpConfig.guestMessage !== false;
-  const plusOneAllowed =
-    data?.rsvpConfig.plusOneQuestion !== false &&
-    members.some((member) => member.plusOneAllowed);
-  const attending = (id: string) =>
-    rsvpEvents.some((event) => attendance[`${id}:${event.id}`] === "CONFIRMED");
-  const needsAccommodation = (id: string) =>
-    accommodationQuestion && attending(id) && Boolean(accommodation[id]);
-  const submit = async () => {
-    if (!data || !token || !data.allowEdits || !attendanceCollection || saving || refreshFailed) return;
-    const missing = answeredRsvpCount < members.length * questions.length;
-    if (missing) {
-      toast({
-        title: "Răspuns incomplet",
-        description:
-          separateAnswers
-            ? "Alege participarea fiecărei persoane la fiecare eveniment."
-            : "Alege participarea fiecărei persoane.",
-        variant: "warning",
-      });
-      return;
-    }
-    if (
-      plusOneAttending &&
-      (!plusOneFirstName.trim() || !plusOneLastName.trim())
-    ) {
-      toast({
-        title: "Numele însoțitorului lipsește",
-        description: "Completează prenumele și numele însoțitorului.",
-        variant: "warning",
-      });
-      return;
-    }
-    const invalidAccommodation = members.find((member) => {
-      if (!needsAccommodation(member.id)) return false;
-      const details = accommodationDetails[member.id];
-      const confirmedEventIds = new Set(
-        rsvpEvents
-          .filter(
-            (event) =>
-              attendance[`${member.id}:${event.id}`] === "CONFIRMED",
-          )
-          .map((event) => event.id),
-      );
-      return (
-        !details?.eventId ||
-        !confirmedEventIds.has(details.eventId) ||
-        Boolean(
-          details.arrivalDate &&
-            details.departureDate &&
-            details.departureDate <= details.arrivalDate,
-        )
-      );
-    });
-    if (invalidAccommodation) {
-      toast({
-        title: "Detaliile cazării nu sunt complete",
-        description:
-          "Alege un eveniment la care participi și verifică datele de sosire și plecare.",
-        variant: "warning",
-      });
-      return;
-    }
-    setSaving(true);
-    try {
-      await weddingOsApi.submitGuestRsvp({
-        token,
-        version: Number(rsvp.version ?? 1),
-        idempotencyKey: crypto.randomUUID(),
-        members: members.map((member) => ({
-          guestId: member.id,
-          events: rsvpEvents.map((event) => ({
-            eventId: event.id,
-            attendance: attendance[`${member.id}:${event.id}`],
-          })),
-          ...(attending(member.id) && menuSelection && menus[member.id]
-            ? { menuId: menus[member.id] }
-            : {}),
-          ...(allergyCollection
-            ? {
-                allergies: allergies[member.id]
-                  ? allergies[member.id]
-                      .split(",")
-                      .map((item) => item.trim())
-                      .filter(Boolean)
-                  : [],
-              }
-            : {}),
-          ...(transportQuestion
-            ? { needsTransport: attending(member.id) && Boolean(transport[member.id]) }
-            : {}),
-          ...(accommodationQuestion
-            ? {
-                needsAccommodation: needsAccommodation(member.id),
-                accommodationRequests: needsAccommodation(member.id)
-                  ? [
-                      {
-                        eventId: accommodationDetails[member.id].eventId,
-                        requested: true,
-                        arrivalDate:
-                          accommodationDetails[member.id].arrivalDate || null,
-                        departureDate:
-                          accommodationDetails[member.id].departureDate || null,
-                        roomPreference:
-                          accommodationDetails[member.id].roomPreference.trim() ||
-                          null,
-                        bookingMode:
-                          accommodationDetails[member.id].bookingMode,
-                        budgetMaxMinor: accommodationDetails[member.id].budget
-                          ? Math.round(
-                              Number(accommodationDetails[member.id].budget) * 100,
-                            )
-                          : null,
-                        currency: data.currency,
-                      },
-                    ]
-                  : [],
-              }
-            : {}),
-        })),
-        ...(plusOneAllowed
-          ? {
-              plusOne: {
-                attending: plusOneAttending,
-                ...(plusOneAttending
-                  ? {
-                      firstName: plusOneFirstName.trim(),
-                      lastName: plusOneLastName.trim(),
-                      ...(menuSelection && plusOneMenuId
-                        ? { menuId: plusOneMenuId }
-                        : {}),
-                    }
-                  : {}),
-              },
-            }
-          : {}),
-        ...(guestMessage ? { message } : {}),
-      });
-      const previous = Array.isArray(rsvp.responses) ? rsvp.responses : [];
-      const choices = Array.isArray(rsvp.selections) ? rsvp.selections : [];
-      const labels = {
-        CONFIRMED: "participă",
-        DECLINED: "nu participă",
-        UNSURE: "indecis",
-      };
-      setSummary(members.map((member) => {
-        const id = member.id;
-        const changes = questions.flatMap((event) => {
-          const answer = attendance[`${id}:${event.id}`];
-          const unchanged = (separateAnswers ? [event] : rsvpEvents).every((item) =>
-            previous.some((response) =>
-              response.guestId === id && response.eventId === item.id &&
-              response.attendance?.toUpperCase() === answer,
-            ),
-          );
-          if (unchanged) return [];
-          const prefix = separateAnswers ? (event.title ?? "Eveniment") + " – " : "";
-          return [prefix + labels[answer]];
-        });
-        const menuId = choices.find((choice) => choice.guestId === id)?.menuId ?? "";
-        if (menuSelection && menuId !== (attending(id) ? menus[id] ?? "" : ""))
-          changes.push("meniu");
-        if (transportQuestion && Boolean(member.needsTransport) !== (attending(id) && Boolean(transport[id])))
-          changes.push("transport");
-        if (accommodationQuestion && Boolean(member.needsAccommodation) !== needsAccommodation(id))
-          changes.push("cazare");
-        if (allergyCollection && (member.allergies ?? []).join(",") !==
-          (allergies[id] ?? "").split(",").map((a) => a.trim()).filter(Boolean).join(","))
-          changes.push("alergii");
-        const name = member.displayName || member.firstName || "Invitat";
-        return name + " · " + (changes.join(", ") || "participare neschimbată");
-      }));
-      for (const { id } of members.filter((member) => !attending(member.id))) {
-        setMenus((current) => ({ ...current, [id]: "" }));
-        setTransport((current) => ({ ...current, [id]: false }));
-        setAccommodation((current) => ({ ...current, [id]: false }));
-      }
-      setSaved(true);
-      toast({
-        title: "Răspuns salvat",
-        description:
-          "Organizatorii au primit răspunsul.",
-        variant: "success",
-      });
-      try {
-        setData(await weddingOsApi.guestRsvpBootstrap(token));
-      } catch {
-        setRefreshFailed(true);
-      }
-    } catch (caught) {
-      toast({
-        title: "Răspunsul nu a fost salvat",
-        description: apiErrorMessage(caught),
-        variant: "error",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-  const hasQuestions = attendanceCollection && questions.length > 0 && members.length > 0;
-  const complete = hasQuestions && answeredRsvpCount === members.length * questions.length;
-  const deadline = data?.deadline && new Date(data.deadline);
-  const subtitle = !data
-    ? "Acces prin linkul personal."
-    : !hasQuestions
-      ? "Detaliile invitației"
-      : !data.allowEdits
-        ? "Formularul nu mai acceptă modificări."
-        : deadline && Number.isFinite(deadline.getTime())
-          ? "Termen de răspuns · " + deadline.toLocaleString("ro-RO", {
-              day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
-            })
-          : "Completează răspunsul fiecărei persoane.";
-  const portal = (
-    <PortalShell
-      role="Confirmare RSVP"
-      title={data?.household.name ?? "Confirmare RSVP"}
-      subtitle={subtitle}
-      backHref={token ? `/guest?token=${encodeURIComponent(token)}` : "/guest"}
-      backLabel="invitație"
-    >
-      {loading ? (
-        <Card>
-          <CardContent className="p-8 text-sm text-muted">
-            Se verifică linkul personal…
-          </CardContent>
-        </Card>
-      ) : error || !data ? (
-        <EmptyState
-          icon={Users}
-          title="Accesul invitației nu este disponibil"
-          description={error ?? "Token invalid sau expirat."}
-        />
-      ) : (
-        <>
-          <section inert={saving} onChangeCapture={()=>setSaved(false)} id="confirmare-rsvp" className="mx-auto max-w-3xl scroll-mt-6 space-y-6">
-            <Card>
-              <CardHeader className="flex-wrap gap-x-2 gap-y-1">
-                <CardTitle>Confirmarea familiei</CardTitle>
-                {saved && complete ? (
-                  <Badge variant="success" dot>Salvat</Badge>
-                ) : (
-                  <Badge variant={data.allowEdits && hasQuestions ? "warning" : "neutral"} dot>
-                    {!hasQuestions
-                      ? "Indisponibil"
-                      : !data.allowEdits
-                        ? "Închis"
-                        : rsvp.submissionId
-                          ? "Nesalvat"
-                          : "De completat"}
-                  </Badge>
-                )}
-                {hasQuestions && (
-                  <CardDescription className="basis-full">
-                    {separateAnswers
-                      ? "Alege participarea la fiecare moment din program."
-                      : "Răspunsul fiecărei persoane se aplică întregului program."}
-                  </CardDescription>
-                )}
-              </CardHeader>
-              <CardContent>
-                {!attendanceCollection ? (
-                  <p className="rounded-xl bg-subtle p-4 text-sm leading-relaxed text-muted">
-                    Organizatorii nu solicită o confirmare RSVP pentru această
-                    invitație.
-                  </p>
-                ) : !questions.length || !members.length ? (
-                    <p className="text-sm text-muted">
-                      Nu există confirmări de completat pentru această invitație.
-                    </p>
-                ) : (
-                  <>
-                    <Progress
-                      value={answeredRsvpCount}
-                      max={Math.max(1, members.length * questions.length)}
-                    />
-                    <div className="mt-5 space-y-5">
-                  <fieldset disabled={!data.allowEdits || refreshFailed} className="min-w-0 space-y-5">
-                  {members.map((member) => (
-                    <div
-                      key={member.id}
-                      className="border-t border-line pt-6 first:border-t-0 first:pt-0"
-                    >
-                      <h3 className="font-semibold text-ink">
-                        {member.displayName ??
-                          `${member.firstName ?? ""} ${member.lastName ?? ""}`}
-                      </h3>
-                      <div className="mt-4 space-y-3">
-                        {questions.map((event) => (
-                          <Field
-                            key={event.id}
-                            label={separateAnswers ? event.title ?? "Eveniment" : "Participare"}
-                          >
-                            <Select
-                              value={answerFor(member.id, event.id)}
-                              onChange={(change) => {
-                                const value = change.target.value as (typeof attendance)[string];
-                                setAttendance((current) => {
-                                  const next = { ...current };
-                                  for (const item of separateAnswers ? [event] : rsvpEvents) {
-                                    next[`${member.id}:${item.id}`] = value;
-                                  }
-                                  return next;
-                                });
-                              }}
-                            >
-                              <option value="">Alege răspunsul</option>
-                              <option value="CONFIRMED">Particip</option>
-                              <option value="DECLINED">Nu particip</option>
-                              <option value="UNSURE">Încă nu știu</option>
-                            </Select>
-                          </Field>
-                        ))}
-                        {menuSelection && <Field label="Meniu">
-                          <Select
-                            value={menus[member.id] ?? ""}
-                            onChange={(change) =>
-                              setMenus((current) => ({
-                                ...current,
-                                [member.id]: change.target.value,
-                              }))
-                            }
-                          >
-                            <option value="">Neselectat</option>
-                            {menuOptions
-                              .filter(
-                                (menu) =>
-                                  !member.isChild ||
-                                  menu.audience === "child" ||
-                                  menu.audience === "all",
-                              )
-                              .map((menu) => (
-                                <option key={menu.id} value={menu.id}>
-                                  {menu.name ?? "Meniu"}
-                                </option>
-                              ))}
-                          </Select>
-                        </Field>}
-                        {allergyCollection && <Field
-                          label="Alergii"
-                          hint="Separate prin virgulă; informația este protejată."
-                        >
-                          <Textarea
-                            value={allergies[member.id] ?? ""}
-                            onChange={(change) =>
-                              setAllergies((current) => ({
-                                ...current,
-                                [member.id]: change.target.value,
-                              }))
-                            }
-                          />
-                        </Field>}
-                        {(transportQuestion || accommodationQuestion) && <div className="grid gap-3 sm:grid-cols-2">
-                          {transportQuestion && <Checkbox
-                            checked={Boolean(transport[member.id])}
-                            onCheckedChange={(value) => {
-                              setSaved(false);
-                              setTransport((current) => ({
-                                ...current,
-                                [member.id]: value,
-                              }));
-                            }}
-                            label="Am nevoie de transport"
-                          />}
-                          {accommodationQuestion && <Checkbox
-                            checked={Boolean(accommodation[member.id])}
-                            onCheckedChange={(value) => {
-                              setSaved(false);
-                              setAccommodation((current) => ({
-                                ...current,
-                                [member.id]: value,
-                              }));
-                              if (value) {
-                                const firstConfirmed = rsvpEvents.find(
-                                  (event) =>
-                                    attendance[`${member.id}:${event.id}`] ===
-                                    "CONFIRMED",
-                                );
-                                if (firstConfirmed)
-                                  updateAccommodationDetails(member.id, {
-                                    eventId: firstConfirmed.id,
-                                  });
-                              }
-                            }}
-                            label="Am nevoie de cazare"
-                          />}
-                        </div>}
-                        {accommodationQuestion && accommodation[member.id] ? (
-                          <div className="rounded-xl bg-subtle p-4">
-                            <p className="text-sm font-semibold text-ink">
-                              Cum te putem ajuta cu cazarea?
-                            </p>
-                            <p className="mt-1 text-sm leading-6 text-muted">
-                              Organizatorii folosesc aceste informații pentru recomandări sau pentru o cameră gestionată de ei.
-                            </p>
-                            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                              <Field label="Eveniment" required className="sm:col-span-2">
-                                <Select
-                                  value={accommodationDetails[member.id]?.eventId ?? ""}
-                                  onChange={(event) =>
-                                    updateAccommodationDetails(member.id, {
-                                      eventId: event.target.value,
-                                    })
-                                  }
-                                >
-                                  <option value="">Alege evenimentul la care participi</option>
-                                  {rsvpEvents
-                                    .filter(
-                                      (event) =>
-                                        attendance[`${member.id}:${event.id}`] ===
-                                        "CONFIRMED",
-                                    )
-                                    .map((event) => (
-                                      <option key={event.id} value={event.id}>
-                                        {event.title ?? "Eveniment"}
-                                      </option>
-                                    ))}
-                                </Select>
-                              </Field>
-                              <Field label="Tipul ajutorului" className="sm:col-span-2">
-                                <Select
-                                  value={
-                                    accommodationDetails[member.id]?.bookingMode ??
-                                    "organizer_managed"
-                                  }
-                                  onChange={(event) =>
-                                    updateAccommodationDetails(member.id, {
-                                      bookingMode: event.target.value as
-                                        | "recommendations_only"
-                                        | "organizer_managed",
-                                    })
-                                  }
-                                >
-                                  <option value="organizer_managed">
-                                    Vreau o cameră gestionată de organizator
-                                  </option>
-                                  <option value="recommendations_only">
-                                    Vreau doar recomandări; rezerv singur
-                                  </option>
-                                </Select>
-                              </Field>
-                              <Field label="Sosire">
-                                <Input
-                                  type="date"
-                                  value={
-                                    accommodationDetails[member.id]?.arrivalDate ??
-                                    ""
-                                  }
-                                  onChange={(event) =>
-                                    updateAccommodationDetails(member.id, {
-                                      arrivalDate: event.target.value,
-                                    })
-                                  }
-                                />
-                              </Field>
-                              <Field label="Plecare">
-                                <Input
-                                  type="date"
-                                  value={
-                                    accommodationDetails[member.id]?.departureDate ??
-                                    ""
-                                  }
-                                  onChange={(event) =>
-                                    updateAccommodationDetails(member.id, {
-                                      departureDate: event.target.value,
-                                    })
-                                  }
-                                />
-                              </Field>
-                              <Field
-                                label={`Buget maxim/noapte (${data.currency})`}
-                              >
-                                <Input
-                                  type="number"
-                                  min="0"
-                                  step="1"
-                                  inputMode="decimal"
-                                  value={accommodationDetails[member.id]?.budget ?? ""}
-                                  onChange={(event) =>
-                                    updateAccommodationDetails(member.id, {
-                                      budget: event.target.value,
-                                    })
-                                  }
-                                />
-                              </Field>
-                              <Field label="Preferințe cameră">
-                                <Input
-                                  value={
-                                    accommodationDetails[member.id]
-                                      ?.roomPreference ?? ""
-                                  }
-                                  onChange={(event) =>
-                                    updateAccommodationDetails(member.id, {
-                                      roomPreference: event.target.value,
-                                    })
-                                  }
-                                  maxLength={500}
-                                  placeholder="Ex.: cameră liniștită, pătuț pentru copil"
-                                />
-                              </Field>
-                            </div>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
-                  {guestMessage && <Field label="Mesaj pentru organizatori">
-                    <Textarea
-                      className="min-h-20"
-                      rows={2}
-                      maxLength={2000}
-                      value={message}
-                      onChange={(event) => setMessage(event.target.value)}
-                    />
-                  </Field>}
-                  </fieldset>
-                  {saved && summary.length > 0 && <div role="status" className="rounded-xl bg-success-soft p-3 text-sm">
-                    {summary.map((line,i)=><p key={i}>{line}</p>)}
-                    <Link className="underline" href={`/guest?token=${encodeURIComponent(token)}`}>Revino la invitație</Link>
-                  </div>}
-                  {refreshFailed&&<p role="alert">Salvarea a reușit. Reîncarcă pagina înainte de o nouă modificare.</p>}
-                  {!data.allowEdits && (
-                    <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">
-                      {data.closedMessage}
-                    </p>
-                  )}
-                  <Button
-                    className="w-full sm:w-auto"
-                    disabled={!data.allowEdits || saving || refreshFailed}
-                    onClick={() => void submit()}
-                  >
-                    {saved ? (
-                      <CheckCircle2 className="size-4" />
-                    ) : (
-                      <Save className="size-4" />
-                    )}
-                    {saving ? "Se salvează…" : "Salvează RSVP"}
-                  </Button>
-                    </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-            <div className="space-y-5">
-              {attendanceCollection && questions.length > 0 && plusOneAllowed && data.allowEdits && !refreshFailed && (
-                <Card>
-                  <CardHeader>
-                    <div>
-                      <CardTitle>Însoțitorul tău</CardTitle>
-                      <CardDescription>Adaugă detaliile persoanei care vine cu tine.</CardDescription>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <Checkbox
-                      checked={plusOneAttending}
-                      onCheckedChange={(value) => {
-                        setSaved(false);
-                        setPlusOneAttending(value);
-                      }}
-                      label="Vin cu un însoțitor"
-                    />
-                    {plusOneAttending && (
-                      <>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <Field label="Prenume" required>
-                            <Input
-                              aria-label="Prenumele însoțitorului"
-                              value={plusOneFirstName}
-                              onChange={(event) =>
-                                setPlusOneFirstName(event.target.value)
-                              }
-                            />
-                          </Field>
-                          <Field label="Nume" required>
-                            <Input
-                              aria-label="Numele însoțitorului"
-                              value={plusOneLastName}
-                              onChange={(event) =>
-                                setPlusOneLastName(event.target.value)
-                              }
-                            />
-                          </Field>
-                        </div>
-                        {menuSelection && <Field label="Meniul însoțitorului">
-                          <Select
-                            value={plusOneMenuId}
-                            onChange={(event) =>
-                              setPlusOneMenuId(event.target.value)
-                            }
-                          >
-                            <option value="">Neselectat</option>
-                            {menuOptions
-                              .filter((menu) => menu.audience !== "child")
-                              .map((menu) => (
-                                <option key={menu.id} value={menu.id}>
-                                  {menu.name ?? "Meniu"}
-                                </option>
-                              ))}
-                          </Select>
-                        </Field>}
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </section>
-          <nav aria-label="Navigare invitat" className="mx-auto mt-4 flex max-w-3xl flex-wrap gap-x-4 text-sm">
-            <Link
-              href={`/guest?token=${encodeURIComponent(token)}`}
-              className="inline-flex min-h-11 items-center font-semibold text-brand underline decoration-brand/35 underline-offset-4 hover:decoration-brand"
-            >
-              Înapoi la invitație
-            </Link>
-            <Link
-              href={`/guest/companion?token=${encodeURIComponent(token)}`}
-              className="inline-flex min-h-11 items-center font-semibold text-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
-            >
-              Detaliile evenimentului
-            </Link>
-          </nav>
-        </>
-      )}
+  if (!data) return (
+    <PortalShell role="Confirmare RSVP" title="Confirmare RSVP" subtitle="Acces prin linkul personal." backHref="/guest" backLabel="invitație">
+      {error ? <EmptyState icon={Users} title="Accesul invitației nu este disponibil" description={error}/> :
+        <Card><CardContent className="p-8 text-sm text-muted">Se verifică linkul personal…</CardContent></Card>}
     </PortalShell>
   );
-
-  return portal;
+  const save = async (payload: ReplyPayload) => {
+    if (!token || !data.allowEdits || refreshFailed || data.rsvpConfig.attendanceEnabled === false) return;
+    try {
+      await weddingOsApi.submitGuestRsvp({
+        ...payload, token, version: Number(data.rsvp.version ?? 1), idempotencyKey: crypto.randomUUID(),
+      });
+    } catch (caught) {
+      throw new Error(apiErrorMessage(caught));
+    }
+    try { setData(await weddingOsApi.guestRsvpBootstrap(token)); }
+    catch { setRefreshFailed(true); }
+  };
+  return (
+    <main>
+      <ReplySheet data={data} snapshot={snapshot} onSave={save} locked={refreshFailed} back={`/guest?token=${encodeURIComponent(token)}`}/>
+      <nav aria-label="Navigare invitat" className="flex justify-center py-3">
+        <Link href={`/guest/companion?token=${encodeURIComponent(token)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">
+          Detaliile evenimentului
+        </Link>
+      </nav>
+    </main>
+  );
 }
 
 export function GuestEventDayPanel({
