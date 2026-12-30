@@ -384,11 +384,36 @@ test("E2E 3 — Create and publish invitation", async ({ page }) => {
   await publishRsvpForm(form.version);
 
   await authorizePage(page, owner);
+  // Hold the first read to exercise the editor before the saved settings arrive.
+  let resume!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route(
+    `**/workspaces/${workspaceId}/rsvp-form`,
+    async (route) => {
+      await pending;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await page.goto("/rsvp");
-  await page.getByRole("button", { name: "Întrebările formularului" }).click();
+  const edit = page.getByRole("button", { name: "Întrebările formularului" });
+  try {
+    await expect(edit).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Verifică formularul" }),
+    ).toBeDisabled();
+  } finally {
+    resume();
+  }
+  await edit.click();
   const rsvpDialog = page.getByRole("dialog", {
     name: "Întrebările formularului pentru invitați",
   });
+  await expect(
+    rsvpDialog.getByRole("switch", { name: "Alegerea meniului" }),
+  ).toHaveAttribute("aria-checked", "true");
   await rsvpDialog
     .getByRole("switch", { name: "Alergii și restricții alimentare" })
     .click();
@@ -478,7 +503,9 @@ test("E2E 3 — Create and publish invitation", async ({ page }) => {
   await studioTools
     .getByRole("button", { name: "Alege cum se deschide invitația" })
     .click();
-  await page.getByRole("button", { name: /^Plic animat/ }).click();
+  const envelope = studioTools.getByRole("button", { name: /^Plic asortat/ });
+  await envelope.click();
+  await expect(envelope).toHaveAttribute("aria-pressed", "true");
   await studioTools
     .getByRole("button", { name: "Personalizează stilul vizual" })
     .click();
@@ -668,9 +695,9 @@ test("E2E 6 — Guest opens invitation", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Deschide plicul" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("dialog", { name: "O invitație pentru voi" }),
-  ).toHaveAttribute("data-reveal-style", "envelope");
+  const cover = page.getByRole("dialog", { name: "Andrei & Andreea" });
+  await expect(cover).toHaveAttribute("data-reveal-style", "envelope");
+  await expect(cover).toHaveAttribute("data-opening-mode", "matched");
   await expectNoSeriousA11yViolations(page, '[role="dialog"]');
   const nocturneArtwork = await page.request.get(
     "/invitation-art/nocturne-glass.webp",
@@ -693,10 +720,14 @@ test("E2E 6 — Guest opens invitation", async ({ page }) => {
   const closedLetter = await letter.boundingBox();
   expect(closedLetter).not.toBeNull();
   await page.getByRole("button", { name: "Deschide plicul" }).click();
-  await page.waitForTimeout(760);
-  const movingLetter = await letter.boundingBox();
-  expect(movingLetter).not.toBeNull();
-  expect(movingLetter!.y).toBeLessThan(closedLetter!.y - 8);
+  // The stationery animation unfolds the flap before lifting the letter.
+  // Observe the movement while the element is still mounted.
+  await expect
+    .poll(async () => (await letter.boundingBox({ timeout: 300 }))?.y, {
+      intervals: [60],
+      timeout: 3000,
+    })
+    .toBeLessThan(closedLetter!.y - 8);
   await page.screenshot({
     path: "test-results/invitation-v3-envelope-opening-mid.png",
     animations: "allow",
@@ -2149,7 +2180,7 @@ for (const [id, style, headline, action, agenda, hour, venue] of [
       .click();
     await page
       .getByRole("dialog", { name: "Alege stilul invitației" })
-      .getByRole("button", { name: new RegExp(style) })
+      .getByRole("button", { name: new RegExp("^" + style + "(?: |$)") })
       .click();
     const hero = page.locator(
       `[data-template="${id}"] [data-invitation-section="hero"]`,
@@ -2168,6 +2199,15 @@ for (const [id, style, headline, action, agenda, hour, venue] of [
       .getByRole("complementary", { name: "Inspectorul invitației" })
       .getByRole("button", { name: "Alege cum se deschide invitația" })
       .click();
+    // The opening choice persists across templates, including the envelope
+    // published earlier in this household's journey.
+    const animation = page.getByRole("button", { name: /^Animația modelului/ });
+    if ((await animation.getAttribute("aria-pressed")) !== "true")
+      await animation.click();
+    await expect(animation).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("button", { name: "Ciorna invitației este salvată" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Vezi deschiderea" }).click();
     const preview = page.getByRole("dialog", {
       name: "Cum se deschide invitația",

@@ -264,8 +264,16 @@ test("Modelele cu plic și primele colecții păstrează toate secțiunile pe p�
       .getByRole("button", { name: "Alege stilul", exact: true })
       .click();
     await modal.getByRole("searchbox").fill(model);
-    // Favorite and comparison buttons include the same model in their aria-label.
-    await modal.getByRole("button").filter({ hasText: model }).click();
+    // Classic cards prefix the title with a monogram. Other cards can also
+    // mention the search term in their description or favorite button.
+    await modal
+      .getByRole("button", {
+        name: new RegExp(
+          "^(?:(?:Cinematic )?A & M )?" + model + "(?: |$)",
+          "i",
+        ),
+      })
+      .click();
     const paper = canvas.locator(`[data-template="${id}"]`);
     await expect(paper.locator("[data-invitation-section]")).toHaveCount(8);
     await expect(paper.locator("h1")).toBeVisible();

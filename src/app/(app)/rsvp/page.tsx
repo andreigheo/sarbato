@@ -129,6 +129,8 @@ export default function RsvpPage() {
     !demoMode;
 
   const [form, setForm] = React.useState<RsvpFormResource | null>(null);
+  // A loaded workspace can legitimately have no RSVP form yet.
+  const [loadedWorkspaceId, setLoadedWorkspaceId] = React.useState<string>();
   const [site, setSite] = React.useState<InvitationSiteResource | null>(null);
   const [dashboard, setDashboard] =
     React.useState<RsvpDashboardResource | null>(null);
@@ -176,6 +178,7 @@ export default function RsvpPage() {
           : Promise.resolve(null),
       ]);
       setForm(formData);
+      setLoadedWorkspaceId(currentWorkspace.id);
       setDashboard(dashboardData);
       setSite(siteData);
       setSelectedHousehold((current) =>
@@ -223,7 +226,11 @@ export default function RsvpPage() {
     }
   };
 
+  const canEditForm =
+    canConfigure && !loading && !saving && !error &&
+    !!currentWorkspace && loadedWorkspaceId === currentWorkspace.id;
   const openFormEditor = () => {
+    if (!canEditForm) return;
     setFormConfig(configFromResource(form));
     setFormOpen(true);
   };
@@ -551,7 +558,7 @@ export default function RsvpPage() {
             <Button
               variant="outline"
               size="sm"
-              disabled={!canConfigure}
+              disabled={!canEditForm}
               onClick={openFormEditor}
             >
               <FilePenLine className="size-3.5" />
@@ -596,6 +603,7 @@ export default function RsvpPage() {
                   <button
                     type="button"
                     className="text-sm font-semibold text-brand hover:underline"
+                    disabled={!canEditForm}
                     onClick={openFormEditor}
                   >
                     Verifică formularul
