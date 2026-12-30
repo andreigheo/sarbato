@@ -9,6 +9,7 @@ const apiStart =
     : "start";
 
 const webUrl = "http://127.0.0.1:3117";
+const offlineUrl = "http://127.0.0.1:3127";
 const apiUrl = "http://127.0.0.1:4117";
 const e2eDistDir = process.env.NEXT_DIST_DIR ?? ".next-e2e";
 const artifactRoot =
@@ -19,6 +20,7 @@ const webServerCommand = process.env.WEDDINGOS_E2E_REUSE_BUILD
   : `env WEDDINGOS_E2E=true NEXT_DIST_DIR=${e2eDistDir} API_INTERNAL_URL=http://127.0.0.1:4117 NEXT_PUBLIC_DEMO_MODE_ENABLED=true sh -c 'corepack pnpm exec next build --webpack && exec corepack pnpm exec next start --hostname 127.0.0.1 --port 3117'`;
 
 export default defineConfig({
+  metadata: { offlineUrl },
   testDir: "./tests/e2e",
   testIgnore: [
     "landing.spec.ts",
@@ -64,6 +66,14 @@ export default defineConfig({
       command: webServerCommand,
       url: `${webUrl}/sign-in`,
       timeout: 900_000,
+      reuseExistingServer: false,
+    },
+    // Start the same compiled website with its proof API unavailable.
+    // The main server continues to use the real isolated API.
+    {
+      command: `env WEDDINGOS_E2E=true NEXT_DIST_DIR=${e2eDistDir} API_INTERNAL_URL=http://127.0.0.1:1 WEDDINGOS_PUBLIC_PROOF_CACHE_NAMESPACE=offline corepack pnpm exec next start --hostname 127.0.0.1 --port 3127`,
+      url: offlineUrl,
+      timeout: 120_000,
       reuseExistingServer: false,
     },
   ],

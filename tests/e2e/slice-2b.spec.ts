@@ -83,7 +83,7 @@ test("E2E 1 — Generate and apply plan", async ({ page }) => {
   await page.getByRole("button", { name: "Revizuiește planul propus" }).click();
   await expect(page.getByText("Ce include propunerea")).toBeVisible();
   await expect(
-    page.getByText(/Fallback determinist|Determinist/).first(),
+    page.getByText(/^Plan pregătit (cu regulile Sarbato|automat)$/),
   ).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Aplică planul" }).click();
@@ -222,6 +222,8 @@ test("E2E 3 — Planning persistence", async ({ page }) => {
 });
 
 test("E2E 4 — Board transition", async ({ page }) => {
+  // Keep the board in view while dnd-kit measures the keyboard drop targets.
+  await page.setViewportSize({ width: 1600, height: 1100 });
   const task = await createTask(main.api, workspaceId, {
     title: `Board E2E ${Date.now()}`,
     dueAt: futureIso(6),
@@ -236,8 +238,23 @@ test("E2E 4 — Board transition", async ({ page }) => {
     .first();
   await card.focus();
   await card.press("Space");
-  await card.press("ArrowRight");
-  await card.press("Space");
+  // dnd-kit attaches keyboard listeners asynchronously and measures the targets.
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  const announcement = page.locator('[id^="DndLiveRegion-"]');
+  // Wait for the drag overlay and its initial hit test on the source card.
+  // The column can be reported first, before the card has been measured.
+  await expect(page.getByText(task.title, { exact: true })).toHaveCount(2);
+  await expect(announcement).toContainText(`over droppable area ${task.id}.`);
+  await page.keyboard.press("ArrowRight");
+  // Depending on the card's position, the first move can land on its
+  // containing column. Move again only once that target is announced.
+  await expect(announcement).toContainText(
+    /over droppable area (not-started|in-progress)\./,
+  );
+  if ((await announcement.innerText()).endsWith("not-started."))
+    await page.keyboard.press("ArrowRight");
+  await expect(announcement).toContainText("over droppable area in-progress");
+  await page.keyboard.press("Space");
   await expect
     .poll(async () => (await getTask(main.api, workspaceId, task.id)).status)
     .toBe("in_progress");

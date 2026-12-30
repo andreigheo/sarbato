@@ -125,7 +125,7 @@ test("E2E 1A — quick setup preserves the user's task across Plan and Transport
   await page.getByRole("button", { name: "Generează planul meu" }).click();
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 90_000 });
 
-  await page.goto("/onboarding?returnTo=%2Ftransport");
+  await page.goto("/onboarding?step=1&returnTo=%2Ftransport");
   await page.getByRole("button", { name: "Salvează și continuă" }).click();
   await expect(page).toHaveURL(/\/transport(?:\?|$)/);
 

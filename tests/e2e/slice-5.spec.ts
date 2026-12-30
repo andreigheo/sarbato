@@ -1251,7 +1251,13 @@ test("E2E 24 — Overview", async ({ page }) => {
   expect(dashboard.commercial.procurement.contracts.acknowledged).toBe(1);
   await authorizePage(page, couple);
   await page.goto("/overview");
-  await expect(page.getByText(/1\.450\s*RON/).first()).toBeVisible();
+  const modules = page.locator("details").filter({
+    has: page.locator("summary", { hasText: "Toate modulele evenimentului" }),
+  });
+  await expect(modules).toBeVisible();
+  if ((await modules.getAttribute("open")) === null)
+    await modules.locator("summary").click();
+  await expect(modules.getByText(/1\.450\s*RON angajat/)).toBeVisible();
 });
 
 test("E2E 25 — Demo", async ({ page }) => {

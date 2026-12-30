@@ -267,7 +267,9 @@ test("Visual audit — organizer has one clear path from setup to plan and budge
   const page = await desktop.newPage();
 
   await page.goto("/overview");
-  await expect(page.getByText("De aici începi", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Detaliile evenimentului", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Completează detaliile" }),
   ).toBeVisible();
@@ -324,6 +326,10 @@ test("Visual audit — organizer has one clear path from setup to plan and budge
     .getByRole("button", { name: "Salvează și creează planul" })
     .click();
 
+  await expect(page).toHaveURL(/\/overview(?:\?|$)/);
+  await page
+    .getByRole("button", { name: "Creează planul", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/plan(?:\?|$)/, { timeout: 30_000 });
   await expect(
     page.getByRole("heading", { name: "Planul evenimentului" }),
@@ -362,6 +368,11 @@ test("Visual audit — organizer has one clear path from setup to plan and budge
   await expect(
     page.getByRole("dialog", { name: "Ținta bugetului" }),
   ).toBeVisible();
+  // Run the contrast audit after the modal's fade-in.
+  await expect(page.getByRole("dialog", { name: "Ținta bugetului" })).toHaveCSS(
+    "opacity",
+    "1",
+  );
   const budgetTarget = page.getByLabel("Țintă totală (RON)");
   await expect(budgetTarget).toHaveValue("185000");
   await captureGuidedSurface(

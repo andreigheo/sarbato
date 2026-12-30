@@ -143,7 +143,10 @@ test("headerul rămâne lizibil la trecerea între dimensiuni", async ({
 
 test("pagina publică nu inventează cifre sau identități când agregatul lipsește", async ({
   page,
-}) => {
+}, testInfo) => {
+  // The dedicated landing suite already points at an offline API.
+  const offlineUrl = testInfo.config.metadata.offlineUrl;
+  if (offlineUrl) await page.goto(offlineUrl);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const preview = page.locator('#produs [aria-label="Indicatori agregați"]');
   await expect(preview).toHaveAttribute("data-metric-source", "unavailable");
