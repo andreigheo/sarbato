@@ -41,6 +41,7 @@ describe("Invitation chapters", () => {
         expect(markup.match(/data-invitation-section="[^"]+"/g)).toEqual(
           draft.sections.map((s) => 'data-invitation-section="' + s.type + '"'),
         );
+        expect(markup.match(/data-folio="[^"]+"/g)).toHaveLength(7);
         expect(markup.match(/Adaugă în calendar/g)).toHaveLength(1);
         expect(markup).not.toContain('data-paper="intro"');
         if (isScene(id) && id !== "herbar")
@@ -80,6 +81,7 @@ describe("Invitation chapters", () => {
     reply.visible = false;
     dress.style.backgroundMode = "gradient";
     const html = render(draft);
+    expect(html.match(/data-folio="sky"/g)).toHaveLength(4);
     expect(html).not.toContain("data-textured");
     expect(html).toContain("background-color:#765432");
     expect(html).toContain("linear-gradient(");

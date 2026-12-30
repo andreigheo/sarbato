@@ -1,0 +1,850 @@
+/* Each section carries its own print settings, including when moved in the editor. */
+.section[data-folio] {
+  --rule: color-mix(in srgb, currentColor 22%, transparent);
+  /* WebKit can crash when both operands of color-mix resolve to currentColor. */
+  --linework: var(--chapter-rule, var(--paper-foil, currentColor));
+  --veil: color-mix(in srgb, currentColor 5%, transparent);
+  --inlay: color-mix(in srgb, currentColor 10%, transparent);
+  overflow-wrap: anywhere;
+}
+
+/* Change the rhythm of the story without changing editable alignment. */
+.section[data-invitation-section="story"][data-setting] > p:nth-of-type(2) {
+  font-size: clamp(1rem, 4.2cqw, 1.12rem);
+  line-height: 1.58;
+  text-wrap: pretty;
+  opacity: 1;
+}
+.section[data-invitation-section="story"][data-setting] blockquote {
+  margin-top: 1.2rem;
+  padding-block: 0.9rem;
+  line-height: 1.36;
+}
+.section[data-invitation-section="story"]:is(
+    [data-setting="route"],
+    [data-setting="orbit"],
+    [data-setting="stem"],
+    [data-setting="simple"]
+  )
+  blockquote {
+  border: none;
+  padding-block: 0;
+}
+.section[data-invitation-section="story"]:is(
+    [data-setting="route"],
+    [data-setting="orbit"],
+    [data-setting="stem"]
+  )
+  blockquote::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  margin: 0 auto 1rem;
+  border-top: 1px solid var(--linework);
+}
+.section[data-invitation-section="story"][data-setting="stem"]
+  blockquote::before {
+  width: 1.4rem;
+  height: 0.65rem;
+  border: 1px solid var(--linework);
+  border-radius: 100% 0;
+  transform: rotate(12deg);
+}
+.section[data-invitation-section="story"][data-setting="orbit"]
+  blockquote::before {
+  width: 0.88rem;
+  height: 0.88rem;
+  border: 0;
+  background: var(--linework);
+  clip-path: polygon(
+    50% 0,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+}
+.section[data-invitation-section="story"]:is(
+    [data-setting="scoreboard"],
+    [data-setting="index"],
+    [data-setting="bars"]
+  )
+  blockquote {
+  border-block: 0;
+  border-inline-start: 0.22rem solid var(--linework);
+  padding: 0.8rem 1rem;
+  background: var(--veil);
+  text-align: left;
+  font-size: clamp(1.05rem, 4.7cqw, 1.3rem);
+  font-weight: 550;
+  font-style: normal;
+}
+.section[data-invitation-section="story"][data-setting="loom"] blockquote {
+  border-block: 1px dashed var(--linework);
+}
+.section[data-invitation-section="story"][data-setting="flags"] blockquote {
+  border: none;
+  background: var(--veil);
+  border-radius: 1.4rem 1.4rem 1.4rem 0;
+  padding-inline: 1rem;
+}
+.section[data-invitation-section="story"][data-setting="stubs"] blockquote {
+  border: 1px dashed var(--rule);
+  padding-inline: 0.8rem;
+}
+.section[data-invitation-section="story"][data-setting="menu"] blockquote {
+  border-block: 3px double var(--rule);
+}
+
+/* Never shrink the units to fit a die. The timer has four equal columns,
+   and can wrap an unusually long day count inside its own column. */
+.section[data-invitation-section="countdown"][data-setting] [role="timer"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(3px, 1.35cqw, 10px);
+  margin-top: 1.15rem;
+  text-align: center;
+}
+.section[data-invitation-section="countdown"][data-setting]
+  [role="timer"]
+  > div {
+  padding: 0.8rem 0;
+  border: 1px solid var(--rule);
+  background: var(--veil);
+  box-shadow: none;
+  outline: none;
+  min-width: 0;
+  border-radius: 0;
+}
+.section[data-invitation-section="countdown"][data-setting]
+  [role="timer"]
+  p:first-child {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.28rem, 6.6cqw, 2.1rem);
+  line-height: 1.15;
+}
+.section[data-invitation-section="countdown"][data-setting]
+  [role="timer"]
+  p
+  + p {
+  font:
+    500 clamp(0.75rem, 3.2cqw, 0.9rem)/1.25 var(--font-inter),
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 1;
+}
+.section[data-invitation-section="countdown"][data-setting="petal"]
+  [role="timer"]
+  > div {
+  border-radius: 48% 48% 4px 4px;
+  padding-block: 1.05rem 0.65rem;
+  background: linear-gradient(var(--inlay), transparent);
+}
+.section[data-invitation-section="countdown"][data-setting="tide"]
+  [role="timer"]
+  > div {
+  border-radius: 2rem 2rem 2rem 0.25rem;
+  background: linear-gradient(155deg, transparent 30%, var(--inlay));
+}
+.section[data-invitation-section="countdown"]:is(
+    [data-setting="counter"],
+    [data-setting="quiet"],
+    [data-setting="stars"]
+  )
+  [role="timer"]
+  > div {
+  border: 0;
+  border-inline-start: 1px solid var(--rule);
+  background: none;
+}
+.section[data-invitation-section="countdown"]:is(
+    [data-setting="counter"],
+    [data-setting="quiet"],
+    [data-setting="stars"]
+  )
+  [role="timer"]
+  > div:first-child {
+  border: 0;
+}
+.section[data-invitation-section="countdown"][data-setting="stars"]
+  [role="timer"]
+  > div {
+  border: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  background: radial-gradient(ellipse, var(--veil), transparent 75%);
+}
+.section[data-invitation-section="countdown"][data-setting="screen"]
+  [role="timer"]
+  > div {
+  border-top: 3px solid var(--linework);
+  background: linear-gradient(transparent 48%, var(--veil) 48%);
+}
+/* Keep both inks with their tiles, including the digits coloured inline. */
+.section[data-invitation-section="countdown"][data-setting="chess"] [role="timer"] {
+  gap: 0;
+}
+.section[data-invitation-section="countdown"][data-setting="chess"] [role="timer"] > div {
+  color: var(--ink);
+  background: var(--stock);
+}
+.section[data-invitation-section="countdown"][data-setting="chess"] [role="timer"] > div:nth-child(odd) {
+  color: var(--stock);
+  background: var(--ink);
+}
+.section[data-invitation-section="countdown"][data-setting="chess"] [role="timer"] p:first-child {
+  color: inherit !important;
+}
+.section[data-invitation-section="countdown"][data-setting="score"]
+  [role="timer"]
+  > div {
+  border-radius: 0.26rem;
+  border-bottom: 4px solid var(--linework);
+  background: var(--inlay);
+}
+.section[data-invitation-section="countdown"][data-setting="score"]
+  [role="timer"]
+  p:first-child {
+  font-family: var(--font-inter), sans-serif;
+  font-weight: 760;
+}
+.section[data-invitation-section="countdown"][data-setting="arch"]
+  [role="timer"]
+  > div {
+  border-radius: 48% 48% 0 0;
+  border-bottom: 3px double var(--linework);
+  padding-top: 1.07rem;
+}
+.section[data-invitation-section="countdown"][data-setting="stitch"]
+  [role="timer"]
+  > div {
+  border: 1px dashed var(--linework);
+  border-radius: 0.4rem;
+}
+.section[data-invitation-section="countdown"][data-setting="peaks"]
+  [role="timer"]
+  > div {
+  background:
+    linear-gradient(145deg, transparent 76%, var(--inlay) 76%),
+    linear-gradient(220deg, transparent 70%, var(--veil) 70%);
+  border-width: 0 0 2px;
+}
+.section[data-invitation-section="countdown"][data-setting="jewel"]
+  [role="timer"]
+  > div {
+  border-radius: 50% / 32%;
+  border: 3px double var(--rule);
+}
+.section[data-invitation-section="countdown"][data-setting="party"]
+  [role="timer"]
+  > div {
+  border-radius: 1.1rem;
+  box-shadow: 0 3px var(--rule);
+}
+.section[data-invitation-section="countdown"][data-setting="pulse"]
+  [role="timer"]
+  > div {
+  border: 0;
+  background: linear-gradient(transparent, var(--inlay));
+  border-bottom: 0.3rem solid;
+  border-image: repeating-linear-gradient(
+      90deg,
+      var(--linework) 0 3px,
+      transparent 3px 6px
+    )
+    6;
+}
+
+/* Keep the time column stable, even if a long description wraps. */
+.section[data-invitation-section="schedule"][data-setting] > div {
+  margin-top: 1.25rem;
+}
+.section[data-invitation-section="schedule"][data-setting] > div > div {
+  position: relative;
+  grid-template-columns: 4.15rem minmax(0, 1fr);
+  display: grid;
+  column-gap: 0.85rem;
+  align-items: baseline;
+  padding-block: 0.92rem;
+  border-color: var(--rule);
+  line-height: 1.4;
+}
+.section[data-invitation-section="schedule"][data-setting] > div > div > p {
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+}
+.section[data-invitation-section="schedule"][data-setting]
+  > div
+  > div
+  > p::after,
+.section[data-invitation-section="schedule"][data-setting] > div > div::before,
+.section[data-invitation-section="schedule"][data-setting] > div > div::after {
+  content: none;
+}
+.section[data-invitation-section="schedule"][data-setting]
+  > div
+  > div
+  > div
+  > p:first-child {
+  font-size: clamp(1.03rem, 4.45cqw, 1.22rem);
+  line-height: 1.32;
+}
+.section[data-invitation-section="schedule"][data-setting]
+  > div
+  > div
+  > div
+  > p
+  + p {
+  font-size: 0.94rem;
+  line-height: 1.45;
+  opacity: 0.94;
+}
+.section[data-invitation-section="schedule"] > div > div > div > p:empty {
+  margin: 0;
+}
+.section[data-invitation-section="schedule"]:is(
+    [data-setting="route"],
+    [data-setting="stem"],
+    [data-setting="orbit"]
+  )
+  > div
+  > div {
+  border: 0;
+  column-gap: 1.3rem;
+}
+.section[data-invitation-section="schedule"]:is(
+    [data-setting="route"],
+    [data-setting="stem"],
+    [data-setting="orbit"]
+  )
+  > div
+  > div:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 1.55rem auto auto 4.04rem;
+  height: 100%;
+  border-left: 1px solid var(--rule);
+}
+.section[data-invitation-section="schedule"]:is(
+    [data-setting="route"],
+    [data-setting="stem"],
+    [data-setting="orbit"]
+  )
+  > div
+  > div
+  > p::after {
+  content: "";
+  position: absolute;
+  left: 3.72rem;
+  top: 0.33rem;
+  width: 0.72rem;
+  height: 0.72rem;
+  background: var(--linework);
+  transform: none;
+  clip-path: none;
+  border-radius: 50%;
+}
+.section[data-invitation-section="schedule"][data-setting="route"]
+  > div
+  > div:not(:last-child)::before {
+  border-left-style: dashed;
+}
+.section[data-invitation-section="schedule"][data-setting="route"]
+  > div
+  > div
+  > p::after {
+  box-shadow:
+    inset 0 0 0 2px var(--linework),
+    inset 0 0 0 4px var(--stock, white);
+}
+.section[data-invitation-section="schedule"][data-setting="stem"]
+  > div
+  > div
+  > p::after {
+  border-radius: 100% 0;
+}
+.section[data-invitation-section="schedule"][data-setting="stem"]
+  > div
+  > div:nth-child(even)
+  > p::after {
+  transform: scaleX(-1);
+}
+.section[data-invitation-section="schedule"][data-setting="orbit"]
+  > div
+  > div
+  > p::after {
+  clip-path: polygon(
+    50% 0,
+    62% 37%,
+    100% 50%,
+    62% 63%,
+    50% 100%,
+    38% 63%,
+    0 50%,
+    38% 37%
+  );
+}
+.section[data-invitation-section="schedule"]:is(
+    [data-setting="index"],
+    [data-setting="scoreboard"],
+    [data-setting="flags"],
+    [data-setting="bars"],
+    [data-setting="stubs"]
+  )
+  > div
+  > div {
+  grid-template-columns: 4.1rem minmax(0, 1fr);
+  border: 0;
+  padding-block: 0.62rem;
+}
+.section[data-invitation-section="schedule"]:is(
+    [data-setting="scoreboard"],
+    [data-setting="flags"],
+    [data-setting="bars"],
+    [data-setting="stubs"]
+  )
+  > div
+  > div
+  > p {
+  padding: 0.42rem 0.15rem;
+  text-align: center;
+  background: var(--inlay);
+}
+.section[data-invitation-section="schedule"][data-setting="scoreboard"]
+  > div
+  > div
+  > p {
+  font-weight: 760;
+  box-shadow: inset 3px 0 var(--linework);
+  transform: skewX(-5deg);
+}
+.section[data-invitation-section="schedule"][data-setting="bars"]
+  > div
+  > div
+  > p {
+  border-inline: 3px double var(--linework);
+  border-radius: 1rem;
+}
+.section[data-invitation-section="schedule"][data-setting="flags"]
+  > div
+  > div
+  > p {
+  border-radius: 1.1rem 1.1rem 0.15rem 1.1rem;
+}
+.section[data-invitation-section="schedule"][data-setting="flags"]
+  > div
+  > div:nth-child(even)
+  > p {
+  border-radius: 1.1rem 0.15rem 1.1rem 1.1rem;
+}
+.section[data-invitation-section="schedule"][data-setting="stubs"] > div > div {
+  background: var(--veil);
+  margin-block: 0.48rem;
+  padding: 0.85rem 0.75rem 0.85rem 0;
+}
+.section[data-invitation-section="schedule"][data-setting="stubs"]
+  > div
+  > div
+  > p {
+  background: none;
+  border-right: 1px dashed var(--linework);
+}
+.section[data-invitation-section="schedule"][data-setting="index"] > div > div {
+  border-top: 1px solid var(--rule);
+  padding-block: 1rem;
+}
+.section[data-invitation-section="schedule"][data-setting="index"]
+  > div
+  > div
+  > p {
+  letter-spacing: 0.035em;
+  font-weight: 700;
+}
+.section[data-invitation-section="schedule"][data-setting="loom"] > div > div {
+  border-top: 1px dashed var(--rule);
+}
+.section[data-invitation-section="schedule"][data-setting="loom"]
+  > div
+  > div
+  > p {
+  border-inline-start: 4px double var(--linework);
+  padding-left: 0.55rem;
+}
+.section[data-invitation-section="schedule"][data-setting="menu"] > div > div {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.28rem;
+  text-align: center;
+  border-top: 0;
+  padding: 0.75rem 0;
+}
+.section[data-invitation-section="schedule"][data-setting="menu"]
+  > div
+  > div
+  > p {
+  font-weight: 600;
+  letter-spacing: 0.065em;
+  font-size: 0.9rem;
+}
+.section[data-invitation-section="schedule"][data-setting="menu"]
+  > div
+  > div
+  > p::before,
+.section[data-invitation-section="schedule"][data-setting="menu"]
+  > div
+  > div
+  > p::after {
+  content: "";
+  display: inline-block;
+  position: static;
+  width: 2.2rem;
+  height: 1px;
+  margin: 0 0.6rem;
+  vertical-align: middle;
+  background: var(--rule);
+  transform: none;
+  clip-path: none;
+}
+
+/* Destination cards. Keep links as full-size targets in the guest view. */
+.section[data-invitation-section="locations"][data-setting] > div {
+  margin-top: 1.2rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+.section[data-invitation-section="locations"][data-setting]
+  > div
+  > :is(a, div) {
+  display: block;
+  position: relative;
+  min-width: 0;
+  background: var(--veil);
+  padding: 1rem 1rem 1rem 3rem;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+}
+.section[data-invitation-section="locations"][data-setting]
+  > div
+  > :is(a, div)
+  > svg {
+  position: absolute;
+  left: 1rem;
+  top: 1.12rem;
+  width: 1.24rem;
+  height: 1.24rem;
+}
+.section[data-invitation-section="locations"][data-setting]
+  > div
+  > :is(a, div)
+  p:first-of-type {
+  margin-top: 0;
+  font-size: clamp(1.05rem, 4.6cqw, 1.3rem);
+  line-height: 1.32;
+}
+.section[data-invitation-section="locations"][data-setting]
+  > div
+  > :is(a, div)
+  p
+  + p {
+  opacity: 0.94;
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+.section[data-invitation-section="locations"][data-setting]
+  > div
+  > :is(a, div)
+  > span {
+  font-size: 0.93rem;
+  line-height: 1.35;
+  margin-top: 0.8rem;
+}
+.section[data-invitation-section="locations"][data-setting="pass"]
+  > div
+  > :is(a, div) {
+  border-inline-start: 4px solid var(--linework);
+  border-block-style: dashed;
+  border-radius: 0.2rem;
+}
+.section[data-invitation-section="locations"][data-setting="court"]
+  > div
+  > :is(a, div) {
+  background:
+    radial-gradient(
+      circle at 100% 50%,
+      transparent 1.8rem,
+      var(--rule) 1.8rem calc(1.8rem + 1px),
+      transparent calc(1.8rem + 1px)
+    ),
+    var(--veil);
+  padding-right: 2.1rem;
+  border-width: 2px;
+}
+.section[data-invitation-section="locations"][data-setting="arch"]
+  > div
+  > :is(a, div) {
+  padding: 1.15rem 1rem;
+  text-align: center;
+  border-radius: 50% 50% 0.5rem 0.5rem / 2.5rem 2.5rem 0.5rem 0.5rem;
+  background: linear-gradient(transparent, var(--veil));
+}
+.section[data-invitation-section="locations"][data-setting="arch"]
+  > div
+  > :is(a, div)
+  > svg {
+  position: static;
+  margin: 0 auto 0.65rem;
+}
+.section[data-invitation-section="locations"][data-setting="plaque"]
+  > div
+  > :is(a, div) {
+  border: 3px double var(--rule);
+  background: none;
+}
+.section[data-invitation-section="locations"][data-setting="counter"]
+  > div
+  > :is(a, div) {
+  border: 0;
+  border-block: 1px solid var(--linework);
+  background: none;
+}
+.section[data-invitation-section="locations"][data-setting="letter"]
+  > div
+  > :is(a, div) {
+  border: 0;
+  border-left: 2px solid var(--rule);
+  background: linear-gradient(90deg, var(--veil), transparent);
+}
+.section[data-invitation-section="locations"][data-setting="ticket"]
+  > div
+  > :is(a, div) {
+  border-radius: 0.8rem;
+  background: linear-gradient(90deg, var(--inlay) 2.45rem, transparent 2.45rem);
+  padding-left: 3.3rem;
+}
+.section[data-invitation-section="locations"][data-setting="ticket"]
+  > div
+  > :is(a, div)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 2.42rem;
+  border-right: 1px dashed var(--rule);
+}
+.section[data-invitation-section="locations"][data-setting="ticket"]
+  > div
+  > :is(a, div)
+  > svg {
+  left: 0.62rem;
+}
+.section[data-invitation-section="locations"][data-setting]
+  > div
+  > a:is(:hover, :active) {
+  background-color: var(--inlay);
+  border-color: currentColor;
+}
+.section[data-invitation-section="locations"][data-setting]
+  > div
+  > a:focus-visible,
+.section[data-invitation-section="faq"][data-folio] summary:focus-visible,
+.section[data-invitation-section="rsvp"][data-setting]
+  > :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.section[data-invitation-section="rsvp"][data-setting] > p:first-child {
+  opacity: 1;
+  font-size: 0.76rem;
+  letter-spacing: 0.2em;
+  width: 100%;
+}
+.section[data-invitation-section="rsvp"][data-setting] > p:first-child::before,
+.section[data-invitation-section="rsvp"][data-setting] > p:first-child::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: min(12%, 3rem);
+  border-top: 1px solid var(--linework);
+  margin-inline: 0.7rem;
+}
+.section[data-invitation-section="rsvp"][data-setting="ticket"]
+  > p:first-child::before,
+.section[data-invitation-section="rsvp"][data-setting="ticket"]
+  > p:first-child::after {
+  border-top-style: dashed;
+}
+.section[data-invitation-section="rsvp"][data-setting] > p:last-of-type {
+  font-size: 0.95rem;
+  opacity: 1;
+  text-wrap: balance;
+  line-height: 1.5;
+}
+.section[data-invitation-section="rsvp"][data-setting] > :is(button, a, span) {
+  width: min(100%, 20rem);
+  min-height: 3.2rem;
+  white-space: normal;
+  line-height: 1.32;
+  margin-top: 1.2rem;
+}
+.section[data-invitation-section="dress_code"][data-setting] > div {
+  gap: 0.58rem;
+  margin-top: 1.1rem;
+}
+.section[data-invitation-section="dress_code"][data-setting] span[title] {
+  width: clamp(1.7rem, 9cqw, 2.6rem);
+  height: clamp(1.7rem, 9cqw, 2.6rem);
+  border: 2px solid var(--stock, transparent);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 2px 3px #1c100f16;
+  border-radius: 50%;
+  transform: none;
+}
+.section[data-invitation-section="dress_code"][data-setting="strip"] > div {
+  gap: 0.18rem;
+}
+.section[data-invitation-section="dress_code"][data-setting="strip"]
+  span[title] {
+  border-radius: 2px;
+  width: clamp(2rem, 11cqw, 3rem);
+  height: 1.55rem;
+}
+.section[data-invitation-section="dress_code"][data-setting="peak"]
+  span[title] {
+  border-radius: 2px;
+  transform: skew(-14deg);
+}
+.section[data-invitation-section="dress_code"][data-setting="scales"]
+  span[title] {
+  border-radius: 0 56% 56% 56%;
+  transform: rotate(45deg) scale(0.9);
+}
+.section[data-invitation-section="dress_code"][data-setting="petal"]
+  span[title] {
+  border-radius: 90% 12%;
+}
+.section[data-invitation-section="dress_code"][data-setting="braid"]
+  span[title] {
+  border-radius: 0.15rem;
+  transform: rotate(45deg) scale(0.79);
+  outline: 1px dashed var(--rule);
+  outline-offset: 2px;
+}
+.section[data-invitation-section="dress_code"][data-setting="fan"] > div {
+  gap: 0.2rem;
+}
+.section[data-invitation-section="dress_code"][data-setting="fan"] span[title] {
+  border-radius: 50% 50% 0.2rem 0.2rem;
+  height: 2.5rem;
+}
+.section[data-invitation-section="dress_code"][data-setting="bars"]
+  span[title] {
+  border-radius: 1rem;
+  width: 1.15rem;
+  height: 2rem;
+}
+.section[data-invitation-section="dress_code"][data-setting="bars"]
+  span[title]:nth-child(even) {
+  height: 2.7rem;
+}
+.section[data-invitation-section="dress_code"][data-setting="bars"] > div {
+  align-items: center;
+}
+.section[data-invitation-section="faq"][data-folio] > div {
+  margin-top: 1.15rem;
+  border-color: var(--rule);
+}
+.section[data-invitation-section="faq"][data-folio] details {
+  padding: 0.42rem 0;
+  border-color: var(--rule);
+}
+.section[data-invitation-section="faq"][data-folio] summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-height: 48px;
+  line-height: 1.4;
+  font-size: 1.03rem;
+  cursor: pointer;
+}
+.section[data-invitation-section="faq"][data-folio] summary::after {
+  content: "+";
+  flex: none;
+  font:
+    400 1.32rem/1 var(--font-inter),
+    sans-serif;
+  text-align: center;
+}
+.section[data-invitation-section="faq"][data-folio]
+  details[open]
+  summary::after {
+  content: "−";
+}
+.section[data-invitation-section="faq"][data-folio] details p {
+  font-size: 0.99rem;
+  opacity: 0.96;
+  line-height: 1.56;
+  text-wrap: pretty;
+}
+.section[data-invitation-section="faq"]:is(
+    [data-folio="tiny"],
+    [data-folio="toys"],
+    [data-folio="garden"],
+    [data-folio="sky"],
+    [data-folio="party"],
+    [data-folio="coast"]
+  )
+  summary::after {
+  border-radius: 50%;
+  padding: 0.3rem;
+  min-width: 1.95rem;
+  background: var(--inlay);
+}
+.section[data-invitation-section="faq"]:is(
+    [data-folio="folk"],
+    [data-folio="workshop"],
+    [data-folio="trail"],
+    [data-folio="rail"],
+    [data-folio="cinema"]
+  )
+  :is(details, div) {
+  border-style: dashed;
+}
+.section[data-invitation-section="faq"]:is(
+    [data-folio="screen"],
+    [data-folio="race"],
+    [data-folio="court"],
+    [data-folio="forum"],
+    [data-folio="studio"]
+  )
+  details[open] {
+  border-inline-start: 3px solid var(--linework);
+  padding-inline-start: 1rem;
+}
+@container invitation-canvas (max-width: 359px) {
+  .section[data-invitation-section="countdown"][data-setting]
+    [role="timer"]
+    p
+    + p {
+    font-size: 0.75rem;
+    letter-spacing: -0.03em;
+  }
+  .section[data-invitation-section="schedule"][data-setting] > div > div {
+    column-gap: 0.6rem;
+  }
+  .section[data-invitation-section="schedule"]:is(
+      [data-setting="route"],
+      [data-setting="stem"],
+      [data-setting="orbit"]
+    )
+    > div
+    > div {
+    column-gap: 1rem;
+  }
+}

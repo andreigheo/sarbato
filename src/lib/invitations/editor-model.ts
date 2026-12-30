@@ -1,3 +1,4 @@
+import { interiors, pageNotes, questionHeadings, weddingNotes } from "./interiors";
 import type { InvitationTexture } from "@weddingos/contracts";
 import { readTexture } from "@/lib/invitations/stock";
 import { chooseOpening, readOpening, type Opening } from "./opening";
@@ -395,6 +396,33 @@ export function applyScene(snapshot: InvitationEditorSnapshot, id: Scene): Invit
   return applyInvitationTemplate(snapshot, invitationTemplates.find(item => item.id === id)!.design);
 }
 
+type ExampleSections = Partial<Record<InvitationSectionType, InvitationContent>>;
+
+export function interiorSample(id: InvitationDesign["template"]): ExampleSections {
+  if (id === "nocturne") return {};
+  const [family, location, schedule, dress, reply] = pageNotes[id];
+  const source: ExampleSections = isScene(id) ? sceneCopy[id] : {};
+  const notes: ExampleSections = id === "herbar" || !isScene(id) ? weddingNotes[id] : {};
+  const event = isScene(id) ? scenes[id].event : "wedding";
+  const questions = questionHeadings[id] ?? (event === "baptism" ? "Întrebări despre botez"
+    : event === "wedding" ? "Înainte de nuntă"
+    : event === "birthday" ? "Înainte de petrecere"
+    : interiors[family].faq);
+  return {
+    ...source,
+    ...notes,
+    schedule: { ...source.schedule, ...(schedule && { title: schedule }) },
+    locations: { ...source.locations, title: location },
+    faq: { ...source.faq, title: questions },
+    dress_code: { ...source.dress_code, ...notes.dress_code, ...(dress && { title: dress }) },
+    rsvp: {
+      ...source.rsvp, ...notes.rsvp,
+      ...(reply && { title: reply }),
+      ...(isScene(id) && { buttonLabel: scenes[id].button }),
+    },
+  };
+}
+
 export function applyInvitationTemplate(
   snapshot: InvitationEditorSnapshot,
   design: InvitationDesign,
@@ -416,8 +444,9 @@ export function applyInvitationTemplate(
   const scene = isScene(id) ? scenes[id] : null;
   const palette = coverPalette(design);
   const starter = createDefaultSection("hero", "hero").content;
-  const from: Partial<Record<InvitationSectionType, InvitationContent>> = isScene(prior) ? sceneCopy[prior] : {};
-  const to: Partial<Record<InvitationSectionType, InvitationContent>> = isScene(id) ? sceneCopy[id] : {};
+  const from = interiorSample(prior);
+  const to = interiorSample(id);
+  const legacy: ExampleSections = isScene(prior) ? sceneCopy[prior] : {};
   const place = (entry?: InvitationContent) => {
     const first = array(entry?.items)[0];
     return text(first?.address) || text(first?.name);
@@ -442,10 +471,15 @@ export function applyInvitationTemplate(
           oldTime.deadline !== nextTime.deadline;
         if (!keys.length && !updateDeadline && !(changeSampleTime && section.type === "countdown")) return section;
         const defaults = createDefaultSection(section.type, section.id).content;
+        // A custom list belongs together with its own heading. In particular,
+        // never put a demo venue heading above a host's stored addresses.
+        if (Array.isArray(defaults.items) &&
+            (personal.has("items") || !sameExample(section.content.items, from[section.type]?.items ?? defaults.items))) return section;
         const content = {...section.content};
         for (const key of keys) {
           const expected = from[section.type]?.[key] ?? defaults[key];
-          if (!personal.has(key) && sameExample(content[key], expected)) {
+          const original = legacy[section.type]?.[key] ?? defaults[key];
+          if (!personal.has(key) && (sameExample(content[key], expected) || sameExample(content[key], original))) {
             content[key] = structuredClone(to[section.type]?.[key] ?? defaults[key]);
           }
         }

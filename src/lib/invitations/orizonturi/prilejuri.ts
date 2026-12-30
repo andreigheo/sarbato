@@ -50,7 +50,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Ce aduc?", "Aparatul nostru pe film. Mai avem două cadre."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 18:30."],
+        [
+          "E mult de mers până la ponton?",
+          "Facem o plimbare scurtă pe mal, apoi rămânem la cină.",
+        ],
       ],
     }),
   },
@@ -99,7 +102,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Participă și copiii?", "Da, vor aduce florile la arcadă."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 16:00."],
+        [
+          "Unde citim jurămintele?",
+          "Ne oprim pe aleea cu liliac, înainte să mergem la masă.",
+        ],
       ],
     }),
   },
@@ -152,7 +158,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Alegem și rochiile?", "Da, am pregătit mostre de material."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 11:00."],
+        [
+          "Când facem pozele?",
+          "Păstrăm finalul întâlnirii pentru fotografii în grădină.",
+        ],
       ],
     }),
   },
@@ -204,7 +213,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Trebuie să știu mărimea?", "Luăm măsurile direct în atelier."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 17:00."],
+        [
+          "Ce aduc la probă?",
+          "O cămașă albă, ca să putem potrivi papionul.",
+        ],
       ],
     }),
   },
@@ -256,7 +268,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Dacă plouă?", "Mutăm masa pe veranda acoperită."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 16:30."],
+        [
+          "Cum ne îmbrăcăm pentru cină?",
+          "Mâncăm în curte. Luați ceva de pus pe umeri după apus.",
+        ],
       ],
     }),
   },
@@ -309,7 +324,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Putem da vestea mai departe?", "Deocamdată o păstrăm în familie."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 10:30."],
+        [
+          "E nevoie de un cadou?",
+          "Nu, vrem doar să deschidem plicul împreună.",
+        ],
       ],
     }),
   },
@@ -365,7 +383,10 @@ export const prilejuri = {
           "Este ziua botezului?",
           "Acum vă invităm doar la prânz. Alegem împreună data botezului.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 12:00."],
+        [
+          "Trebuie să răspundem pe loc?",
+          "Nu. Ne bucurăm să vorbim la prânz și să vă lăsăm timp de gândire.",
+        ],
       ],
     }),
   },
@@ -417,7 +438,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Unde este masa?", "În grădina de lângă biserică, la capătul aleii."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 11:00."],
+        [
+          "Putem face poze cu amândoi?",
+          "Da, după slujbă, când facem și fotografiile cu nașii.",
+        ],
       ],
     }),
   },
@@ -472,7 +496,10 @@ export const prilejuri = {
           "Aducem un obiect?",
           "Da, alegeți un obiect mare, fără muchii ascuțite.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 12:00."],
+        [
+          "Cine rupe turta?",
+          "Nașa o rupe, iar noi pregătim tava pentru Ilinca.",
+        ],
       ],
     }),
   },
@@ -525,7 +552,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Există o slujbă?", "Întâlnirea este laică, în jurul pomului."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 10:00."],
+        [
+          "Unde plantăm mărul?",
+          "În livadă, lângă locul în care întindem păturile.",
+        ],
       ],
     }),
   },
@@ -577,7 +607,10 @@ export const prilejuri = {
           "La ce oră se termină?",
           "Părinții ne pot lua la 20:00 de la intrare.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 16:00."],
+        [
+          "Cum aleg muzica?",
+          "Trimite-mi numele piesei și artistul odată cu răspunsul.",
+        ],
       ],
     }),
   },
@@ -629,7 +662,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Cum urcăm?", "Liftul din hol merge direct pe terasă."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 18:00."],
+        [
+          "Stăm pe terasă toată seara?",
+          "Începem afară, așa că ia și o jachetă pentru după apus.",
+        ],
       ],
     }),
   },
@@ -678,7 +714,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Unde lăsăm fotografiile?", "Le prindem pe panoul de la intrare."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 12:00."],
+        [
+          "Ce fel de fotografii căutați?",
+          "Pe cele cu Maria, mai ales dacă ne puteți povesti când au fost făcute.",
+        ],
       ],
     }),
   },
@@ -733,7 +772,10 @@ export const prilejuri = {
           "Putem trimite o dedicație?",
           "Da, trimiteți un mesaj vocal Anei înainte de prânzul festiv.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 11:30."],
+        [
+          "Ce scriem în dedicație?",
+          "Ajung câteva rânduri despre o amintire de familie.",
+        ],
       ],
     }),
   },
@@ -785,7 +827,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Ce fac dacă întârzii?", "Așteaptă mesajul nostru înainte să intri."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 17:00."],
+        [
+          "Cum păstrăm surpriza?",
+          "Scrie-ne în privat și păstrează fotografiile pentru după sosirea Anei.",
+        ],
       ],
     }),
   },
@@ -840,7 +885,10 @@ export const prilejuri = {
           "Mai pot scrie un mesaj?",
           "Da, avem foi pentru aniversarea viitoare.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 17:00."],
+        [
+          "Ce facem cu mesajele?",
+          "Le citim împreună la ceai și le păstrăm pentru aniversarea următoare.",
+        ],
       ],
     }),
   },
@@ -895,7 +943,10 @@ export const prilejuri = {
           "Se ajunge cu mașina?",
           "Da, drumul forestier se termină chiar în curte.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 15:00."],
+        [
+          "Unde ne vedem dacă urcăm pe jos?",
+          "Ne strângem la începutul potecii și mergem împreună.",
+        ],
       ],
     }),
   },
@@ -947,7 +998,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Pot aduce o fotografie?", "Da, mai avem loc în album."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 17:00."],
+        [
+          "Ce fotografie aleg?",
+          "Una în care suntem împreună, din oricare dintre cei zece ani.",
+        ],
       ],
     }),
   },
@@ -999,7 +1053,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Există și ceai fără cofeină?", "Da, servim și infuzii de fructe."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 15:00."],
+        [
+          "Trebuie să aducem cești?",
+          "Nu, sunt deja pe masă. Voi alegeți ceaiul.",
+        ],
       ],
     }),
   },
@@ -1054,7 +1111,10 @@ export const prilejuri = {
           "Există acces fără trepte?",
           "Da, intrarea din curte duce direct în sală.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 13:00."],
+        [
+          "Când facem fotografia de familie?",
+          "La început, înainte de masă, cât suntem toți împreună.",
+        ],
       ],
     }),
   },
@@ -1104,7 +1164,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Când vin părinții?", "La ora 20:00, la poarta principală."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 15:00."],
+        [
+          "Unde mergem întâi?",
+          "Începem cu o ultimă oră de dirigenție, apoi mergem la banchet.",
+        ],
       ],
     }),
   },
@@ -1160,7 +1223,10 @@ export const prilejuri = {
           "Cine strânge fotografiile?",
           "Fiecare clasă le trimite reprezentantului său.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 18:00."],
+        [
+          "Venim în ținută de bal de la început?",
+          "Da, facem primele fotografii pe covorul verde.",
+        ],
       ],
     }),
   },
@@ -1213,7 +1279,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Pot veni cu familia?", "Da, spune-ne câte locuri rezervăm la masă."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 10:00."],
+        [
+          "Aducem albumul de promoție?",
+          "Da, îl răsfoim la cafea, în curtea facultății.",
+        ],
       ],
     }),
   },
@@ -1269,7 +1338,10 @@ export const prilejuri = {
           "Avem transport la plecare?",
           "La miezul nopții pleacă un microbuz spre centru.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 18:00."],
+        [
+          "E o seară formală?",
+          "Un detaliu auriu e suficient. Alege încălțăminte bună pentru dans.",
+        ],
       ],
     }),
   },
@@ -1321,7 +1393,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Care este bugetul?", "Am stabilit împreună un plafon de 50 de lei."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 15:00."],
+        [
+          "Cum etichetez pachetul?",
+          "Scrie doar numele celui care îl primește, fără semnătura ta.",
+        ],
       ],
     }),
   },
@@ -1377,7 +1452,10 @@ export const prilejuri = {
           "Aduc un laptop?",
           "Calculatorul și accesoriile te așteaptă la birou.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 09:00."],
+        [
+          "Cu cine iau prânzul?",
+          "Cu echipa ta. Este timp să faceți cunoștință pe îndelete.",
+        ],
       ],
     }),
   },
@@ -1430,7 +1508,10 @@ export const prilejuri = {
       ],
       questions: [
         ["Ce fus orar folosim?", "Toate orele sunt afișate după ora României."],
-        ["Când începe întâlnirea?", "Verificarea sunetului începe la 10:00."],
+        [
+          "Cum intru în sala virtuală?",
+          "Folosește linkul primit prin e-mail după confirmare. Începem cu verificarea sunetului.",
+        ],
       ],
     }),
   },
@@ -1483,7 +1564,10 @@ export const prilejuri = {
       ],
       questions: [
         ["În ce limbă e ceremonia?", "Vom vorbi în română și portugheză."],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 16:00."],
+        [
+          "Pot veni în ie?",
+          "Da, ne-ar bucura să vedem și portul familiei tale.",
+        ],
       ],
     }),
   },
@@ -1539,7 +1623,10 @@ export const prilejuri = {
           "Când încheiem postul?",
           "La apus, după ora locală anunțată de gazde.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 17:00."],
+        [
+          "Ce iau pentru seară?",
+          "Rămânem la ceai în curte, așa că prinde bine o haină în plus.",
+        ],
       ],
     }),
   },
@@ -1595,7 +1682,10 @@ export const prilejuri = {
           "Putem fotografia?",
           "Păstrăm fotografiile pentru prânzul de după ceremonie.",
         ],
-        ["Când începe întâlnirea?", "Ne întâlnim la ora 09:30."],
+        [
+          "Când ne strângem cu familia?",
+          "Înainte de ceremonie, la intrarea în sinagogă.",
+        ],
       ],
     }),
   },

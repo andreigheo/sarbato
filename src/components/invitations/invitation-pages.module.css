@@ -2,6 +2,7 @@
    fixed proportions, so opening the FAQ never stretches the artwork. */
 .page {
   --line: color-mix(in srgb, var(--foil) 38%, transparent);
+  --chapter-rule: color-mix(in srgb, var(--foil) 62%, currentColor);
   --wash: color-mix(in srgb, var(--foil) 7%, transparent);
   --marks: var(--foil);
   --edge: 7%;
@@ -1420,23 +1421,6 @@
   outline: none;
   border-left: 5px solid var(--marks);
   box-shadow: none;
-}
-.page[data-theme="gambit"] [role="timer"] {
-  gap: 0;
-}
-.page[data-theme="gambit"] [role="timer"] > div:nth-child(odd) {
-  background: var(--ink);
-  color: var(--stock);
-}
-.page[data-theme="gambit"] [role="timer"] > div:nth-child(odd) p:first-child {
-  color: var(--stock) !important;
-}
-.page[data-theme="gambit"]
-  [data-invitation-section="schedule"]
-  > div
-  > div
-  > p::after {
-  transform: none;
 }
 .page[data-theme="parfum"] {
   --frame: 1px solid var(--line);
@@ -4306,4 +4290,51 @@
 .page[data-portrait][data-chapter="reply"] [data-invitation-section="rsvp"] > :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
+}
+
+/* Let the first line of the story share a phone screen with the picture.
+   The small reply portraits and the hero keep their independent crops. */
+.page[data-journey][data-interior][data-chapter="story"] .plate {
+  --height: 112cqw;
+  --vertical: var(--reply-focus, 50%);
+  --fade: 0%;
+  height: var(--height);
+}
+.page[data-journey][data-interior][data-chapter="story"]:is([data-interior="screen"],[data-interior="race"],[data-interior="pulse"],[data-interior="forum"],[data-interior="cinema"]) .plate {
+  --height: 88cqw;
+}
+.page[data-journey][data-interior][data-chapter="story"]:is([data-interior="field"],[data-interior="garden"],[data-interior="trail"],[data-interior="coast"]) .plate {
+  --height: 97cqw;
+}
+.page[data-journey][data-interior][data-chapter="directions"] .plate {
+  height: 20cqw;
+}
+.page[data-journey][data-interior][data-chapter="directions"] .plate svg {
+  width: 56%;
+}
+.page[data-journey][data-interior]:is([data-interior="quiet"],[data-interior="print"],[data-interior="studio"],[data-interior="forum"])[data-chapter="story"] .plate {
+  width: 88%;
+  margin: 7cqw auto 0;
+  mask-image:none;
+  box-shadow:0 0 0 .75cqw var(--stock),0 0 0 1cqw var(--line);
+  height:90cqw;
+}
+.page[data-journey][data-interior]:is([data-interior="vow"],[data-interior="gala"],[data-interior="tiny"],[data-interior="sky"])[data-chapter="story"] .plate {
+  border-radius: 50% 50% 0 0 / 17% 17% 0 0;
+  width:90%;
+  margin:6cqw auto 0;
+}
+.page[data-journey][data-chapter="reply"][data-portrait] .plate {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  mask-image: none;
+  background: none;
+  height: 16cqw;
+  align-items: end;
+}
+.page[data-journey][data-chapter="reply"][data-portrait] .plate [data-stamp] {
+  width: 43%;
+  color: color-mix(in srgb, var(--ink) 45%, var(--foil));
 }

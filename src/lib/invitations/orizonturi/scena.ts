@@ -46,8 +46,8 @@ export const scena = {
       questions: [
         ["Cât durează piesa?", "O oră, fără pauză."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 15 noiembrie 2027.",
+          "Putem vorbi cu actorii?",
+          "Da. Rămâneți în sală după aplauze, pentru întâlnirea cu distribuția.",
         ],
       ],
     }),
@@ -100,8 +100,8 @@ export const scena = {
           "Povestea este gândită pentru copii de peste patru ani.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 2 mai 2027, ca să putem pregăti locurile.",
+          "Cum înscriu copilul la atelier?",
+          "Spune-ne câți copii rămân după spectacol și ce vârste au.",
         ],
       ],
     }),
@@ -152,8 +152,8 @@ export const scena = {
       questions: [
         ["Participarea e obligatorie?", "Poți rămâne spectator toată seara."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 19:00. Prima oprire este la Sala Cub.",
+          "De unde vin personajele?",
+          "Din ideile trimise de voi. Strângem și bilețele la intrare.",
         ],
       ],
     }),
@@ -204,8 +204,8 @@ export const scena = {
       questions: [
         ["Există o limită de vârstă?", "Seara este dedicată publicului adult."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 12 mai 2027.",
+          "Cum stăm la aceeași masă?",
+          "Alegeți un nume pentru grup și folosiți-l când rezervați.",
         ],
       ],
     }),
@@ -259,8 +259,8 @@ export const scena = {
           "Ușile se redeschid între cele două părți.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 11 februarie 2027, ca să putem pregăti locurile.",
+          "Pot sta aproape de ieșire?",
+          "Menționează la confirmare că ai nevoie de un loc lângă intrare.",
         ],
       ],
     }),
@@ -316,8 +316,8 @@ export const scena = {
           "Mutăm concertul în pavilionul închis din parc.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 10:30. Prima oprire este la Foișorul din Grădina Mare.",
+          "Pot vedea copiii instrumentele?",
+          "Da. După concert le prezentăm instrumentele de alamă.",
         ],
       ],
     }),
@@ -371,8 +371,8 @@ export const scena = {
           "Accesul se face pe o scară îngustă, însoțiți de gazdă.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 20 iunie 2027.",
+          "Pot vedea orga de aproape?",
+          "Înscrie-te pentru vizita la balcon când confirmi prezența.",
         ],
       ],
     }),
@@ -426,8 +426,8 @@ export const scena = {
       questions: [
         ["Unde lăsăm hainele?", "Garderoba este în holul de la parter."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 7 august 2027, ca să putem pregăti locurile.",
+          "Când punem întrebări cvartetului?",
+          "După recital. Poți trimite întrebarea și în avans.",
         ],
       ],
     }),
@@ -484,8 +484,8 @@ export const scena = {
           "Nu, schimbăm partenerii în timpul lecției.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 18:00. Prima oprire este la Șura de pe Vale.",
+          "Dacă nu știu pașii?",
+          "Începem cu o lecție. Lasă-ne un semn dacă vrei să participi.",
         ],
       ],
     }),
@@ -539,8 +539,8 @@ export const scena = {
       questions: [
         ["Avem garderobă?", "Da, la intrarea din curtea interioară."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 11 martie 2027.",
+          "Se poate sta jos la concert?",
+          "Da. Cere un loc în zona cu scaune când confirmi.",
         ],
       ],
     }),
@@ -595,8 +595,8 @@ export const scena = {
       questions: [
         ["Unde se ține dacă plouă?", "Avem o sală acoperită la același etaj."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 4 octombrie 2027, ca să putem pregăti locurile.",
+          "Cum intrăm cu grupul?",
+          "Avem o listă la intrare. Trimite numele fiecăruia dintre voi.",
         ],
       ],
     }),
@@ -650,8 +650,8 @@ export const scena = {
           "Da, iar la pupitru există și suport pentru foi.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 18:00. Prima oprire este la Librăria de pe Deal.",
+          "Cum mă înscriu la microfon?",
+          "Trimite titlul textului și treci pe la noi la începutul serii.",
         ],
       ],
     }),
@@ -709,8 +709,8 @@ export const scena = {
           "Avem hârtie și markere pentru fiecare participant.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 10 aprilie 2027.",
+          "Cum aleg atelierul pentru copil?",
+          "Spune-ne vârsta lui, ca să te îndrumăm spre grupa potrivită.",
         ],
       ],
     }),
@@ -765,8 +765,8 @@ export const scena = {
           "Un raft întreg este dedicat albumelor ilustrate.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 18 iunie 2027, ca să putem pregăti locurile.",
+          "Ce pregătim pentru lectură?",
+          "Pentru căsuța de lectură, aduceți șosete comode.",
         ],
       ],
     }),
@@ -822,8 +822,8 @@ export const scena = {
       questions: [
         ["Am nevoie de experiență?", "Începem cu o probă pe hârtie simplă."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 10:00. Prima oprire este la Atelierul de Carte.",
+          "Din ce facem coperta?",
+          "Din pânză. Poți alege între albastru și cărămiziu.",
         ],
       ],
     }),
@@ -880,8 +880,8 @@ export const scena = {
           "Da, fără bliț și cu acordul artistului.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 19 aprilie 2027.",
+          "Pot veni și la tur?",
+          "Da, anunță-ne dacă rămâi pentru turul expoziției.",
         ],
       ],
     }),
@@ -935,8 +935,8 @@ export const scena = {
       questions: [
         ["Există catalog?", "La intrare găsești harta traseelor fotografiate."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 15 august 2027, ca să putem pregăti locurile.",
+          "Despre ce vorbim cu fotografii?",
+          "Despre cartierele din imagini. Propune un loc pe care îl recunoști.",
         ],
       ],
     }),
@@ -993,8 +993,8 @@ export const scena = {
           "Da, sălile permanente rămân deschise până la miezul nopții.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 19:00. Prima oprire este la Muzeul de pe Deal.",
+          "Cum aleg ora turului?",
+          "Consultă programul și trimite ora aleasă și numărul de locuri.",
         ],
       ],
     }),
@@ -1052,8 +1052,8 @@ export const scena = {
           "Pentru atelier sunt pregătite replici care se pot manipula.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 9 iulie 2027.",
+          "Ce fac copiii la atelier?",
+          "Lucrează cu replici. Spune-ne câți copii vor participa.",
         ],
       ],
     }),
@@ -1110,8 +1110,8 @@ export const scena = {
           "Proiecția include subtitrare în limba română.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 4 martie 2027, ca să putem pregăti locurile.",
+          "Pot pune întrebări despre film?",
+          "La final discutăm cu echipa filmului. Poți trimite întrebări și înainte.",
         ],
       ],
     }),

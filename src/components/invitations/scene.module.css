@@ -386,7 +386,7 @@
 .opening .refraction {
   animation-name: refract;
 }
-.opening .inside {
+.opening .inside:not([data-move]) {
   animation-name: push;
 }
 .opening .ray {
@@ -1854,7 +1854,17 @@
   );
   transform-origin: 52% 43%;
 }
-.opening :is([data-scene="vie"], [data-scene="perla"]) .object {
+.opening [data-scene="perla"] .object {
+  animation-name: shell;
+}
+@keyframes shell {
+  0%, 4% { transform: none; }
+  13% { transform: rotateX(-19deg); }
+  17% { transform: rotateX(-12deg); }
+  31% { transform: rotateX(-81deg) translateZ(2cqw); opacity: 1; }
+  43%, 100% { transform: rotateX(-113deg) translateZ(5cqw); opacity: 0; }
+}
+.opening [data-scene="vie"] .object {
   animation-name: openLid;
 }
 @keyframes openLid {
@@ -4547,4 +4557,28 @@
 }
 .canvas:is([data-scene="jazz"], [data-scene="expres"], [data-scene="decou"]) .heading {
   padding-top: 6cqw;
+}
+
+/* These drawings extend up the sides. Keep the whole corner below the
+   calendar instead of stretching it into the editable area of the card. */
+.canvas:is(
+  [data-scene="ciuperci"],
+  [data-scene="capsuni"],
+  [data-scene="maluri"],
+  [data-scene="adunare"],
+  [data-scene="binoclu"],
+  [data-scene="puiet"]
+) .card::after {
+  border-image-slice: 36% 5% 32% fill;
+  border-image-width: 73cqw 5cqw 46cqw;
+}
+.canvas:is(
+  [data-scene="ciuperci"],
+  [data-scene="capsuni"],
+  [data-scene="maluri"],
+  [data-scene="adunare"],
+  [data-scene="binoclu"],
+  [data-scene="puiet"]
+) .actions {
+  padding-bottom: 48cqw;
 }

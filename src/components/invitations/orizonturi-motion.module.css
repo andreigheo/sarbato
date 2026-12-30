@@ -14,12 +14,83 @@
 }
 @keyframes dissolve { 0% { opacity:1 } 6%,100% {opacity:0} }
 @keyframes paper {0%,17% {opacity:1} 36%,100% {opacity:0}}
+/* Wind-up, contact and recovery use the poses traced on each cover.
+   Keep the timing of the collision separate from the path through space. */
+@keyframes strike {
+  0%,3% {transform:none}
+  12% {transform:var(--wind);animation-timing-function:ease-in}
+  16% {transform:var(--hit)}
+  20% {transform:var(--follow)}
+  25% {transform:var(--hit);opacity:1}
+  39%,100% {transform:var(--exit);opacity:0}
+}
+@keyframes arc {
+  0%,2% {transform:none}
+  10% {transform:var(--wind);animation-timing-function:ease-in}
+  16% {transform:var(--hit);animation-timing-function:ease-out}
+  27% {transform:var(--follow);opacity:1;animation-timing-function:ease-in}
+  40%,100% {transform:var(--exit);opacity:0}
+}
+@keyframes align {
+  0% {transform:none}
+  9% {transform:var(--wind)}
+  16% {transform:var(--hit)}
+  22%,26% {transform:var(--follow);opacity:1}
+  41%,100% {transform:var(--exit);opacity:0}
+}
+@keyframes hang {
+  0% {transform:none}
+  9% {transform:var(--wind);animation-timing-function:ease-in-out}
+  19% {transform:var(--hit);animation-timing-function:ease-in-out}
+  29% {transform:var(--follow);opacity:1}
+  43%,100% {transform:var(--exit);opacity:0}
+}
+@keyframes drift {
+  0% {transform:none;animation-timing-function:ease-in-out}
+  10% {transform:var(--wind);animation-timing-function:ease-in-out}
+  21% {transform:var(--hit);opacity:1;animation-timing-function:ease-in-out}
+  32% {transform:var(--follow);opacity:.73}
+  47%,100% {transform:var(--exit);opacity:0}
+}
+@keyframes dash {
+  0%,3% {transform:none}
+  13% {transform:var(--wind)}
+  18% {transform:var(--hit);animation-timing-function:linear}
+  22% {transform:var(--follow);opacity:1;animation-timing-function:ease-out}
+  34%,100% {transform:var(--exit);opacity:0}
+}
+@keyframes jolt {
+  0%,2% {transform:none}
+  7%,15% {transform:var(--wind)}
+  11%,19% {transform:var(--hit)}
+  26% {transform:var(--follow);opacity:1}
+  39%,100% {transform:var(--exit);opacity:0}
+}
 @keyframes object {
   0%,4% {transform:none;}
   11% {transform:var(--wind);}
   18% {transform:var(--hit);}
   25% {transform:var(--follow);opacity:1;}
   39%,100% {transform:var(--exit);opacity:0;}
+}
+@keyframes spread {
+  0%,3% {transform:none}
+  10% {transform:var(--lift)}
+  14% {transform:none}
+  20% {transform:var(--lift);opacity:1}
+  37%,100% {transform:var(--leave);opacity:0}
+}
+@keyframes draw {
+  0% {transform:none;animation-timing-function:ease-in}
+  14% {transform:var(--lift);animation-timing-function:ease-in-out}
+  32% {opacity:.94}
+  46%,100% {transform:var(--leave);opacity:0}
+}
+@keyframes liftLid {
+  0%,6% {transform:none}
+  13%,17% {transform:var(--lift)}
+  30% {opacity:1}
+  39%,100% {transform:var(--leave);opacity:0}
 }
 @keyframes fold {
   0%,4% {transform:none;}
@@ -32,6 +103,51 @@
   13% {transform:var(--focus);}
   24% {opacity:1}
   41%,100% {transform:scale(var(--magnification));opacity:0;}
+}
+/* Grow the window from the actual contour in the print. */
+@keyframes visor {
+  0%,8% {clip-path:ellipse(0 0 at 33% 37%); opacity:0}
+  17% {clip-path:ellipse(19% 7% at 31% 37%); opacity:.91}
+  22% {clip-path:ellipse(47% 11% at 44% 36%);opacity:1}
+  35% {clip-path:ellipse(95% 90% at 50% 45%);opacity:1}
+  43%,100% {clip-path:ellipse(95% 90% at 50% 45%);opacity:0}
+}
+@keyframes cone {
+  0%,10% {clip-path:polygon(47% 19%,50% 19%,50% 20%,47% 20%);opacity:0}
+  23% {clip-path:polygon(70% 0,74% 0,67% 73%,1% 73%);opacity:1}
+  37%,100% {clip-path:polygon(0 0,100% 0,100% 100%,0 100%);opacity:0}
+}
+@keyframes lightning {
+  0%,8% {clip-path:polygon(50% 35%,50% 35%,50% 35%,50% 35%,50% 35%,50% 35%);opacity:0}
+  17% {clip-path:polygon(53% 24%,78% 21%,56% 32%,70% 31%,29% 49%,43% 36%);opacity:1}
+  39%,100% {clip-path:polygon(0 -105%,250% -100%,125% 22%,185% 80%,-100% 160%,-90% 68%);opacity:0}
+}
+@keyframes lighthouse {
+  0%,11% {clip-path:polygon(50% 22%,100% 11%,100% 32%);opacity:0}
+  21% {clip-path:polygon(49% 23%,140% 29%,83% 75%);opacity:.83}
+  35%,100% {clip-path:polygon(49% 23%,33% 107%,-62% 69%);opacity:0}
+}
+@keyframes colonnade {
+  0%,10% {clip-path:inset(34% 50% 66%);opacity:0}
+  22% {clip-path:inset(31% 23% 0);opacity:1}
+  34% {clip-path:inset(0 0 0);opacity:1}
+  42%,100% {clip-path:inset(0 0 0);opacity:0}
+}
+@keyframes mist {
+  0%,10% {opacity:0;transform:scale(1.19)}
+  29% {opacity:.72}
+  46%,100% {opacity:0;transform:scale(1)}
+}
+@keyframes diamond {
+  0%,11% {opacity:0;clip-path:polygon(50% 40%,50% 40%,50% 40%,50% 40%)}
+  25% {opacity:1;clip-path:polygon(50% 13%,97% 40%,50% 67%,3% 40%)}
+  43%,100% {opacity:0;clip-path:polygon(50% -80%,150% 40%,50% 170%,-50% 40%)}
+}
+@keyframes shutter {
+  0%,12% {clip-path:circle(0% at var(--eye));opacity:0}
+  17% {clip-path:circle(18% at var(--eye));opacity:1}
+  21% {clip-path:circle(12% at var(--eye))}
+  42%,100% {clip-path:circle(95% at var(--eye));opacity:0}
 }
 @keyframes iris {
   0%,14% {clip-path:circle(0% at var(--eye));opacity:0;}
@@ -63,135 +179,135 @@
 /* Dă lovitura de start */
 .scene[data-model="crampoane"] i:first-child {mask:url("/invitation-art/crampoane-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="crampoane"] { --sheet: ""; }
-.scene[data-model="crampoane"][data-opening] i:first-child {animation-name:object;transform-origin:22% 35%;--wind:translate(-18%,6%) rotate(18deg);--hit:translate(7%,-3%) rotate(-13deg);--follow:translate(26%,-8%) rotate(-22deg);--exit:translate(117%,-20%) rotate(-31deg);}
+.scene[data-model="crampoane"][data-opening] i:first-child {animation-name:strike;transform-origin:22% 35%;--wind:translate(-18%,6%) rotate(18deg);--hit:translate(7%,-3%) rotate(-13deg);--follow:translate(26%,-8%) rotate(-22deg);--exit:translate(117%,-20%) rotate(-31deg);}
 .scene[data-model="crampoane"][data-opening] i:last-child {background:radial-gradient(circle at 50% 36%,#fff 0 1.2%,#f5d166 2.4%,transparent 2.7%);transform-origin:50% 36%;animation-name:flight;--from:55%,15%;--bounce:39%,9%;--to:16%,-14%;--land:-12%,-48%;}
 
 /* Aruncă la poartă */
 .scene[data-model="handbal"] i:first-child {mask:url("/invitation-art/handbal-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="handbal"] { --sheet: ""; }
-.scene[data-model="handbal"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translate(-9%,9%) rotate(-22deg);--hit:translate(1%,-3%) rotate(26deg) scale(1.13);--follow:translate(14%,-6%) rotate(70deg) scale(.8);--exit:translate(30%,-12%) rotate(200deg) scale(.06);}
+.scene[data-model="handbal"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:translate(-9%,9%) rotate(-22deg);--hit:translate(1%,-3%) rotate(26deg) scale(1.13);--follow:translate(14%,-6%) rotate(70deg) scale(.8);--exit:translate(30%,-12%) rotate(200deg) scale(.06);}
 .scene[data-model="handbal"][data-opening] i:last-child {background:repeating-conic-gradient(at 66% 32%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 66% 32%,transparent 32%,black 42%,transparent 90%);transform-origin:66% 32%;animation-name:ripple;}
 
 /* Servește peste fileu */
 .scene[data-model="volei"] i:first-child {mask:url("/invitation-art/volei-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="volei"] { --sheet: ""; }
-.scene[data-model="volei"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translate(-10%,-9%) rotate(-48deg);--hit:translateY(4%) scale(1.08,.9);--follow:translate(18%,-15%) rotate(65deg);--exit:translate(72%,-62%) rotate(170deg);}
+.scene[data-model="volei"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:translate(-10%,-9%) rotate(-48deg);--hit:translateY(4%) scale(1.08,.9);--follow:translate(18%,-15%) rotate(65deg);--exit:translate(72%,-62%) rotate(170deg);}
 .scene[data-model="volei"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 55%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 55%,black 50%,transparent);transform-origin:50% 55%;animation-name:ripple;}
 
 /* Trimite mingea */
 .scene[data-model="paleta"] i:first-child {mask:url("/invitation-art/paleta-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="paleta"] { --sheet: ""; }
-.scene[data-model="paleta"][data-opening] i:first-child {animation-name:object;transform-origin:21% 58%;--wind:rotate(-26deg);--hit:rotate(16deg);--follow:rotate(22deg) translateX(5%);--exit:translateY(89%) rotate(51deg);}
+.scene[data-model="paleta"][data-opening] i:first-child {animation-name:strike;transform-origin:21% 58%;--wind:rotate(-26deg);--hit:rotate(16deg);--follow:rotate(22deg) translateX(5%);--exit:translateY(89%) rotate(51deg);}
 .scene[data-model="paleta"][data-opening] i:last-child {background:radial-gradient(circle at 50% 36%,#fff 0 1.2%,#ff8040 2.4%,transparent 2.7%);transform-origin:50% 36%;animation-name:flight;--from:52%,-12%;--bounce:13%,-5%;--to:-14%,-17%;--land:-56%,-2%;}
 
 /* Lansează mingea */
 .scene[data-model="padel"] i:first-child {mask:url("/invitation-art/padel-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="padel"] { --sheet: ""; }
-.scene[data-model="padel"][data-opening] i:first-child {animation-name:object;transform-origin:18% 57%;--wind:rotate(21deg) translateX(8%);--hit:rotate(-16deg);--follow:rotate(-33deg);--exit:translate(-90%,-38%) rotate(-57deg);}
+.scene[data-model="padel"][data-opening] i:first-child {animation-name:strike;transform-origin:18% 57%;--wind:rotate(21deg) translateX(8%);--hit:rotate(-16deg);--follow:rotate(-33deg);--exit:translate(-90%,-38%) rotate(-57deg);}
 .scene[data-model="padel"][data-opening] i:last-child {background:radial-gradient(circle at 50% 36%,#fff 0 1.2%,#ccfa44 2.4%,transparent 2.7%);transform-origin:50% 36%;animation-name:flight;--from:-41%,12%;--bounce:4%,2%;--to:20%,-20%;--land:54%,-31%;}
 
 /* Sparge triunghiul */
 .scene[data-model="biliard"] i:first-child {mask:url("/invitation-art/biliard-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="biliard"] { --sheet: ""; }
-.scene[data-model="biliard"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateX(-11%) rotate(-15deg);--hit:translate(10%,-5%) rotate(31deg);--follow:translate(-9%,-13%) rotate(-22deg);--exit:translate(-76%,-40%) rotate(-150deg);}
+.scene[data-model="biliard"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:translateX(-11%) rotate(-15deg);--hit:translate(10%,-5%) rotate(31deg);--follow:translate(-9%,-13%) rotate(-22deg);--exit:translate(-76%,-40%) rotate(-150deg);}
 .scene[data-model="biliard"][data-opening] i:last-child {background:repeating-conic-gradient(at 83% 31%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 83% 31%,transparent 32%,black 42%,transparent 90%);transform-origin:83% 31%;animation-name:ripple;}
 
 /* Țintește centrul */
 .scene[data-model="tinta"] { --sheet: ""; }
 .scene[data-opening][data-model="tinta"]::before {animation-name:focus;transform-origin:50% 35%;--focus:scale(1.18) rotate(8deg);--magnification:5;}
-.scene[data-opening][data-model="tinta"] i:first-child {animation-name:iris;--eye:50% 35%;background-image:var(--inside);}
+.scene[data-opening][data-model="tinta"] i:first-child {animation-name:shutter;--eye:50% 35%;background-image:var(--inside);}
 .scene[data-opening][data-model="tinta"] i:last-child {background:repeating-conic-gradient(at 50% 35%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 50% 35%,transparent 32%,black 42%,transparent 90%);transform-origin:50% 35%;animation-name:ripple;}
 
 /* Strânge centura */
-.scene[data-opening][data-model="kimono"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,45% 0%,58% 29%,47% 39%,54% 100%);transform-origin:0% 50%;--lift:translateX(4%);--leave:translateX(-102%) rotate(-14deg);}
-.scene[data-opening][data-model="kimono"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,45% 0%,58% 29%,47% 39%,54% 100%);transform-origin:100% 50%;--lift:translateX(-4%);--leave:translateX(102%) rotate(14deg);}
+.scene[data-opening][data-model="kimono"] i:first-child {animation-name:spread;clip-path:polygon(0% 100%,0% 0%,45% 0%,58% 29%,47% 39%,54% 100%);transform-origin:0% 50%;--lift:translateX(4%);--leave:translateX(-102%) rotate(-14deg);}
+.scene[data-opening][data-model="kimono"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,100% 0%,45% 0%,58% 29%,47% 39%,54% 100%);transform-origin:100% 50%;--lift:translateX(-4%);--leave:translateX(102%) rotate(14deg);}
 
 /* Ridică mănușa */
 .scene[data-model="manusa"] i:first-child {mask:url("/invitation-art/manusa-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="manusa"] { --sheet: ""; }
-.scene[data-model="manusa"][data-opening] i:first-child {animation-name:object;transform-origin:50% 0%;--wind:rotate(-11deg);--hit:rotate(8deg);--follow:translateY(-13%) rotate(-5deg);--exit:translateY(-74%);}
+.scene[data-model="manusa"][data-opening] i:first-child {animation-name:strike;transform-origin:50% 0%;--wind:rotate(-11deg);--hit:rotate(8deg);--follow:translateY(-13%) rotate(-5deg);--exit:translateY(-74%);}
 .scene[data-model="manusa"][data-opening] i:last-child {background:repeating-conic-gradient(at 50% 22%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 50% 22%,transparent 32%,black 42%,transparent 90%);transform-origin:50% 22%;animation-name:ripple;}
 
 /* Deschide carabiniera */
 .scene[data-model="carabina"] i:first-child {mask:url("/invitation-art/carabina-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="carabina"] { --sheet: ""; }
-.scene[data-model="carabina"][data-opening] i:first-child {animation-name:object;transform-origin:50% 24%;--wind:rotate(-24deg);--hit:rotate(-37deg) rotateY(28deg);--follow:rotateY(65deg);--exit:translate(65%,-55%) rotateY(92deg);}
+.scene[data-model="carabina"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 24%;--wind:rotate(-24deg);--hit:rotate(-37deg) rotateY(28deg);--follow:rotateY(65deg);--exit:translate(65%,-55%) rotateY(92deg);}
 .scene[data-model="carabina"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Privește prin ochelari */
 .scene[data-model="schi"] { --sheet: ""; }
 .scene[data-opening][data-model="schi"]::before {animation-name:focus;transform-origin:33% 37%;--focus:scale(1.35) rotate(-4deg);--magnification:6;}
-.scene[data-opening][data-model="schi"] i:first-child {animation-name:iris;--eye:33% 37%;background-image:var(--inside);}
+.scene[data-opening][data-model="schi"] i:first-child {animation-name:visor;--eye:33% 37%;background-image:var(--inside);}
 .scene[data-opening][data-model="schi"] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 33% 37%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Pornește pe apă */
 .scene[data-model="caiac"] i:first-child {mask:url("/invitation-art/caiac-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="caiac"] { --sheet: ""; }
-.scene[data-model="caiac"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translate(3%,2%) rotate(-8deg);--hit:translate(-5%,-7%) rotate(4deg);--follow:translate(-4%,-18%) rotate(-6deg);--exit:translate(-21%,-65%) rotate(-13deg);}
+.scene[data-model="caiac"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 36%;--wind:translate(3%,2%) rotate(-8deg);--hit:translate(-5%,-7%) rotate(4deg);--follow:translate(-4%,-18%) rotate(-6deg);--exit:translate(-21%,-65%) rotate(-13deg);}
 .scene[data-model="caiac"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 56%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 56%,black 50%,transparent);transform-origin:50% 56%;animation-name:ripple;}
 
 /* Găsește nordul */
 .scene[data-model="busolaverde"] i:first-child {mask:url("/invitation-art/busolaverde-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="busolaverde"] { --sheet: ""; }
-.scene[data-model="busolaverde"][data-opening] i:first-child {animation-name:object;transform-origin:50% 40%;--wind:rotate(-39deg);--hit:rotate(26deg);--follow:rotate(-3deg) scale(1.1);--exit:scale(3.2);}
+.scene[data-model="busolaverde"][data-opening] i:first-child {animation-name:align;transform-origin:50% 40%;--wind:rotate(-39deg);--hit:rotate(26deg);--follow:rotate(-3deg) scale(1.1);--exit:scale(3.2);}
 .scene[data-model="busolaverde"][data-opening] i:last-child {background:conic-gradient(from 64deg at 50% 40%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:50% 40%;animation-name:flare;}
 
 /* Aprinde felinarul */
 .scene[data-opening][data-model="lanterna"]::before {animation-name:focus;transform-origin:50% 39%;--focus:scale(1.08);--magnification:3.2;}
-.scene[data-opening][data-model="lanterna"] i:first-child {animation-name:iris;--eye:50% 39%;background-image:var(--inside);}
+.scene[data-opening][data-model="lanterna"] i:first-child {animation-name:mist;--eye:50% 39%;background-image:var(--inside);}
 .scene[data-opening][data-model="lanterna"] i:last-child {background:radial-gradient(circle at 50% 39%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:50% 39%;animation-name:flare;}
 
 /* Ridică medalia */
 .scene[data-model="maraton"] i:first-child {mask:url("/invitation-art/maraton-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="maraton"] { --sheet: ""; }
-.scene[data-model="maraton"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(4%) rotateY(-26deg);--hit:translateY(-6%) rotateY(74deg);--follow:translateY(-16%) rotateY(180deg);--exit:translateY(-73%) rotateY(360deg);}
+.scene[data-model="maraton"][data-opening] i:first-child {animation-name:align;transform-origin:50% 36%;--wind:translateY(4%) rotateY(-26deg);--hit:translateY(-6%) rotateY(74deg);--follow:translateY(-16%) rotateY(180deg);--exit:translateY(-73%) rotateY(360deg);}
 .scene[data-model="maraton"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Pornește pirueta */
 .scene[data-model="ritmica"] i:first-child {mask:url("/invitation-art/ritmica-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="ritmica"] { --sheet: ""; }
-.scene[data-model="ritmica"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translate(14%,7%) rotate(30deg);--hit:translate(-5%,-6%) rotate(-63deg);--follow:translate(-20%,-8%) rotate(-145deg);--exit:translate(-89%,32%) rotate(-321deg);}
+.scene[data-model="ritmica"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 36%;--wind:translate(14%,7%) rotate(30deg);--hit:translate(-5%,-6%) rotate(-63deg);--follow:translate(-20%,-8%) rotate(-145deg);--exit:translate(-89%,32%) rotate(-321deg);}
 .scene[data-model="ritmica"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}
 
 /* Pornește ceasul */
 .scene[data-model="sahrapid"] i:first-child {mask:url("/invitation-art/sahrapid-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="sahrapid"] { --sheet: ""; }
-.scene[data-model="sahrapid"][data-opening] i:first-child {animation-name:object;transform-origin:50% 54%;--wind:rotate(-6deg);--hit:rotate(6deg);--follow:rotate(0) scale(.92);--exit:translateY(64%) scale(.6);}
+.scene[data-model="sahrapid"][data-opening] i:first-child {animation-name:align;transform-origin:50% 54%;--wind:rotate(-6deg);--hit:rotate(6deg);--follow:rotate(0) scale(.92);--exit:translateY(64%) scale(.6);}
 .scene[data-model="sahrapid"][data-opening] i:last-child {background:radial-gradient(circle at 31% 35%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:31% 35%;animation-name:flare;}
 
 /* Trimite mingea */
 .scene[data-model="golf"] i:first-child {mask:url("/invitation-art/golf-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="golf"] { --sheet: ""; }
-.scene[data-model="golf"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(3%) scaleY(.95);--hit:translate(12%,-10%) scale(.52);--follow:translate(15%,-16%) scale(.16);--exit:translate(22%,-1%) scale(.04);}
+.scene[data-model="golf"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:translateY(3%) scaleY(.95);--hit:translate(12%,-10%) scale(.52);--follow:translate(15%,-16%) scale(.16);--exit:translate(22%,-1%) scale(.04);}
 .scene[data-model="golf"][data-opening] i:last-child {background:repeating-conic-gradient(at 34% 53%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 34% 53%,transparent 32%,black 42%,transparent 90%);transform-origin:34% 53%;animation-name:ripple;}
 
 /* Învârte roata */
 .scene[data-model="velodrom"] i:first-child {mask:url("/invitation-art/velodrom-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="velodrom"] { --sheet: ""; }
-.scene[data-model="velodrom"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(-12deg);--hit:rotate(52deg);--follow:translateX(22%) rotate(169deg);--exit:translateX(115%) rotate(343deg);}
+.scene[data-model="velodrom"][data-opening] i:first-child {animation-name:align;transform-origin:50% 36%;--wind:rotate(-12deg);--hit:rotate(52deg);--follow:translateX(22%) rotate(169deg);--exit:translateX(115%) rotate(343deg);}
 .scene[data-model="velodrom"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Descoperă ținta */
 .scene[data-opening][data-model="arcasi"]::before {animation-name:focus;transform-origin:50% 35%;--focus:scale(1.24);--magnification:7;}
-.scene[data-opening][data-model="arcasi"] i:first-child {animation-name:iris;--eye:50% 35%;background-image:var(--inside);}
+.scene[data-opening][data-model="arcasi"] i:first-child {animation-name:shutter;--eye:50% 35%;background-image:var(--inside);}
 .scene[data-opening][data-model="arcasi"] i:last-child {background:repeating-radial-gradient(circle at 50% 35%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 35%,black 50%,transparent);transform-origin:50% 35%;animation-name:ripple;}
 
 /* Sună la recepție */
 .scene[data-model="receptie"] i:first-child {mask:url("/invitation-art/receptie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="receptie"] { --sheet: ""; }
-.scene[data-model="receptie"][data-opening] i:first-child {animation-name:object;transform-origin:50% 51%;--wind:scaleY(.88);--hit:scaleY(1.065) rotate(2deg);--follow:scaleY(.98) rotate(-1deg);--exit:translateY(74%) scaleY(.9);}
+.scene[data-model="receptie"][data-opening] i:first-child {animation-name:strike;transform-origin:50% 51%;--wind:scaleY(.88);--hit:scaleY(1.065) rotate(2deg);--follow:scaleY(.98) rotate(-1deg);--exit:translateY(74%) scaleY(.9);}
 .scene[data-model="receptie"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 21%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 21%,black 50%,transparent);transform-origin:50% 21%;animation-name:ripple;}
 
 /* Rotește cheia */
 .scene[data-model="cabanaalba"] i:first-child {mask:url("/invitation-art/cabanaalba-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="cabanaalba"] { --sheet: ""; }
-.scene[data-model="cabanaalba"][data-opening] i:first-child {animation-name:object;transform-origin:65% 36%;--wind:rotate(-19deg);--hit:rotate(48deg);--follow:rotate(73deg) rotateX(32deg);--exit:translate(73%,-12%) rotate(112deg) rotateX(70deg);}
+.scene[data-model="cabanaalba"][data-opening] i:first-child {animation-name:dash;transform-origin:65% 36%;--wind:rotate(-19deg);--hit:rotate(48deg);--follow:rotate(73deg) rotateX(32deg);--exit:translate(73%,-12%) rotate(112deg) rotateX(70deg);}
 .scene[data-model="cabanaalba"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Așază pietrele */
 .scene[data-model="sauna"] i:first-child {mask:url("/invitation-art/sauna-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="sauna"] { --sheet: ""; }
-.scene[data-model="sauna"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(-4%);--hit:translateY(5%) scaleY(.92);--follow:translateY(3%);--exit:translateY(33%) scale(.6);}
+.scene[data-model="sauna"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 36%;--wind:translateY(-4%);--hit:translateY(5%) scaleY(.92);--follow:translateY(3%);--exit:translateY(33%) scale(.6);}
 .scene[data-model="sauna"][data-opening] i:last-child {background:radial-gradient(ellipse 6% 14% at 45% 21%,#fff9ecb0,transparent),radial-gradient(ellipse 5% 10% at 59% 20%,#fff5e0a0,transparent);transform-origin:50% 36%;animation-name:flare;}
 
 /* Deschide sticluța */
@@ -238,24 +354,24 @@
 /* Lasă o urmă */
 .scene[data-model="veterinar"] i:first-child {mask:url("/invitation-art/veterinar-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="veterinar"] { --sheet: ""; }
-.scene[data-model="veterinar"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translate(-12%,-4%) rotate(-15deg);--hit:translate(-9%,4%) scale(.82);--follow:translate(15%,-11%) rotate(18deg);--exit:translate(26%,-43%) scale(.44);}
+.scene[data-model="veterinar"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:translate(-12%,-4%) rotate(-15deg);--hit:translate(-9%,4%) scale(.82);--follow:translate(15%,-11%) rotate(18deg);--exit:translate(26%,-43%) scale(.44);}
 .scene[data-model="veterinar"][data-opening] i:last-child {background:repeating-conic-gradient(at 40% 44%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 40% 44%,transparent 32%,black 42%,transparent 90%);transform-origin:40% 44%;animation-name:ripple;}
 
 /* Rotește medalionul */
 .scene[data-model="lesa"] i:first-child {mask:url("/invitation-art/lesa-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="lesa"] { --sheet: ""; }
-.scene[data-model="lesa"][data-opening] i:first-child {animation-name:object;transform-origin:50% 12%;--wind:rotate(14deg);--hit:rotate(-12deg) rotateY(90deg);--follow:rotate(6deg) rotateY(220deg);--exit:translateY(-72%) rotateY(360deg);}
+.scene[data-model="lesa"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 12%;--wind:rotate(14deg);--hit:rotate(-12deg) rotateY(90deg);--follow:rotate(6deg) rotateY(220deg);--exit:translateY(-72%) rotateY(360deg);}
 .scene[data-model="lesa"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Desfă firul */
 .scene[data-model="croitorie"] i:first-child {mask:url("/invitation-art/croitorie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="croitorie"] { --sheet: ""; }
-.scene[data-model="croitorie"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(-7deg);--hit:rotateY(79deg);--follow:translateX(-16%) rotateY(180deg);--exit:translateX(-106%) rotateY(450deg);}
+.scene[data-model="croitorie"][data-opening] i:first-child {animation-name:align;transform-origin:50% 36%;--wind:rotate(-7deg);--hit:rotateY(79deg);--follow:translateX(-16%) rotateY(180deg);--exit:translateX(-106%) rotateY(450deg);}
 .scene[data-model="croitorie"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 36%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 36%,black 50%,transparent);transform-origin:50% 36%;animation-name:ripple;}
 
 /* Aprinde safirul */
 .scene[data-opening][data-model="cercei"]::before {animation-name:focus;transform-origin:50% 43%;--focus:scale(1.23) rotate(-7deg);--magnification:4;}
-.scene[data-opening][data-model="cercei"] i:first-child {animation-name:iris;--eye:50% 43%;background-image:var(--inside);}
+.scene[data-opening][data-model="cercei"] i:first-child {animation-name:diamond;--eye:50% 43%;background-image:var(--inside);}
 .scene[data-opening][data-model="cercei"] i:last-child {background:conic-gradient(from 64deg at 50% 43%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:50% 43%;animation-name:flare;}
 
 /* Ridică geanta */
@@ -273,44 +389,44 @@
 /* Dă frunza la o parte */
 .scene[data-model="plante"] i:first-child {mask:url("/invitation-art/plante-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="plante"] { --sheet: ""; }
-.scene[data-model="plante"][data-opening] i:first-child {animation-name:object;transform-origin:49% 62%;--wind:rotate(-12deg);--hit:rotate(17deg);--follow:rotate(39deg);--exit:rotate(102deg) translateY(-20%);}
+.scene[data-model="plante"][data-opening] i:first-child {animation-name:drift;transform-origin:49% 62%;--wind:rotate(-12deg);--hit:rotate(17deg);--follow:rotate(39deg);--exit:rotate(102deg) translateY(-20%);}
 .scene[data-model="plante"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}
 
 /* Derulează caseta */
 .scene[data-model="viniluri"] { --sheet: ""; }
 .scene[data-opening][data-model="viniluri"]::before {animation-name:focus;transform-origin:33% 35%;--focus:scale(1.18) rotate(-5deg);--magnification:4;}
-.scene[data-opening][data-model="viniluri"] i:first-child {animation-name:iris;--eye:33% 35%;background-image:var(--inside);}
+.scene[data-opening][data-model="viniluri"] i:first-child {animation-name:shutter;--eye:33% 35%;background-image:var(--inside);}
 .scene[data-opening][data-model="viniluri"] i:last-child {background:repeating-radial-gradient(circle at 33% 35%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 33% 35%,black 50%,transparent);transform-origin:33% 35%;animation-name:ripple;}
 
 /* Deschide obiectivul */
 .scene[data-model="atelierfoto"] { --sheet: ""; }
 .scene[data-opening][data-model="atelierfoto"]::before {animation-name:focus;transform-origin:50% 37%;--focus:scale(1.28) rotate(-17deg);--magnification:3.6;}
-.scene[data-opening][data-model="atelierfoto"] i:first-child {animation-name:iris;--eye:50% 37%;background-image:var(--inside);}
+.scene[data-opening][data-model="atelierfoto"] i:first-child {animation-name:shutter;--eye:50% 37%;background-image:var(--inside);}
 .scene[data-opening][data-model="atelierfoto"] i:last-child {background:conic-gradient(from 64deg at 50% 37%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:50% 37%;animation-name:flare;}
 
 /* Conectează mufa */
 .scene[data-model="incarcare"] i:first-child {mask:url("/invitation-art/incarcare-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="incarcare"] { --sheet: ""; }
-.scene[data-model="incarcare"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translate(-8%,5%);--hit:translate(6%,-5%);--follow:translate(6%,-5%) scale(1.06);--exit:translate(61%,-45%) scale(.3);}
+.scene[data-model="incarcare"][data-opening] i:first-child {animation-name:dash;transform-origin:50% 36%;--wind:translate(-8%,5%);--hit:translate(6%,-5%);--follow:translate(6%,-5%) scale(1.06);--exit:translate(61%,-45%) scale(.3);}
 .scene[data-model="incarcare"][data-opening] i:last-child {background:repeating-conic-gradient(at 85% 20%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 85% 20%,transparent 32%,black 42%,transparent 90%);transform-origin:85% 20%;animation-name:ripple;}
 
 /* Sparge bula */
 .scene[data-model="spalatorie"] i:first-child {mask:url("/invitation-art/spalatorie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="spalatorie"] { --sheet: ""; }
-.scene[data-model="spalatorie"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:scale(1.09,.92);--hit:scale(.97,1.08);--follow:scale(1.23);--exit:scale(2.9);}
+.scene[data-model="spalatorie"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 36%;--wind:scale(1.09,.92);--hit:scale(.97,1.08);--follow:scale(1.23);--exit:scale(2.9);}
 .scene[data-model="spalatorie"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}
 
 /* Deschide coșul */
-.scene[data-opening][data-model="pensiune"] i:first-child {animation-name:fold;clip-path:polygon(100% 0%,0% 0%,0% 31%,50% 34%,100% 31%);transform-origin:15% 32%;--lift:translateY(-3%) rotate(-3deg);--leave:translateY(-47%) rotate(-22deg);}
-.scene[data-opening][data-model="pensiune"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,0% 100%,0% 31%,50% 34%,100% 31%);transform-origin:50% 100%;--lift:translateY(2%);--leave:translateY(79%);}
+.scene[data-opening][data-model="pensiune"] i:first-child {animation-name:draw;clip-path:polygon(100% 0%,0% 0%,0% 31%,50% 34%,100% 31%);transform-origin:15% 32%;--lift:translateY(-3%) rotate(-3deg);--leave:translateY(-47%) rotate(-22deg);}
+.scene[data-opening][data-model="pensiune"] i:last-child {animation-name:draw;clip-path:polygon(100% 100%,0% 100%,0% 31%,50% 34%,100% 31%);transform-origin:50% 100%;--lift:translateY(2%);--leave:translateY(79%);}
 
 /* Intră în cort */
-.scene[data-opening][data-model="locjoaca"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 19%,45% 37%,51% 100%);transform-origin:50% 16%;--lift:skewX(4deg);--leave:rotate(33deg) translateX(-82%);}
-.scene[data-opening][data-model="locjoaca"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 19%,45% 37%,51% 100%);transform-origin:50% 16%;--lift:skewX(-4deg);--leave:rotate(-33deg) translateX(82%);}
+.scene[data-opening][data-model="locjoaca"] i:first-child {animation-name:liftLid;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 19%,45% 37%,51% 100%);transform-origin:50% 16%;--lift:skewX(4deg);--leave:rotate(33deg) translateX(-82%);}
+.scene[data-opening][data-model="locjoaca"] i:last-child {animation-name:liftLid;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 19%,45% 37%,51% 100%);transform-origin:50% 16%;--lift:skewX(-4deg);--leave:rotate(-33deg) translateX(82%);}
 
 /* Desfă coletul */
-.scene[data-opening][data-model="depozit"] i:first-child {animation-name:fold;clip-path:polygon(100% 0%,0% 0%,0% 35%,49% 35%,52% 34%,100% 35%);transform-origin:50% 0%;--lift:translateY(-4%);--leave:translateY(-51%) rotateX(65deg);}
-.scene[data-opening][data-model="depozit"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,0% 100%,0% 35%,49% 35%,52% 34%,100% 35%);transform-origin:50% 100%;--lift:translateY(3%);--leave:translateY(95%) rotateX(-26deg);}
+.scene[data-opening][data-model="depozit"] i:first-child {animation-name:liftLid;clip-path:polygon(100% 0%,0% 0%,0% 35%,49% 35%,52% 34%,100% 35%);transform-origin:50% 0%;--lift:translateY(-4%);--leave:translateY(-51%) rotateX(65deg);}
+.scene[data-opening][data-model="depozit"] i:last-child {animation-name:liftLid;clip-path:polygon(100% 100%,0% 100%,0% 35%,49% 35%,52% 34%,100% 35%);transform-origin:50% 100%;--lift:translateY(3%);--leave:translateY(95%) rotateX(-26deg);}
 
 /* Dă masca jos */
 .scene[data-model="aplaud"] i:first-child {mask:url("/invitation-art/aplaud-contur.svg") center/100% 100% no-repeat;}
@@ -321,69 +437,69 @@
 /* Ridică marioneta */
 .scene[data-model="marioneta"] i:first-child {mask:url("/invitation-art/marioneta-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="marioneta"] { --sheet: ""; }
-.scene[data-model="marioneta"][data-opening] i:first-child {animation-name:object;transform-origin:50% 6%;--wind:rotate(-9deg) translateY(4%);--hit:rotate(8deg) translateY(-5%);--follow:rotate(-4deg) translateY(-16%);--exit:translateY(-75%) rotate(12deg);}
+.scene[data-model="marioneta"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 6%;--wind:rotate(-9deg) translateY(4%);--hit:rotate(8deg) translateY(-5%);--follow:rotate(-4deg) translateY(-16%);--exit:translateY(-75%) rotate(12deg);}
 .scene[data-model="marioneta"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}
 
 /* Aruncă zarul */
 .scene[data-model="improv"] i:first-child {mask:url("/invitation-art/improv-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="improv"] { --sheet: ""; }
-.scene[data-model="improv"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotateZ(-12deg) translateY(4%);--hit:translateY(-9%) rotateX(83deg);--follow:rotateX(181deg) rotateY(60deg);--exit:translateY(65%) rotateX(360deg) rotateY(183deg);}
+.scene[data-model="improv"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 36%;--wind:rotateZ(-12deg) translateY(4%);--hit:translateY(-9%) rotateX(83deg);--follow:rotateX(181deg) rotateY(60deg);--exit:translateY(65%) rotateX(360deg) rotateY(183deg);}
 .scene[data-model="improv"][data-opening] i:last-child {background:repeating-conic-gradient(at 50% 36%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 50% 36%,transparent 32%,black 42%,transparent 90%);transform-origin:50% 36%;animation-name:ripple;}
 
 /* Aprinde reflectorul */
 .scene[data-model="comedie"] { --sheet: ""; }
 .scene[data-opening][data-model="comedie"]::before {animation-name:focus;transform-origin:49% 25%;--focus:scale(1.09) rotate(5deg);--magnification:2.3;}
-.scene[data-opening][data-model="comedie"] i:first-child {animation-name:iris;--eye:49% 25%;background-image:var(--inside);}
+.scene[data-opening][data-model="comedie"] i:first-child {animation-name:cone;--eye:49% 25%;background-image:var(--inside);}
 .scene[data-opening][data-model="comedie"] i:last-child {background:conic-gradient(from 64deg at 49% 25%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:49% 25%;animation-name:flare;}
 
 /* Dă tonul */
 .scene[data-model="cor"] i:first-child {mask:url("/invitation-art/cor-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="cor"] { --sheet: ""; }
-.scene[data-model="cor"][data-opening] i:first-child {animation-name:object;transform-origin:50% 61%;--wind:rotate(-4deg);--hit:rotate(4deg);--follow:rotate(-2deg);--exit:scaleY(1.1) translateY(-72%);}
+.scene[data-model="cor"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 61%;--wind:rotate(-4deg);--hit:rotate(4deg);--follow:rotate(-2deg);--exit:scaleY(1.1) translateY(-72%);}
 .scene[data-model="cor"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 18%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 18%,black 50%,transparent);transform-origin:50% 18%;animation-name:ripple;}
 
 /* Pornește fanfara */
 .scene[data-model="fanfarista"] i:first-child {mask:url("/invitation-art/fanfarista-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="fanfarista"] { --sheet: ""; }
-.scene[data-model="fanfarista"][data-opening] i:first-child {animation-name:object;transform-origin:56% 55%;--wind:rotate(-9deg);--hit:rotate(6deg) scale(1.06);--follow:rotate(-2deg);--exit:translate(67%,38%) rotate(41deg);}
+.scene[data-model="fanfarista"][data-opening] i:first-child {animation-name:dash;transform-origin:56% 55%;--wind:rotate(-9deg);--hit:rotate(6deg) scale(1.06);--follow:rotate(-2deg);--exit:translate(67%,38%) rotate(41deg);}
 .scene[data-model="fanfarista"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 33% 11%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 33% 11%,black 50%,transparent);transform-origin:33% 11%;animation-name:ripple;}
 
 /* Deschide registrele */
-.scene[data-opening][data-model="orgabiserica"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 100%);transform-origin:0% 50%;--lift:translateX(-6%);--leave:rotateY(-95deg);}
-.scene[data-opening][data-model="orgabiserica"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 100%);transform-origin:100% 50%;--lift:translateX(6%);--leave:rotateY(95deg);}
+.scene[data-opening][data-model="orgabiserica"] i:first-child {animation-name:draw;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 100%);transform-origin:0% 50%;--lift:translateX(-6%);--leave:rotateY(-95deg);}
+.scene[data-opening][data-model="orgabiserica"] i:last-child {animation-name:draw;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 100%);transform-origin:100% 50%;--lift:translateX(6%);--leave:rotateY(95deg);}
 
 /* Treci arcușul */
 .scene[data-model="violoncel"] i:first-child {mask:url("/invitation-art/violoncel-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="violoncel"] { --sheet: ""; }
-.scene[data-model="violoncel"][data-opening] i:first-child {animation-name:object;transform-origin:50% 67%;--wind:rotate(6deg);--hit:rotate(-7deg);--follow:rotate(4deg);--exit:rotate(38deg) translateX(103%);}
+.scene[data-model="violoncel"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 67%;--wind:rotate(6deg);--hit:rotate(-7deg);--follow:rotate(4deg);--exit:rotate(38deg) translateX(103%);}
 .scene[data-model="violoncel"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Desfă acordeonul */
-.scene[data-opening][data-model="taraf"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,41% 48%,50% 100%);transform-origin:0% 50%;--lift:scaleX(.82);--leave:scaleX(.04) rotateY(55deg);}
-.scene[data-opening][data-model="taraf"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,41% 48%,50% 100%);transform-origin:100% 50%;--lift:scaleX(.82);--leave:scaleX(.04) rotateY(-55deg);}
+.scene[data-opening][data-model="taraf"] i:first-child {animation-name:spread;clip-path:polygon(0% 100%,0% 0%,50% 0%,41% 48%,50% 100%);transform-origin:0% 50%;--lift:scaleX(.82);--leave:scaleX(.04) rotateY(55deg);}
+.scene[data-opening][data-model="taraf"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,100% 0%,50% 0%,41% 48%,50% 100%);transform-origin:100% 50%;--lift:scaleX(.82);--leave:scaleX(.04) rotateY(-55deg);}
 
 /* Dă volumul mai tare */
 .scene[data-model="rock"] i:first-child {mask:url("/invitation-art/rock-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="rock"] { --sheet: ""; }
-.scene[data-model="rock"][data-opening] i:first-child {animation-name:object;transform-origin:34% 54%;--wind:rotate(-13deg);--hit:rotate(15deg) scale(1.1);--follow:rotate(-7deg) scale(1.08);--exit:translate(-18%,-84%) rotate(45deg);}
+.scene[data-model="rock"][data-opening] i:first-child {animation-name:strike;transform-origin:34% 54%;--wind:rotate(-13deg);--hit:rotate(15deg) scale(1.1);--follow:rotate(-7deg) scale(1.08);--exit:translate(-18%,-84%) rotate(45deg);}
 .scene[data-model="rock"][data-opening] i:last-child {background:repeating-conic-gradient(at 36% 49%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 36% 49%,transparent 32%,black 42%,transparent 90%);transform-origin:36% 49%;animation-name:ripple;}
 
 /* Învârte platanul */
 .scene[data-model="casti"] i:first-child {mask:url("/invitation-art/casti-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="casti"] { --sheet: ""; }
-.scene[data-model="casti"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(-36deg);--hit:rotate(52deg);--follow:rotate(138deg);--exit:rotate(372deg) scale(3.1);}
+.scene[data-model="casti"][data-opening] i:first-child {animation-name:align;transform-origin:50% 36%;--wind:rotate(-36deg);--hit:rotate(52deg);--follow:rotate(138deg);--exit:rotate(372deg) scale(3.1);}
 .scene[data-model="casti"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 36%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 36%,black 50%,transparent);transform-origin:50% 36%;animation-name:ripple;}
 
 /* Bate primul vers */
 .scene[data-model="poezie"] i:first-child {mask:url("/invitation-art/poezie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="poezie"] { --sheet: ""; }
-.scene[data-model="poezie"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateX(-4%);--hit:translateX(3%);--follow:translateX(8%);--exit:translateX(-108%);}
+.scene[data-model="poezie"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 36%;--wind:translateX(-4%);--hit:translateX(3%);--follow:translateX(8%);--exit:translateX(-108%);}
 .scene[data-model="poezie"][data-opening] i:last-child {background:radial-gradient(circle at 52% 41%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:52% 41%;animation-name:flare;}
 
 /* Deschide bula */
 .scene[data-model="benzi"] { --sheet: ""; }
 .scene[data-opening][data-model="benzi"]::before {animation-name:focus;transform-origin:52% 33%;--focus:rotate(9deg) scale(1.25);--magnification:3.6;}
-.scene[data-opening][data-model="benzi"] i:first-child {animation-name:iris;--eye:52% 33%;background-image:var(--inside);}
+.scene[data-opening][data-model="benzi"] i:first-child {animation-name:lightning;--eye:52% 33%;background-image:var(--inside);}
 .scene[data-opening][data-model="benzi"] i:last-child {background:repeating-conic-gradient(at 52% 33%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 52% 33%,transparent 32%,black 42%,transparent 90%);transform-origin:52% 33%;animation-name:ripple;}
 
 /* Răsfoiește cartea */
@@ -393,12 +509,12 @@
 /* Apasă ștanța */
 .scene[data-model="hartie"] i:first-child {mask:url("/invitation-art/hartie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="hartie"] { --sheet: ""; }
-.scene[data-model="hartie"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(-4%);--hit:translateY(9%) scaleY(.9);--follow:translateY(6%);--exit:translateY(-67%) rotate(-17deg);}
+.scene[data-model="hartie"][data-opening] i:first-child {animation-name:strike;transform-origin:50% 36%;--wind:translateY(-4%);--hit:translateY(9%) scaleY(.9);--follow:translateY(6%);--exit:translateY(-67%) rotate(-17deg);}
 .scene[data-model="hartie"][data-opening] i:last-child {background:repeating-conic-gradient(at 50% 59%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 50% 59%,transparent 32%,black 42%,transparent 90%);transform-origin:50% 59%;animation-name:ripple;}
 
 /* Desfă pliantul */
-.scene[data-opening][data-model="expo"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,47% 55%,50% 100%);transform-origin:0% 50%;--lift:skewY(9deg) scaleX(.85);--leave:skewY(30deg) scaleX(.04);}
-.scene[data-opening][data-model="expo"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,47% 55%,50% 100%);transform-origin:100% 50%;--lift:skewY(-9deg) scaleX(.85);--leave:skewY(-30deg) scaleX(.04);}
+.scene[data-opening][data-model="expo"] i:first-child {animation-name:draw;clip-path:polygon(0% 100%,0% 0%,50% 0%,47% 55%,50% 100%);transform-origin:0% 50%;--lift:skewY(9deg) scaleX(.85);--leave:skewY(30deg) scaleX(.04);}
+.scene[data-opening][data-model="expo"] i:last-child {animation-name:draw;clip-path:polygon(100% 100%,100% 0%,50% 0%,47% 55%,50% 100%);transform-origin:100% 50%;--lift:skewY(-9deg) scaleX(.85);--leave:skewY(-30deg) scaleX(.04);}
 
 /* Developează cadrul */
 .scene[data-opening][data-model="negativ"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,60% 0%,60% 100%);transform-origin:0% 50%;--lift:translateX(-4%);--leave:translateX(-100%);}
@@ -406,13 +522,13 @@
 
 /* Aprinde fațada */
 .scene[data-opening][data-model="muzeu"]::before {animation-name:focus;transform-origin:50% 32%;--focus:scale(1.09) translateY(-3%);--magnification:2.4;}
-.scene[data-opening][data-model="muzeu"] i:first-child {animation-name:iris;--eye:50% 32%;background-image:var(--inside);}
+.scene[data-opening][data-model="muzeu"] i:first-child {animation-name:colonnade;--eye:50% 32%;background-image:var(--inside);}
 .scene[data-opening][data-model="muzeu"] i:last-child {background:radial-gradient(circle at 50% 32%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:50% 32%;animation-name:flare;}
 
 /* Descoperă opaițul */
 .scene[data-model="lutars"] { --sheet: ""; }
 .scene[data-opening][data-model="lutars"]::before {animation-name:focus;transform-origin:50% 51%;--focus:scale(1.16) rotate(6deg);--magnification:3.3;}
-.scene[data-opening][data-model="lutars"] i:first-child {animation-name:iris;--eye:50% 51%;background-image:var(--inside);}
+.scene[data-opening][data-model="lutars"] i:first-child {animation-name:mist;--eye:50% 51%;background-image:var(--inside);}
 .scene[data-opening][data-model="lutars"] i:last-child {background:radial-gradient(circle at 50% 51%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:50% 51%;animation-name:flare;}
 
 /* Bate clacheta */
@@ -441,18 +557,18 @@
 /* Aprinde steluța */
 .scene[data-model="binecuvantare"] { --sheet: ""; }
 .scene[data-opening][data-model="binecuvantare"]::before {animation-name:focus;transform-origin:51% 43%;--focus:scale(1.07) rotate(2deg);--magnification:2.8;}
-.scene[data-opening][data-model="binecuvantare"] i:first-child {animation-name:iris;--eye:51% 43%;background-image:var(--inside);}
+.scene[data-opening][data-model="binecuvantare"] i:first-child {animation-name:mist;--eye:51% 43%;background-image:var(--inside);}
 .scene[data-opening][data-model="binecuvantare"] i:last-child {background:radial-gradient(circle at 51% 56%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 57% 34%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 37% 45%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 27% 35%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 74% 40%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 69% 53%, #fff7ce 0 1%, transparent 1.4%);transform-origin:51% 43%;animation-name:flare;}
 
 /* Aprinde lumânarea */
 .scene[data-opening][data-model="amintirea"]::before {animation-name:focus;transform-origin:51% 22%;--focus:scale(1.04);--magnification:1.46;}
-.scene[data-opening][data-model="amintirea"] i:first-child {animation-name:iris;--eye:51% 22%;background-image:var(--inside);}
+.scene[data-opening][data-model="amintirea"] i:first-child {animation-name:mist;--eye:51% 22%;background-image:var(--inside);}
 .scene[data-opening][data-model="amintirea"] i:last-child {background:radial-gradient(circle at 51% 22%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:51% 22%;animation-name:flare;}
 
 /* Deschide invitația */
 .scene[data-model="reculegere"] i:first-child {mask:url("/invitation-art/reculegere-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="reculegere"] { --sheet: ""; }
-.scene[data-model="reculegere"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(-1%);--hit:translate(-2%,-4%) rotate(-3deg);--follow:translate(-4%,-6%) rotate(-6deg);--exit:translate(-10%,-18%) scale(.86);}
+.scene[data-model="reculegere"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 36%;--wind:translateY(-1%);--hit:translate(-2%,-4%) rotate(-3deg);--follow:translate(-4%,-6%) rotate(-6deg);--exit:translate(-10%,-18%) scale(.86);}
 .scene[data-model="reculegere"][data-opening] i:last-child {background:radial-gradient(circle at 66% 23%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:66% 23%;animation-name:flare;}
 
 /* Deschide crinii */
@@ -461,25 +577,25 @@
 
 /* Luminează vitraliul */
 .scene[data-opening][data-model="confirmare"]::before {animation-name:focus;transform-origin:50% 36%;--focus:scale(1.1);--magnification:2.6;}
-.scene[data-opening][data-model="confirmare"] i:first-child {animation-name:iris;--eye:50% 36%;background-image:var(--inside);}
+.scene[data-opening][data-model="confirmare"] i:first-child {animation-name:diamond;--eye:50% 36%;background-image:var(--inside);}
 .scene[data-opening][data-model="confirmare"] i:last-child {background:conic-gradient(from 64deg at 50% 36%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:50% 36%;animation-name:flare;}
 
 /* Trage clopotul */
 .scene[data-model="hram"] i:first-child {mask:url("/invitation-art/hram-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="hram"] { --sheet: ""; }
-.scene[data-model="hram"][data-opening] i:first-child {animation-name:object;transform-origin:50% 9%;--wind:rotate(14deg);--hit:rotate(-15deg);--follow:rotate(8deg);--exit:translateY(-67%) rotate(-8deg);}
+.scene[data-model="hram"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 9%;--wind:rotate(14deg);--hit:rotate(-15deg);--follow:rotate(8deg);--exit:translateY(-67%) rotate(-8deg);}
 .scene[data-model="hram"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 57%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 57%,black 50%,transparent);transform-origin:50% 57%;animation-name:ripple;}
 
 /* Ridică busuiocul */
 .scene[data-model="sfintire"] i:first-child {mask:url("/invitation-art/sfintire-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="sfintire"] { --sheet: ""; }
-.scene[data-model="sfintire"][data-opening] i:first-child {animation-name:object;transform-origin:49% 50%;--wind:rotate(-14deg);--hit:rotate(18deg);--follow:rotate(-6deg) translateY(-7%);--exit:translateY(-64%) rotate(24deg);}
+.scene[data-model="sfintire"][data-opening] i:first-child {animation-name:drift;transform-origin:49% 50%;--wind:rotate(-14deg);--hit:rotate(18deg);--follow:rotate(-6deg) translateY(-7%);--exit:translateY(-64%) rotate(24deg);}
 .scene[data-model="sfintire"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}
 
 /* Leagănă globul */
 .scene[data-model="craciun"] i:first-child {mask:url("/invitation-art/craciun-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="craciun"] { --sheet: ""; }
-.scene[data-model="craciun"][data-opening] i:first-child {animation-name:object;transform-origin:50% 8%;--wind:rotate(-20deg);--hit:rotate(16deg);--follow:rotate(-9deg);--exit:rotate(28deg) translateY(-73%);}
+.scene[data-model="craciun"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 8%;--wind:rotate(-20deg);--hit:rotate(16deg);--follow:rotate(-9deg);--exit:rotate(28deg) translateY(-73%);}
 .scene[data-model="craciun"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Scutură ghetuța */
@@ -489,117 +605,117 @@
 .scene[data-model="nicolae"][data-opening] i:last-child {background:radial-gradient(circle at 54% 36%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 60% 14%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 40% 25%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 30% 15%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 77% 20%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 72% 33%, #fff7ce 0 1%, transparent 1.4%);transform-origin:54% 23%;animation-name:flare;}
 
 /* Desfă inima */
-.scene[data-opening][data-model="valentin"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 100%);transform-origin:14% 36%;--lift:rotateY(-34deg);--leave:rotateY(-98deg) translateX(-51%);}
-.scene[data-opening][data-model="valentin"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 100%);transform-origin:86% 36%;--lift:rotateY(34deg);--leave:rotateY(98deg) translateX(51%);}
+.scene[data-opening][data-model="valentin"] i:first-child {animation-name:spread;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 100%);transform-origin:14% 36%;--lift:rotateY(-34deg);--leave:rotateY(-98deg) translateX(-51%);}
+.scene[data-opening][data-model="valentin"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 100%);transform-origin:86% 36%;--lift:rotateY(34deg);--leave:rotateY(98deg) translateX(51%);}
 
 /* Oferă lalelele */
 .scene[data-model="optmartie"] i:first-child {mask:url("/invitation-art/optmartie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="optmartie"] { --sheet: ""; }
-.scene[data-model="optmartie"][data-opening] i:first-child {animation-name:object;transform-origin:50% 54%;--wind:rotate(-6deg);--hit:translateY(-3%) rotate(8deg);--follow:scale(1.09);--exit:scale(1.6) translateY(-22%);}
+.scene[data-model="optmartie"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 54%;--wind:rotate(-6deg);--hit:translateY(-3%) rotate(8deg);--follow:scale(1.09);--exit:scale(1.6) translateY(-22%);}
 .scene[data-model="optmartie"][data-opening] i:last-child {background:radial-gradient(circle at 50% 35%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 13%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 24%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 14%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 19%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 32%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 22%;animation-name:flare;}
 
 /* Lasă amprenta */
 .scene[data-model="copilarie"] i:first-child {mask:url("/invitation-art/copilarie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="copilarie"] { --sheet: ""; }
-.scene[data-model="copilarie"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(-10deg) scale(1.12);--hit:translateY(4%) scale(.87);--follow:translateY(3%) scale(.93);--exit:translate(30%,-43%) rotate(14deg);}
+.scene[data-model="copilarie"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:rotate(-10deg) scale(1.12);--hit:translateY(4%) scale(.87);--follow:translateY(3%) scale(.93);--exit:translate(30%,-43%) rotate(14deg);}
 .scene[data-model="copilarie"][data-opening] i:last-child {background:repeating-conic-gradient(at 50% 43%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 50% 43%,transparent 32%,black 42%,transparent 90%);transform-origin:50% 43%;animation-name:ripple;}
 
 /* Privește prin rame */
 .scene[data-model="bunic"] { --sheet: ""; }
 .scene[data-opening][data-model="bunic"]::before {animation-name:focus;transform-origin:67% 36%;--focus:scale(1.22) rotate(-3deg);--magnification:4.7;}
-.scene[data-opening][data-model="bunic"] i:first-child {animation-name:iris;--eye:67% 36%;background-image:var(--inside);}
+.scene[data-opening][data-model="bunic"] i:first-child {animation-name:mist;--eye:67% 36%;background-image:var(--inside);}
 .scene[data-opening][data-model="bunic"] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 67% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Desfă brățara */
-.scene[data-opening][data-model="verisori"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,49% 0%,54% 33%,41% 48%,49% 100%);transform-origin:0% 50%;--lift:translateX(-7%) rotate(-4deg);--leave:translate(-94%,25%) rotate(-38deg);}
-.scene[data-opening][data-model="verisori"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,49% 0%,54% 33%,41% 48%,49% 100%);transform-origin:100% 50%;--lift:translateX(7%) rotate(4deg);--leave:translate(94%,-22%) rotate(38deg);}
+.scene[data-opening][data-model="verisori"] i:first-child {animation-name:spread;clip-path:polygon(0% 100%,0% 0%,49% 0%,54% 33%,41% 48%,49% 100%);transform-origin:0% 50%;--lift:translateX(-7%) rotate(-4deg);--leave:translate(-94%,25%) rotate(-38deg);}
+.scene[data-opening][data-model="verisori"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,100% 0%,49% 0%,54% 33%,41% 48%,49% 100%);transform-origin:100% 50%;--lift:translateX(7%) rotate(4deg);--leave:translate(94%,-22%) rotate(38deg);}
 
 /* Ridică masca */
 .scene[data-model="rasfat"] i:first-child {mask:url("/invitation-art/rasfat-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="rasfat"] { --sheet: ""; }
-.scene[data-model="rasfat"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(4deg);--hit:rotate(-3deg) translateY(-4%);--follow:translateY(-11%);--exit:translateY(-60%) rotate(-8deg);}
+.scene[data-model="rasfat"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 36%;--wind:rotate(4deg);--hit:rotate(-3deg) translateY(-4%);--follow:translateY(-11%);--exit:translateY(-60%) rotate(-8deg);}
 .scene[data-model="rasfat"][data-opening] i:last-child {background:radial-gradient(circle at 50% 54%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 32%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 43%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 51%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 41%;animation-name:flare;}
 
 /* Dezleagă papionul */
-.scene[data-opening][data-model="burlaci"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 100%);transform-origin:0% 50%;--lift:scaleX(.9) skewY(-6deg);--leave:translateX(-85%) skewY(-22deg);}
-.scene[data-opening][data-model="burlaci"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 100%);transform-origin:100% 50%;--lift:scaleX(.9) skewY(6deg);--leave:translateX(85%) skewY(22deg);}
+.scene[data-opening][data-model="burlaci"] i:first-child {animation-name:spread;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 100%);transform-origin:0% 50%;--lift:scaleX(.9) skewY(-6deg);--leave:translateX(-85%) skewY(-22deg);}
+.scene[data-opening][data-model="burlaci"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 100%);transform-origin:100% 50%;--lift:scaleX(.9) skewY(6deg);--leave:translateX(85%) skewY(22deg);}
 
 /* Ridică ceașca */
 .scene[data-model="padrini"] i:first-child {mask:url("/invitation-art/padrini-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="padrini"] { --sheet: ""; }
-.scene[data-model="padrini"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(4deg);--hit:translateY(-6%) rotate(-4deg);--follow:translateY(-12%);--exit:translate(58%,-50%) rotate(20deg);}
+.scene[data-model="padrini"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 36%;--wind:rotate(4deg);--hit:translateY(-6%) rotate(-4deg);--follow:translateY(-12%);--exit:translate(58%,-50%) rotate(20deg);}
 .scene[data-model="padrini"][data-opening] i:last-child {background:radial-gradient(ellipse 6% 14% at 45% 21%,#fff9ecb0,transparent),radial-gradient(ellipse 5% 10% at 59% 20%,#fff5e0a0,transparent);transform-origin:50% 36%;animation-name:flare;}
 
 /* Fă primul pas */
 .scene[data-model="tatic"] i:first-child {mask:url("/invitation-art/tatic-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="tatic"] { --sheet: ""; }
-.scene[data-model="tatic"][data-opening] i:first-child {animation-name:object;transform-origin:78% 50%;--wind:rotate(19deg);--hit:translate(10%,-6%) rotate(-15deg);--follow:translate(19%,2%) rotate(0);--exit:translateX(110%) rotate(26deg);}
+.scene[data-model="tatic"][data-opening] i:first-child {animation-name:jolt;transform-origin:78% 50%;--wind:rotate(19deg);--hit:translate(10%,-6%) rotate(-15deg);--follow:translate(19%,2%) rotate(0);--exit:translateX(110%) rotate(26deg);}
 .scene[data-model="tatic"][data-opening] i:last-child {background:repeating-conic-gradient(at 67% 53%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 67% 53%,transparent 32%,black 42%,transparent 90%);transform-origin:67% 53%;animation-name:ripple;}
 
 /* Aruncă toca */
 .scene[data-model="admitere"] i:first-child {mask:url("/invitation-art/admitere-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="admitere"] { --sheet: ""; }
-.scene[data-model="admitere"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(6%) rotate(8deg);--hit:translateY(-13%) rotate(-31deg);--follow:translateY(-26%) rotate(-61deg);--exit:translate(36%,-67%) rotate(-162deg);}
+.scene[data-model="admitere"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:translateY(6%) rotate(8deg);--hit:translateY(-13%) rotate(-31deg);--follow:translateY(-26%) rotate(-61deg);--exit:translate(36%,-67%) rotate(-162deg);}
 .scene[data-model="admitere"][data-opening] i:last-child {background:radial-gradient(circle at 50% 55%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 44%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 34%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 39%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 52%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 42%;animation-name:flare;}
 
 /* Deschide valiza */
-.scene[data-opening][data-model="intoarcere"] i:first-child {animation-name:fold;clip-path:polygon(100% 0%,0% 0%,0% 39%,100% 39%);transform-origin:50% 0%;--lift:rotateX(23deg);--leave:rotateX(110deg);}
-.scene[data-opening][data-model="intoarcere"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,0% 100%,0% 39%,100% 39%);transform-origin:50% 100%;--lift:translateY(3%);--leave:translateY(80%);}
+.scene[data-opening][data-model="intoarcere"] i:first-child {animation-name:liftLid;clip-path:polygon(100% 0%,0% 0%,0% 39%,100% 39%);transform-origin:50% 0%;--lift:rotateX(23deg);--leave:rotateX(110deg);}
+.scene[data-opening][data-model="intoarcere"] i:last-child {animation-name:liftLid;clip-path:polygon(100% 100%,0% 100%,0% 39%,100% 39%);transform-origin:50% 100%;--lift:translateY(3%);--leave:translateY(80%);}
 
 /* Ridică ecusonul */
 .scene[data-model="ecuson"] i:first-child {mask:url("/invitation-art/ecuson-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="ecuson"] { --sheet: ""; }
-.scene[data-model="ecuson"][data-opening] i:first-child {animation-name:object;transform-origin:50% 4%;--wind:rotate(7deg);--hit:rotate(-7deg) translateY(-6%);--follow:translateY(-20%);--exit:translateY(-80%);}
+.scene[data-model="ecuson"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 4%;--wind:rotate(7deg);--hit:rotate(-7deg) translateY(-6%);--follow:translateY(-20%);--exit:translateY(-80%);}
 .scene[data-model="ecuson"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Rupe sigiliul */
-.scene[data-opening][data-model="rezident"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,54% 0%,53% 21%,47% 33%,57% 38%,50% 51%,50% 100%);transform-origin:0% 50%;--lift:translateX(-3%) rotate(-4deg);--leave:translate(-83%,-20%) rotate(-22deg);}
-.scene[data-opening][data-model="rezident"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,54% 0%,53% 21%,47% 33%,57% 38%,50% 51%,50% 100%);transform-origin:100% 50%;--lift:translateX(3%) rotate(4deg);--leave:translate(83%,25%) rotate(24deg);}
+.scene[data-opening][data-model="rezident"] i:first-child {animation-name:spread;clip-path:polygon(0% 100%,0% 0%,54% 0%,53% 21%,47% 33%,57% 38%,50% 51%,50% 100%);transform-origin:0% 50%;--lift:translateX(-3%) rotate(-4deg);--leave:translate(-83%,-20%) rotate(-22deg);}
+.scene[data-opening][data-model="rezident"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,100% 0%,54% 0%,53% 21%,47% 33%,57% 38%,50% 51%,50% 100%);transform-origin:100% 50%;--lift:translateX(3%) rotate(4deg);--leave:translate(83%,25%) rotate(24deg);}
 
 /* Dezleagă panglica */
-.scene[data-opening][data-model="doctorat"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 36%,37% 48%,36% 100%);transform-origin:0% 50%;--lift:translateX(-5%) rotate(3deg);--leave:translateX(-80%) rotate(15deg);}
-.scene[data-opening][data-model="doctorat"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 36%,37% 48%,36% 100%);transform-origin:100% 50%;--lift:translateX(5%) rotate(-3deg);--leave:translateX(80%) rotate(-15deg);}
+.scene[data-opening][data-model="doctorat"] i:first-child {animation-name:draw;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 36%,37% 48%,36% 100%);transform-origin:0% 50%;--lift:translateX(-5%) rotate(3deg);--leave:translateX(-80%) rotate(15deg);}
+.scene[data-opening][data-model="doctorat"] i:last-child {animation-name:draw;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 36%,37% 48%,36% 100%);transform-origin:100% 50%;--lift:translateX(5%) rotate(-3deg);--leave:translateX(80%) rotate(-15deg);}
 
 /* Agită eprubeta */
 .scene[data-model="stiinta"] i:first-child {mask:url("/invitation-art/stiinta-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="stiinta"] { --sheet: ""; }
-.scene[data-model="stiinta"][data-opening] i:first-child {animation-name:object;transform-origin:50% 45%;--wind:rotate(-22deg);--hit:rotate(21deg);--follow:rotate(-7deg) scale(1.11);--exit:scale(2.6);}
+.scene[data-model="stiinta"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 45%;--wind:rotate(-22deg);--hit:rotate(21deg);--follow:rotate(-7deg) scale(1.11);--exit:scale(2.6);}
 .scene[data-model="stiinta"][data-opening] i:last-child {background:radial-gradient(circle at 50% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 11%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 22%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 12%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 17%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 30%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 20%;animation-name:flare;}
 
 /* Lansează racheta */
 .scene[data-model="startup"] i:first-child {mask:url("/invitation-art/startup-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="startup"] { --sheet: ""; }
-.scene[data-model="startup"][data-opening] i:first-child {animation-name:object;transform-origin:50% 49%;--wind:translateY(5%) scaleY(.95);--hit:translateY(-3%);--follow:translateY(-23%);--exit:translateY(-95%);}
+.scene[data-model="startup"][data-opening] i:first-child {animation-name:dash;transform-origin:50% 49%;--wind:translateY(5%) scaleY(.95);--hit:translateY(-3%);--follow:translateY(-23%);--exit:translateY(-95%);}
 .scene[data-model="startup"][data-opening] i:last-child {background:radial-gradient(circle at 50% 56%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:50% 56%;animation-name:flare;}
 
 /* Întoarce clepsidra */
 .scene[data-model="afaceri"] i:first-child {mask:url("/invitation-art/afaceri-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="afaceri"] { --sheet: ""; }
-.scene[data-model="afaceri"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(19deg);--hit:rotate(127deg);--follow:rotate(180deg);--exit:rotate(180deg) scale(.05);}
+.scene[data-model="afaceri"][data-opening] i:first-child {animation-name:align;transform-origin:50% 36%;--wind:rotate(19deg);--hit:rotate(127deg);--follow:rotate(180deg);--exit:rotate(180deg) scale(.05);}
 .scene[data-model="afaceri"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Urcă treptele */
 .scene[data-model="coaching"] i:first-child {mask:url("/invitation-art/coaching-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="coaching"] { --sheet: ""; }
-.scene[data-model="coaching"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(5%);--hit:translateY(-7%);--follow:translateY(-18%);--exit:translateY(-79%) scale(1.4);}
+.scene[data-model="coaching"][data-opening] i:first-child {animation-name:dash;transform-origin:50% 36%;--wind:translateY(5%);--hit:translateY(-7%);--follow:translateY(-18%);--exit:translateY(-79%) scale(1.4);}
 .scene[data-model="coaching"][data-opening] i:last-child {background:radial-gradient(circle at 50% 15%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:50% 15%;animation-name:flare;}
 
 /* Apasă tasta */
 .scene[data-model="tastatura"] i:first-child {mask:url("/invitation-art/tastatura-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="tastatura"] { --sheet: ""; }
-.scene[data-model="tastatura"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateY(4%) scale(.86);--hit:translateY(-2%) scale(1.05);--follow:translateX(16%);--exit:translateX(107%) scale(.85);}
+.scene[data-model="tastatura"][data-opening] i:first-child {animation-name:strike;transform-origin:50% 36%;--wind:translateY(4%) scale(.86);--hit:translateY(-2%) scale(1.05);--follow:translateX(16%);--exit:translateX(107%) scale(.85);}
 .scene[data-model="tastatura"][data-opening] i:last-child {background:repeating-conic-gradient(at 61% 33%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 61% 33%,transparent 32%,black 42%,transparent 90%);transform-origin:61% 33%;animation-name:ripple;}
 
 /* Pornește difuzorul */
 .scene[data-model="produs"] i:first-child {mask:url("/invitation-art/produs-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="produs"] { --sheet: ""; }
-.scene[data-model="produs"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:scale(1.1);--hit:scale(.95);--follow:scale(1.18);--exit:scale(2.35);}
+.scene[data-model="produs"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 36%;--wind:scale(1.1);--hit:scale(.95);--follow:scale(1.18);--exit:scale(2.35);}
 .scene[data-model="produs"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 26%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 26%,black 50%,transparent);transform-origin:50% 26%;animation-name:ripple;}
 
 /* Pune căștile roșii */
 .scene[data-model="podcastlive"] i:first-child {mask:url("/invitation-art/podcastlive-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="podcastlive"] { --sheet: ""; }
-.scene[data-model="podcastlive"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:scale(1.15,.94);--hit:scale(1.06,1.08);--follow:scale(1.25) translateY(-4%);--exit:translateY(-69%) scale(1.86);}
+.scene[data-model="podcastlive"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 36%;--wind:scale(1.15,.94);--hit:scale(1.06,1.08);--follow:scale(1.25) translateY(-4%);--exit:translateY(-69%) scale(1.86);}
 .scene[data-model="podcastlive"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 43%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 43%,black 50%,transparent);transform-origin:50% 43%;animation-name:ripple;}
 
 /* Scoate capacul */
@@ -609,7 +725,7 @@
 /* Pune roata în mișcare */
 .scene[data-model="fabrici"] i:first-child {mask:url("/invitation-art/fabrici-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="fabrici"] { --sheet: ""; }
-.scene[data-model="fabrici"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(24deg);--hit:rotate(80deg);--follow:rotate(132deg);--exit:rotate(269deg) scale(2.8);}
+.scene[data-model="fabrici"][data-opening] i:first-child {animation-name:align;transform-origin:50% 36%;--wind:rotate(24deg);--hit:rotate(80deg);--follow:rotate(132deg);--exit:rotate(269deg) scale(2.8);}
 .scene[data-model="fabrici"][data-opening] i:last-child {background:repeating-conic-gradient(at 50% 36%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 50% 36%,transparent 32%,black 42%,transparent 90%);transform-origin:50% 36%;animation-name:ripple;}
 
 /* Ridică turnul */
@@ -621,7 +737,7 @@
 /* Dă drumul bărcii */
 .scene[data-model="retragere"] i:first-child {mask:url("/invitation-art/retragere-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="retragere"] { --sheet: ""; }
-.scene[data-model="retragere"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(-9deg);--hit:translate(-6%,-2%) rotate(6deg);--follow:translate(14%,-6%) rotate(-4deg) scale(.82);--exit:translate(70%,-15%) scale(.25);}
+.scene[data-model="retragere"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 36%;--wind:rotate(-9deg);--hit:translate(-6%,-2%) rotate(6deg);--follow:translate(14%,-6%) rotate(-4deg) scale(.82);--exit:translate(70%,-15%) scale(.25);}
 .scene[data-model="retragere"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 49%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 49%,black 50%,transparent);transform-origin:50% 49%;animation-name:ripple;}
 
 /* Prinde insigna */
@@ -632,66 +748,66 @@
 
 /* Aprinde farul */
 .scene[data-opening][data-model="mentor"]::before {animation-name:focus;transform-origin:51% 23%;--focus:scale(1.12);--magnification:2.1;}
-.scene[data-opening][data-model="mentor"] i:first-child {animation-name:iris;--eye:51% 23%;background-image:var(--inside);}
+.scene[data-opening][data-model="mentor"] i:first-child {animation-name:lighthouse;--eye:51% 23%;background-image:var(--inside);}
 .scene[data-opening][data-model="mentor"] i:last-child {background:conic-gradient(from 64deg at 51% 23%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:51% 23%;animation-name:flare;}
 
 /* Deschide dezbaterea */
 .scene[data-model="sindicat"] i:first-child {mask:url("/invitation-art/sindicat-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="sindicat"] { --sheet: ""; }
-.scene[data-model="sindicat"][data-opening] i:first-child {animation-name:object;transform-origin:24% 38%;--wind:rotate(-11deg);--hit:rotate(9deg) translateX(3%);--follow:rotate(-4deg);--exit:translateX(-103%) rotate(-6deg);}
+.scene[data-model="sindicat"][data-opening] i:first-child {animation-name:dash;transform-origin:24% 38%;--wind:rotate(-11deg);--hit:rotate(9deg) translateX(3%);--follow:rotate(-4deg);--exit:translateX(-103%) rotate(-6deg);}
 .scene[data-model="sindicat"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 82% 32%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 82% 32%,black 50%,transparent);transform-origin:82% 32%;animation-name:ripple;}
 
 /* Desfă planul */
-.scene[data-opening][data-model="urbanism"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,48% 0%,48% 100%);transform-origin:0% 50%;--lift:scaleX(.88) rotateY(-12deg);--leave:translateX(-76%) rotateY(-70deg);}
-.scene[data-opening][data-model="urbanism"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,48% 0%,48% 100%);transform-origin:100% 50%;--lift:scaleX(.88) rotateY(12deg);--leave:translateX(76%) rotateY(70deg);}
+.scene[data-opening][data-model="urbanism"] i:first-child {animation-name:draw;clip-path:polygon(0% 100%,0% 0%,48% 0%,48% 100%);transform-origin:0% 50%;--lift:scaleX(.88) rotateY(-12deg);--leave:translateX(-76%) rotateY(-70deg);}
+.scene[data-opening][data-model="urbanism"] i:last-child {animation-name:draw;clip-path:polygon(100% 100%,100% 0%,48% 0%,48% 100%);transform-origin:100% 50%;--lift:scaleX(.88) rotateY(12deg);--leave:translateX(76%) rotateY(70deg);}
 
 /* Unește sectoarele */
 .scene[data-model="bilant"] { --sheet: ""; }
 .scene[data-opening][data-model="bilant"]::before {animation-name:focus;transform-origin:50% 36%;--focus:rotate(90deg) scale(1.13);--magnification:2.6;}
-.scene[data-opening][data-model="bilant"] i:first-child {animation-name:iris;--eye:50% 36%;background-image:var(--inside);}
+.scene[data-opening][data-model="bilant"] i:first-child {animation-name:diamond;--eye:50% 36%;background-image:var(--inside);}
 .scene[data-opening][data-model="bilant"] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Închide licitația */
 .scene[data-model="licitatie"] i:first-child {mask:url("/invitation-art/licitatie-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="licitatie"] { --sheet: ""; }
-.scene[data-model="licitatie"][data-opening] i:first-child {animation-name:object;transform-origin:87% 49%;--wind:rotate(36deg);--hit:rotate(-21deg);--follow:rotate(-12deg);--exit:translate(-10%,72%) rotate(-33deg);}
+.scene[data-model="licitatie"][data-opening] i:first-child {animation-name:strike;transform-origin:87% 49%;--wind:rotate(36deg);--hit:rotate(-21deg);--follow:rotate(-12deg);--exit:translate(-10%,72%) rotate(-33deg);}
 .scene[data-model="licitatie"][data-opening] i:last-child {background:repeating-conic-gradient(at 24% 54%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 24% 54%,transparent 32%,black 42%,transparent 90%);transform-origin:24% 54%;animation-name:ripple;}
 
 /* Rotește gogoașa */
 .scene[data-model="gogosi"] i:first-child {mask:url("/invitation-art/gogosi-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="gogosi"] { --sheet: ""; }
-.scene[data-model="gogosi"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(22deg);--hit:rotate(96deg);--follow:rotate(174deg) scale(1.19);--exit:rotate(315deg) scale(3.9);}
+.scene[data-model="gogosi"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:rotate(22deg);--hit:rotate(96deg);--follow:rotate(174deg) scale(1.19);--exit:rotate(315deg) scale(3.9);}
 .scene[data-model="gogosi"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}
 
 /* Sparge coaja */
-.scene[data-opening][data-model="dinoatelier"] i:first-child {animation-name:fold;clip-path:polygon(100% 0%,0% 0%,0% 38%,26% 34%,43% 40%,57% 32%,70% 40%,100% 36%);transform-origin:80% 34%;--lift:rotate(7deg) translateY(-3%);--leave:translateY(-58%) rotate(30deg);}
-.scene[data-opening][data-model="dinoatelier"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,0% 100%,0% 38%,26% 34%,43% 40%,57% 32%,70% 40%,100% 36%);transform-origin:30% 40%;--lift:rotate(-3deg) translateY(3%);--leave:translateY(86%) rotate(-17deg);}
+.scene[data-opening][data-model="dinoatelier"] i:first-child {animation-name:spread;clip-path:polygon(100% 0%,0% 0%,0% 38%,26% 34%,43% 40%,57% 32%,70% 40%,100% 36%);transform-origin:80% 34%;--lift:rotate(7deg) translateY(-3%);--leave:translateY(-58%) rotate(30deg);}
+.scene[data-opening][data-model="dinoatelier"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,0% 100%,0% 38%,26% 34%,43% 40%,57% 32%,70% 40%,100% 36%);transform-origin:30% 40%;--lift:rotate(-3deg) translateY(3%);--leave:translateY(86%) rotate(-17deg);}
 
 /* Pornește camionul */
 .scene[data-model="constructii"] i:first-child {mask:url("/invitation-art/constructii-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="constructii"] { --sheet: ""; }
-.scene[data-model="constructii"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translate(-7%,1%) rotate(-3deg);--hit:translateX(8%) rotate(3deg);--follow:translateX(33%);--exit:translateX(118%);}
+.scene[data-model="constructii"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:translate(-7%,1%) rotate(-3deg);--hit:translateX(8%) rotate(3deg);--follow:translateX(33%);--exit:translateX(118%);}
 .scene[data-model="constructii"][data-opening] i:last-child {background:radial-gradient(circle at 20% 60%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 6% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at -4% 39%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 43% 44%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 38% 57%, #fff7ce 0 1%, transparent 1.4%);transform-origin:20% 47%;animation-name:flare;}
 
 /* Deschide cufărul */
-.scene[data-opening][data-model="pirat"] i:first-child {animation-name:fold;clip-path:polygon(100% 0%,0% 0%,0% 37%,47% 37%,47% 41%,54% 41%,54% 37%,100% 37%);transform-origin:50% 12%;--lift:rotateX(19deg);--leave:translateY(-47%) rotateX(103deg);}
-.scene[data-opening][data-model="pirat"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,0% 100%,0% 37%,47% 37%,47% 41%,54% 41%,54% 37%,100% 37%);transform-origin:50% 57%;--lift:translateY(1%);--leave:translateY(73%) scale(1.2);}
+.scene[data-opening][data-model="pirat"] i:first-child {animation-name:liftLid;clip-path:polygon(100% 0%,0% 0%,0% 37%,47% 37%,47% 41%,54% 41%,54% 37%,100% 37%);transform-origin:50% 12%;--lift:rotateX(19deg);--leave:translateY(-47%) rotateX(103deg);}
+.scene[data-opening][data-model="pirat"] i:last-child {animation-name:liftLid;clip-path:polygon(100% 100%,0% 100%,0% 37%,47% 37%,47% 41%,54% 41%,54% 37%,100% 37%);transform-origin:50% 57%;--lift:translateY(1%);--leave:translateY(73%) scale(1.2);}
 
 /* Aprinde cornul */
 .scene[data-model="unicorn"] { --sheet: ""; }
 .scene[data-opening][data-model="unicorn"]::before {animation-name:focus;transform-origin:77% 13%;--focus:scale(1.12) rotate(-4deg);--magnification:2.1;}
-.scene[data-opening][data-model="unicorn"] i:first-child {animation-name:iris;--eye:77% 13%;background-image:var(--inside);}
+.scene[data-opening][data-model="unicorn"] i:first-child {animation-name:diamond;--eye:77% 13%;background-image:var(--inside);}
 .scene[data-opening][data-model="unicorn"] i:last-child {background:radial-gradient(circle at 77% 26%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 83% 4%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 63% 15%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 53% 5%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 100% 10%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 95% 23%, #fff7ce 0 1%, transparent 1.4%);transform-origin:77% 13%;animation-name:flare;}
 
 /* Deschide scoica */
 .scene[data-model="sirena"] i:first-child {mask:url("/invitation-art/sirena-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="sirena"] { --sheet: ""; }
-.scene[data-model="sirena"][data-opening] i:first-child {animation-name:object;transform-origin:50% 55%;--wind:rotateX(-19deg);--hit:rotateX(23deg);--follow:rotateX(60deg);--exit:rotateX(109deg) translateY(52%);}
+.scene[data-model="sirena"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 55%;--wind:rotateX(-19deg);--hit:rotateX(23deg);--follow:rotateX(60deg);--exit:rotateX(109deg) translateY(52%);}
 .scene[data-model="sirena"][data-opening] i:last-child {background:repeating-radial-gradient(circle at 50% 41%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 41%,black 50%,transparent);transform-origin:50% 41%;animation-name:ripple;}
 
 /* Ridică viziera */
 .scene[data-opening][data-model="spatiu"]::before {animation-name:focus;transform-origin:48% 37%;--focus:scale(1.09) translateY(-2%);--magnification:5.8;}
-.scene[data-opening][data-model="spatiu"] i:first-child {animation-name:iris;--eye:48% 37%;background-image:var(--inside);}
+.scene[data-opening][data-model="spatiu"] i:first-child {animation-name:mist;--eye:48% 37%;background-image:var(--inside);}
 .scene[data-opening][data-model="spatiu"] i:last-child {background:conic-gradient(from 64deg at 48% 37%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:48% 37%;animation-name:flare;}
 
 /* Ridică tiara */
@@ -703,30 +819,30 @@
 /* Apasă start */
 .scene[data-model="gaming"] i:first-child {mask:url("/invitation-art/gaming-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="gaming"] { --sheet: ""; }
-.scene[data-model="gaming"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(9deg) scale(.97);--hit:rotate(-8deg);--follow:rotate(0) scale(1.17);--exit:scale(.05);}
+.scene[data-model="gaming"][data-opening] i:first-child {animation-name:jolt;transform-origin:50% 36%;--wind:rotate(9deg) scale(.97);--hit:rotate(-8deg);--follow:rotate(0) scale(1.17);--exit:scale(.05);}
 .scene[data-model="gaming"][data-opening] i:last-child {background:repeating-conic-gradient(at 66% 33%,#fffbd9 0deg 1deg,transparent 2deg 18deg);mask:radial-gradient(ellipse 50% 25% at 66% 33%,transparent 32%,black 42%,transparent 90%);transform-origin:66% 33%;animation-name:ripple;}
 
 /* Pornește kartul */
 .scene[data-model="masina"] i:first-child {mask:url("/invitation-art/masina-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="masina"] { --sheet: ""; }
-.scene[data-model="masina"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:translateX(-8%) rotate(-4deg);--hit:translateX(5%) rotate(6deg);--follow:translateX(21%);--exit:translateX(142%);}
+.scene[data-model="masina"][data-opening] i:first-child {animation-name:dash;transform-origin:50% 36%;--wind:translateX(-8%) rotate(-4deg);--hit:translateX(5%) rotate(6deg);--follow:translateX(21%);--exit:translateX(142%);}
 .scene[data-model="masina"][data-opening] i:last-child {background:radial-gradient(circle at 86% 37%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:86% 37%;animation-name:flare;}
 
 /* Apropie magnetul */
 .scene[data-model="magnet"] i:first-child {mask:url("/invitation-art/magnet-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="magnet"] { --sheet: ""; }
-.scene[data-model="magnet"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(-17deg);--hit:rotate(14deg);--follow:translateY(6%) scale(1.18);--exit:translateY(72%) scale(1.45);}
+.scene[data-model="magnet"][data-opening] i:first-child {animation-name:align;transform-origin:50% 36%;--wind:rotate(-17deg);--hit:rotate(14deg);--follow:translateY(6%) scale(1.18);--exit:translateY(72%) scale(1.45);}
 .scene[data-model="magnet"][data-opening] i:last-child {background:conic-gradient(from 64deg at 50% 53%,transparent,#fff6acbd 24deg,transparent 54deg,transparent 177deg,#ffeeb290 208deg,transparent 230deg);transform-origin:50% 53%;animation-name:flare;}
 
 /* Înșiră mărgelele */
 .scene[data-model="portelanrece"] i:first-child {mask:url("/invitation-art/portelanrece-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="portelanrece"] { --sheet: ""; }
-.scene[data-model="portelanrece"][data-opening] i:first-child {animation-name:object;transform-origin:50% 11%;--wind:rotate(21deg);--hit:rotate(-17deg);--follow:translateY(-8%) rotate(6deg);--exit:translate(18%,-64%) rotate(12deg);}
+.scene[data-model="portelanrece"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 11%;--wind:rotate(21deg);--hit:rotate(-17deg);--follow:translateY(-8%) rotate(6deg);--exit:translate(18%,-64%) rotate(12deg);}
 .scene[data-model="portelanrece"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}
 
 /* Deschide cortul */
-.scene[data-opening][data-model="cort"] i:first-child {animation-name:fold;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 27%,52% 100%);transform-origin:50% 28%;--lift:rotate(7deg);--leave:rotate(54deg) translateX(-64%);}
-.scene[data-opening][data-model="cort"] i:last-child {animation-name:fold;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 27%,52% 100%);transform-origin:50% 28%;--lift:rotate(-7deg);--leave:rotate(-54deg) translateX(64%);}
+.scene[data-opening][data-model="cort"] i:first-child {animation-name:spread;clip-path:polygon(0% 100%,0% 0%,50% 0%,50% 27%,52% 100%);transform-origin:50% 28%;--lift:rotate(7deg);--leave:rotate(54deg) translateX(-64%);}
+.scene[data-opening][data-model="cort"] i:last-child {animation-name:spread;clip-path:polygon(100% 100%,100% 0%,50% 0%,50% 27%,52% 100%);transform-origin:50% 28%;--lift:rotate(-7deg);--leave:rotate(-54deg) translateX(64%);}
 
 /* Învârte ulciorul */
 .scene[data-model="cerc"] i:first-child {mask:url("/invitation-art/cerc-contur.svg") center/100% 100% no-repeat;}
@@ -737,35 +853,35 @@
 /* Pornește roata */
 .scene[data-model="moriscaapa"] { --sheet: ""; }
 .scene[data-opening][data-model="moriscaapa"]::before {animation-name:focus;transform-origin:50% 37%;--focus:rotate(-31deg) scale(2.07);--magnification:3.2;}
-.scene[data-opening][data-model="moriscaapa"] i:first-child {animation-name:iris;--eye:50% 37%;background-image:var(--inside);}
+.scene[data-opening][data-model="moriscaapa"] i:first-child {animation-name:shutter;--eye:50% 37%;background-image:var(--inside);}
 .scene[data-opening][data-model="moriscaapa"] i:last-child {background:repeating-radial-gradient(circle at 50% 37%,transparent 0 7%,#fff5dcaa 7.3% 7.8%,transparent 8% 12%);mask:radial-gradient(ellipse 40% 20% at 50% 37%,black 50%,transparent);transform-origin:50% 37%;animation-name:ripple;}
 
 /* Amestecă în ceaun */
 .scene[data-model="gospodari"] i:first-child {mask:url("/invitation-art/gospodari-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="gospodari"] { --sheet: ""; }
-.scene[data-model="gospodari"][data-opening] i:first-child {animation-name:object;transform-origin:50% 49%;--wind:translateX(-14%) rotate(18deg);--hit:translate(15%,6%) rotate(-18deg);--follow:translate(8%,-2%) rotate(-6deg);--exit:translate(-26%,-68%) rotate(16deg);}
+.scene[data-model="gospodari"][data-opening] i:first-child {animation-name:drift;transform-origin:50% 49%;--wind:translateX(-14%) rotate(18deg);--hit:translate(15%,6%) rotate(-18deg);--follow:translate(8%,-2%) rotate(-6deg);--exit:translate(-26%,-68%) rotate(16deg);}
 .scene[data-model="gospodari"][data-opening] i:last-child {background:radial-gradient(ellipse 6% 14% at 45% 21%,#fff9ecb0,transparent),radial-gradient(ellipse 5% 10% at 59% 20%,#fff5e0a0,transparent);transform-origin:50% 36%;animation-name:flare;}
 
 /* Rostogolește bostanul */
 .scene[data-model="bostan"] i:first-child {mask:url("/invitation-art/bostan-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="bostan"] { --sheet: ""; }
-.scene[data-model="bostan"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(15deg);--hit:translateX(-13%) rotate(-23deg);--follow:translateX(-30%) rotate(-67deg);--exit:translateX(-113%) rotate(-171deg);}
+.scene[data-model="bostan"][data-opening] i:first-child {animation-name:arc;transform-origin:50% 36%;--wind:rotate(15deg);--hit:translateX(-13%) rotate(-23deg);--follow:translateX(-30%) rotate(-67deg);--exit:translateX(-113%) rotate(-171deg);}
 .scene[data-model="bostan"][data-opening] i:last-child {background:radial-gradient(circle at 50% 63%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 41%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 52%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 42%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 47%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 60%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 50%;animation-name:flare;}
 
 /* Flutură tricolorul */
 .scene[data-model="steag"] i:first-child {mask:url("/invitation-art/steag-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="steag"] { --sheet: ""; }
-.scene[data-model="steag"][data-opening] i:first-child {animation-name:object;transform-origin:16% 32%;--wind:skewY(-7deg) scaleX(.91);--hit:skewY(7deg) scaleX(1.03);--follow:skewY(-5deg);--exit:translate(-72%,-36%) rotate(-23deg);}
+.scene[data-model="steag"][data-opening] i:first-child {animation-name:hang;transform-origin:16% 32%;--wind:skewY(-7deg) scaleX(.91);--hit:skewY(7deg) scaleX(1.03);--follow:skewY(-5deg);--exit:translate(-72%,-36%) rotate(-23deg);}
 .scene[data-model="steag"][data-opening] i:last-child {background:linear-gradient(112deg,transparent 35%,#fff5b4 50%,transparent 65%);mask:radial-gradient(ellipse 52% 28% at 50% 36%,black 40%,transparent 100%);animation-name:streak;}
 
 /* Ridică steaua */
 .scene[data-model="colind"] i:first-child {mask:url("/invitation-art/colind-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="colind"] { --sheet: ""; }
-.scene[data-model="colind"][data-opening] i:first-child {animation-name:object;transform-origin:50% 49%;--wind:rotate(16deg);--hit:rotate(-15deg) translateY(-5%);--follow:rotate(5deg) translateY(-12%);--exit:translateY(-78%) rotate(34deg);}
+.scene[data-model="colind"][data-opening] i:first-child {animation-name:dash;transform-origin:50% 49%;--wind:rotate(16deg);--hit:rotate(-15deg) translateY(-5%);--follow:rotate(5deg) translateY(-12%);--exit:translateY(-78%) rotate(34deg);}
 .scene[data-model="colind"][data-opening] i:last-child {background:radial-gradient(circle at 50% 30%,white 0 1%,#ffe4a0b0 4%,transparent 25%);transform-origin:50% 30%;animation-name:flare;}
 
 /* Joacă panglicile */
 .scene[data-model="masti"] i:first-child {mask:url("/invitation-art/masti-contur.svg") center/100% 100% no-repeat;}
 .scene[data-model="masti"] { --sheet: ""; }
-.scene[data-model="masti"][data-opening] i:first-child {animation-name:object;transform-origin:50% 36%;--wind:rotate(-13deg) translateY(2%);--hit:rotate(14deg) translateY(-4%);--follow:rotate(-7deg) translateY(1%);--exit:translate(71%,-45%) rotate(37deg);}
+.scene[data-model="masti"][data-opening] i:first-child {animation-name:hang;transform-origin:50% 36%;--wind:rotate(-13deg) translateY(2%);--hit:rotate(14deg) translateY(-4%);--follow:rotate(-7deg) translateY(1%);--exit:translate(71%,-45%) rotate(37deg);}
 .scene[data-model="masti"][data-opening] i:last-child {background:radial-gradient(circle at 50% 49%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 56% 27%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 36% 38%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 26% 28%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 73% 33%, #fff7ce 0 1%, transparent 1.4%),radial-gradient(circle at 68% 46%, #fff7ce 0 1%, transparent 1.4%);transform-origin:50% 36%;animation-name:flare;}

@@ -50,8 +50,8 @@ export const vitrina = {
       questions: [
         ["Există lift?", "Da, din hol până la ultimul etaj."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 8 februarie 2027, ca să putem pregăti locurile.",
+          "Cum aleg limba turului?",
+          "Menționează limba preferată și numărul de persoane la confirmare.",
         ],
       ],
     }),
@@ -109,8 +109,8 @@ export const vitrina = {
           "Pentru cazare se face o rezervare separată.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 11:00. Prima oprire este la Cabana Doi Brazi.",
+          "Cum anunț că am nevoie de transport?",
+          "Scrie-ne câte persoane au nevoie de un loc până la cabană.",
         ],
       ],
     }),
@@ -165,8 +165,8 @@ export const vitrina = {
       questions: [
         ["Trebuie să aduc prosop?", "Găsești prosoape la recepție."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 6 martie 2027.",
+          "Ce tur aleg?",
+          "Alege între vizita de dimineață și cea de la prânz.",
         ],
       ],
     }),
@@ -224,8 +224,8 @@ export const vitrina = {
           "La final deschidem agenda pentru săptămâna următoare.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 19 noiembrie 2027, ca să putem pregăti locurile.",
+          "Pot alege culoarea pentru probă?",
+          "Da. Spune-ne nuanța preferată când alegi ora.",
         ],
       ],
     }),
@@ -280,8 +280,8 @@ export const vitrina = {
       questions: [
         ["Se pot încerca produsele?", "Avem mostre sigilate de luat acasă."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 17:30. Prima oprire este la Casa de Cosmetică.",
+          "Pot trimite o întrebare în avans?",
+          "Da, las-o în răspuns. O discutăm la întâlnirea din studio.",
         ],
       ],
     }),
@@ -336,8 +336,8 @@ export const vitrina = {
       questions: [
         ["Sunt și rame pentru copii?", "Da, la masa joasă de lângă fereastră."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 4 octombrie 2027.",
+          "Cum aleg ce rame să probez?",
+          "Spune-ne ce forme și culori cauți, ca să pregătim câteva variante.",
         ],
       ],
     }),
@@ -396,8 +396,8 @@ export const vitrina = {
           "Turul acesta este doar pentru stăpâni, pentru a păstra liniștea pacienților.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 12 septembrie 2027, ca să putem pregăti locurile.",
+          "Pot vorbi cu medicii la final?",
+          "Da, după tur păstrăm timp pentru întrebările voastre.",
         ],
       ],
     }),
@@ -455,8 +455,8 @@ export const vitrina = {
           "Sigur, turul de la ora 10 e dedicat stăpânilor.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 10:00. Prima oprire este la Salonul Fundița.",
+          "Ce detalii trimit despre cățel?",
+          "Numele și talia lui ne ajută să pregătim întâlnirea.",
         ],
       ],
     }),
@@ -514,8 +514,8 @@ export const vitrina = {
           "Da, deschidem tejgheaua după prezentare.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 16 iulie 2027.",
+          "Pot veni doar la prezentare?",
+          "Da. Spune-ne dacă vrei să lucrezi la masă sau să privești.",
         ],
       ],
     }),
@@ -574,8 +574,8 @@ export const vitrina = {
           "Bijutierul preia măsurile după prezentare.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 3 iunie 2027, ca să putem pregăti locurile.",
+          "Trebuie să aleg o piesă înainte?",
+          "Nu. Poți vedea colecția înainte de probă.",
         ],
       ],
     }),
@@ -630,8 +630,8 @@ export const vitrina = {
       questions: [
         ["Se lucrează pe grupe?", "Da, câte șase persoane la un banc."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 16:00. Prima oprire este la Atelierul Catarama.",
+          "Ce inițiale pot ștanța?",
+          "Alege două litere și trimite-ni-le în ordinea dorită.",
         ],
       ],
     }),
@@ -690,8 +690,8 @@ export const vitrina = {
           "Da, oferim câte trei finisaje de lemn la alegere.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 9 mai 2027.",
+          "Pot discuta despre camera mea?",
+          "Da. Notează dimensiunile camerei ca să putem vorbi concret la vizită.",
         ],
       ],
     }),
@@ -747,8 +747,8 @@ export const vitrina = {
       questions: [
         ["Aduc ghiveci?", "La atelier primești un ghiveci mic de lut."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 6 martie 2027, ca să putem pregăti locurile.",
+          "Cum particip la schimbul de butași?",
+          "Spune-ne ce aduci sau ce plantă cauți. Ne întâlnim după tur.",
         ],
       ],
     }),
@@ -803,8 +803,8 @@ export const vitrina = {
       questions: [
         ["Pot aduce și casete?", "Avem un raft separat pentru ele."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 16:00. Prima oprire este la Magazinul Stereo.",
+          "Cum anunț discul pentru schimb?",
+          "Scrie titlul albumului și artistul când confirmi.",
         ],
       ],
     }),
@@ -862,8 +862,8 @@ export const vitrina = {
           "Îți trimitem cadrul ales prin e-mail după eveniment.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 2 septembrie 2027.",
+          "Se pot face portrete în doi?",
+          "Da. Menționează că doriți o fotografie de cuplu.",
         ],
       ],
     }),
@@ -918,8 +918,8 @@ export const vitrina = {
       questions: [
         ["Există locuri pentru biciclete?", "Da, la intrarea dinspre parc."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 19 aprilie 2027, ca să putem pregăti locurile.",
+          "E obligatoriu să vin cu o mașină electrică?",
+          "Nu. Spune-ne dacă aduci un vehicul sau vii la discuție.",
         ],
       ],
     }),
@@ -974,8 +974,8 @@ export const vitrina = {
       questions: [
         ["Cât durează o probă?", "Alocăm un sfert de oră fiecărei mașini."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:00. Prima oprire este la Spălătoria Jet.",
+          "Cum aleg intervalul pentru probă?",
+          "Trece în răspuns tipul mașinii și intervalul în care poți veni.",
         ],
       ],
     }),
@@ -1030,8 +1030,8 @@ export const vitrina = {
       questions: [
         ["Unde mâncăm dacă plouă?", "Întindem mesele în șură."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 19 iunie 2027.",
+          "Cum anunț restricțiile alimentare?",
+          "Scrie-ne înainte de picnic ce alimente trebuie să evităm.",
         ],
       ],
     }),
@@ -1086,8 +1086,8 @@ export const vitrina = {
       questions: [
         ["Pot rămâne cu copilul?", "Da, pe toată durata vizitei."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 9 aprilie 2027, ca să putem pregăti locurile.",
+          "Cum sunt împărțite grupele?",
+          "După vârsta copiilor. Notează vârsta fiecăruia când confirmi.",
         ],
       ],
     }),
@@ -1142,8 +1142,8 @@ export const vitrina = {
       questions: [
         ["Pot ridica o comandă?", "Da, scrie în mesaj numărul comenzii."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 17:00. Prima oprire este la Depozitul Creativ.",
+          "Vedem cum se pregătește un colet?",
+          "Da, urmărim traseul comenzii până la împachetare.",
         ],
       ],
     }),

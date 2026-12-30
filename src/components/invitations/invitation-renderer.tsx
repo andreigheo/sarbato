@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   BedDouble,
+  Video,
   CalendarPlus,
   ExternalLink,
   Gift,
@@ -34,7 +35,9 @@ import {
   contrastRatio,
   ensureReadableTextColor,
 } from "./invitation-experience";
+import { interiors, pageNotes } from "@/lib/invitations/interiors";
 import styles from "./invitation-renderer.module.css";
+import paper from "./interior.module.css";
 
 export type InvitationMediaResolver = (
   mediaId: string,
@@ -200,11 +203,24 @@ type EditorGuide = {
 
 export function InvitationSectionView(props: InvitationSectionViewProps) {
   const rendered = InvitationSectionContent(props);
+  const family = pageNotes[props.design.template]?.[0];
+  const type = props.section.type;
+  // Custom backgrounds and positioned artwork belong entirely to the host.
+  const layout = family && chapter(props.section) &&
+    !array(props.section.content.decorations).length ? interiors[family] : null;
+  const setting = layout && (
+    type === "countdown" ? layout.clock :
+    type === "schedule" || type === "story" ? layout.program :
+    type === "locations" || type === "rsvp" ? layout.venue :
+    type === "dress_code" ? layout.swatches : undefined
+  );
   const element = rendered as React.ReactElement<{
     className?: string;
     children?: React.ReactNode;
     id?: string;
     "data-invitation-section"?: string;
+    "data-folio"?: string;
+    "data-setting"?: string;
   }>;
   return React.cloneElement(
     element,
@@ -212,6 +228,7 @@ export function InvitationSectionView(props: InvitationSectionViewProps) {
       className: cn(
         element.props.className,
         styles.invitationSection,
+        layout && paper.section,
         array(props.section.content.decorations).length &&
           styles.decoratedSection,
         (props.section.style.backgroundMode === "image" ||
@@ -224,7 +241,9 @@ export function InvitationSectionView(props: InvitationSectionViewProps) {
       ),
       // Only a preview or guest document owns the public hash targets.
       id: props.onContentFocus ? undefined : element.props.id,
-      "data-invitation-section": props.section.type,
+      "data-invitation-section": type,
+      "data-folio": layout ? family : undefined,
+      "data-setting": setting || undefined,
     },
     element.props.children,
     props.editorGuide ? (
@@ -620,6 +639,8 @@ function InvitationSectionContent({
   }
 
   if (section.type === "locations") {
+    const remote = design.template === "onlineconf";
+    const Marker = remote ? Video : MapPin;
     return (
       <section id={sectionAnchor(section)} className={commonClass} style={commonStyle}>
         <SectionHeading section={section} design={design} className={headingClass}>{edit("title")}</SectionHeading>
@@ -627,7 +648,7 @@ function InvitationSectionContent({
           {array(content.items).map((item, index) => {
             const url = safeLink(text(item.url));
             const cardClass = cn("block border border-current/15 p-5 text-left transition-colors", radiusClass(design.radius), url && "hover:bg-black/[.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current");
-            const card = <><MapPin className="size-5" style={{ color: detailInk }} aria-hidden /><p className="mt-4 text-sm font-semibold">{edit(`items.${index}.name`)}</p><p className="mt-1 text-xs leading-relaxed opacity-65">{edit(`items.${index}.address`)}</p>{url ? <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-4">Deschide harta<ExternalLink className="size-3" aria-hidden /></span> : null}</>;
+            const card = <><Marker className="size-5" style={{ color: detailInk }} aria-hidden /><p className="mt-4 text-sm font-semibold">{edit(`items.${index}.name`)}</p><p className="mt-1 text-xs leading-relaxed opacity-65">{edit(`items.${index}.address`)}</p>{url ? <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-4">{remote ? "Deschide linkul" : "Deschide harta"}<ExternalLink className="size-3" aria-hidden /></span> : null}</>;
             return url && !editorMode ? <a key={index} href={url} target="_blank" rel="noreferrer" className={cardClass}>{card}</a> : <div key={index} className={cardClass}>{card}</div>;
           })}
         </div>
@@ -642,7 +663,7 @@ function InvitationSectionContent({
     );
     return (
       <section id="confirmare-invitatie" className={commonClass} style={commonStyle}>
-        <p className="text-xs font-semibold uppercase tracking-[.22em] opacity-70">RSVP</p>
+        <p className="text-xs font-semibold uppercase tracking-[.22em] opacity-70">{onPaper ? "Răspuns" : "RSVP"}</p>
         <h2 className={cn("mt-3", headingClass, styles.responsiveHeading)}>{edit("title")}</h2>
         <p className={cn("mt-4 max-w-xl text-sm leading-relaxed opacity-75", center && "mx-auto", right && "ml-auto")}>{edit("body")}</p>
         <p className="mt-3 text-xs font-semibold opacity-75">
@@ -661,7 +682,7 @@ function InvitationSectionContent({
         <h2 className={cn("mt-4 text-3xl", headingClass)}>{edit("title")}</h2>
         <p className={cn("mt-3 max-w-xl text-sm leading-relaxed opacity-75", center && "mx-auto", right && "ml-auto")}>{edit("body")}</p>
         <div className={cn("mt-6 flex flex-wrap gap-2", center && "justify-center", right && "justify-end")}>
-          {stringArray(content.colors).map((color, index) => <span key={`${color}-${index}`} className="size-8 rounded-full border border-black/10" style={{ backgroundColor: validColor(color) }} title={color} />)}
+          {stringArray(content.colors).map((color, index) => <span key={`${color}-${index}`} className="size-8 rounded-full border border-black/10" style={{ backgroundColor: validColor(color) }} title={color} role="img" aria-label={`Culoare ${color}`} />)}
         </div>
       </section>
     );

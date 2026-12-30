@@ -1,4 +1,5 @@
 import { artDirection } from "@/lib/invitations/atelier";
+import { pageNotes, storyCrops } from "@/lib/invitations/interiors";
 import { Engraving } from "./engraving";
 import { invitationPrint } from "@/lib/invitations/orizonturi";
 import { isJourney } from "@/lib/invitations/journeys";
@@ -94,12 +95,14 @@ export function InvitationPage(props: {
   const illustrated = isScene(id);
   const { motif, portrait, replyFocus } = artDirection(id);
   const intro = chapter === "intro";
+  const crop = chapter === "story" ? storyCrops[id] : undefined;
   const drawing = chapter === "story" ? frontispieces[id] : undefined;
   const foil = illustrated ? scenes[id].foil : design.accent;
   return (
     <div
       className={styles.page}
       data-theme={id}
+      data-interior={pageNotes[id]?.[0]}
       data-portrait={portrait === "frame" ? undefined : portrait}
       data-print={invitationPrint(id)}
       data-collection={isCollectionScene(id) || undefined}
@@ -139,9 +142,15 @@ export function InvitationPage(props: {
           className={
             drawing ? styles.plate + " " + styles.engraving : styles.plate
           }
+          style={crop ? { backgroundPositionY: crop[0] + "%", height: crop[1] + "cqw" } : undefined}
           aria-hidden="true"
         >
-          {chapter === "directions" && isJourney(id) && <Engraving motif={motif} />}
+          {chapter === "directions" && isJourney(id) && (
+            <Engraving motif={motif} interior={pageNotes[id]?.[0]} />
+          )}
+          {chapter === "reply" && portrait !== "frame" && isJourney(id) && (
+            <JourneyMark id={id} />
+          )}
           {drawing && (
             <svg
               viewBox="0 0 220 84"
@@ -171,7 +180,7 @@ export function InvitationPage(props: {
       {children}
       {!intro && (
         <div className={styles.tail} aria-hidden="true">
-          {chapter === "reply" && isJourney(id) && <JourneyMark id={id} />}
+          {chapter === "reply" && portrait === "frame" && isJourney(id) && <JourneyMark id={id} />}
         </div>
       )}
     </div>

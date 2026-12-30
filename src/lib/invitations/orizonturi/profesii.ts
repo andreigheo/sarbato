@@ -49,8 +49,8 @@ export const profesii = {
       questions: [
         ["Trebuie să aduc CV tipărit?", "Poți arăta și versiunea digitală."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 5 iunie 2027, ca să putem pregăti locurile.",
+          "Cum găsesc standurile potrivite?",
+          "Menționează domeniul și experiența ta ca să te putem îndruma.",
         ],
       ],
     }),
@@ -109,8 +109,8 @@ export const profesii = {
           "După fotografia promoției, la același ghișeu.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:00. Prima oprire este la Aula de Medicină.",
+          "Cum înscriu familia la ceremonie?",
+          "Trece numele absolventului și numărul persoanelor care îl însoțesc.",
         ],
       ],
     }),
@@ -165,8 +165,8 @@ export const profesii = {
       questions: [
         ["Unde este sala?", "La etajul întâi, lângă biblioteca facultății."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 6 mai 2027.",
+          "Pot citi rezumatul înainte?",
+          "Da. Cere rezumatul tezei când confirmi participarea.",
         ],
       ],
     }),
@@ -220,8 +220,8 @@ export const profesii = {
       questions: [
         ["Cât durează un tur?", "Vizita ghidată durează 40 de minute."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 16 septembrie 2027, ca să putem pregăti locurile.",
+          "Cum alegem turul pentru copii?",
+          "Spune-ne ce subiect îi interesează și câți sunt în grup.",
         ],
       ],
     }),
@@ -279,8 +279,8 @@ export const profesii = {
           "Anunță dimensiunile lui în mesaj pentru a pregăti masa.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 16:00. Prima oprire este la Hubul Vest.",
+          "Pot veni fără echipă?",
+          "Da, înscrie-te ca spectator dacă nu prezinți un proiect.",
         ],
       ],
     }),
@@ -337,8 +337,8 @@ export const profesii = {
           "Fiecare are doar un minut pentru prezentare.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 18 septembrie 2027.",
+          "Ce pregătesc pentru discuții?",
+          "Gândește-te la o colaborare pe care ai vrea să o începi.",
         ],
       ],
     }),
@@ -393,8 +393,8 @@ export const profesii = {
       questions: [
         ["Cât durează cursul?", "Încheiem la ora 16:00 cu un plan individual."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 9 aprilie 2027, ca să putem pregăti locurile.",
+          "Pot propune un exercițiu?",
+          "Trimite situația pe care vrei să o exersezi, fără numele colegilor.",
         ],
       ],
     }),
@@ -453,8 +453,8 @@ export const profesii = {
           "Pornim de la o pagină goală și lucrăm pas cu pas.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 10:00. Prima oprire este la Laboratorul Pixel.",
+          "Am nevoie de laptopul meu?",
+          "Anunță-ne în avans dacă ai nevoie să împrumuți unul.",
         ],
       ],
     }),
@@ -508,8 +508,8 @@ export const profesii = {
       questions: [
         ["Câte persoane intră la audiție?", "Formăm grupe de opt persoane."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 9 iunie 2027.",
+          "Cum anunț publicația pe care o reprezint?",
+          "Scrie numele redacției la confirmare, ca să pregătim accesul presei.",
         ],
       ],
     }),
@@ -566,8 +566,8 @@ export const profesii = {
           "Ultimele două rânduri sunt în afara cadrului.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 30 martie 2027, ca să putem pregăti locurile.",
+          "Pot pune o întrebare invitatului?",
+          "Da. Trimite întrebarea înainte de episod și spune cui îi este adresată.",
         ],
       ],
     }),
@@ -625,8 +625,8 @@ export const profesii = {
           "La ieșire poți solicita dosarul în format digital.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 10:30. Prima oprire este la Centrul Civic.",
+          "Ce date trimit pentru acreditare?",
+          "Redacția și numele participanților. Menționează dacă aduci cameră video.",
         ],
       ],
     }),
@@ -681,8 +681,8 @@ export const profesii = {
       questions: [
         ["Se poate fotografia?", "Numai la punctele marcate de ghid."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 5 februarie 2027.",
+          "Ce încălțăminte port la tur?",
+          "Vino cu pantofi închiși. Spune-ne și mărimea echipamentului de protecție.",
         ],
       ],
     }),
@@ -739,8 +739,8 @@ export const profesii = {
           "Accesul în parcarea vizitatorilor se face din strada laterală.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 15 iulie 2027, ca să putem pregăti locurile.",
+          "Cum ridic ecusonul?",
+          "La intrare, pe numele tău. Spune-ne din partea cărei companii vii.",
         ],
       ],
     }),
@@ -798,8 +798,8 @@ export const profesii = {
           "Aduceți doar câte o întrebare pentru colegi.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:30. Prima oprire este la Pavilionul de pe Lac.",
+          "Cum cer un loc în microbuz?",
+          "Menționează în răspuns că dorești transport până la pavilion.",
         ],
       ],
     }),
@@ -854,8 +854,8 @@ export const profesii = {
       questions: [
         ["Aduc unelte?", "Punem la dispoziție pensule, mănuși și șorțuri."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 16 noiembrie 2027.",
+          "Pot ajuta dacă nu știu să pictez?",
+          "Da. Ne poți ajuta cu pregătirea materialelor.",
         ],
       ],
     }),
@@ -912,8 +912,8 @@ export const profesii = {
           "Șase luni, cu o întâlnire în fiecare lună.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 15 mai 2027, ca să putem pregăti locurile.",
+          "Pot veni ca mentor?",
+          "Da. Alege rolul și povestește-ne pe scurt despre experiența ta.",
         ],
       ],
     }),
@@ -971,8 +971,8 @@ export const profesii = {
           "La secretariatul din foaier, înainte de plen.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 08:30. Prima oprire este la Sala de Reuniuni.",
+          "Cum anunț delegația?",
+          "Indică filiala și numărul delegaților care vin din partea ei.",
         ],
       ],
     }),
@@ -1027,8 +1027,8 @@ export const profesii = {
       questions: [
         ["Pot veni cu o schiță?", "Da, o poți lăsa la panoul cu propuneri."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 9 septembrie 2027.",
+          "Cum anunț că am nevoie de acces adaptat?",
+          "Scrie-ne înainte de tur ce parte a traseului te interesează și de ce sprijin ai nevoie.",
         ],
       ],
     }),
@@ -1086,8 +1086,8 @@ export const profesii = {
           "Da, le rezervăm locuri la aceeași masă.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 3 februarie 2027, ca să putem pregăti locurile.",
+          "Unde trimit întrebările pentru bilanț?",
+          "Le poți lăsa odată cu confirmarea. Le discutăm în ultima sesiune.",
         ],
       ],
     }),
@@ -1145,8 +1145,8 @@ export const profesii = {
           "Da, sala se deschide la ora 17 pentru vizionare.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 17:00. Prima oprire este la Salonul de Artă.",
+          "Pot participa fără să licitez?",
+          "Da. Spune-ne dacă dorești să urmărești seara din public.",
         ],
       ],
     }),

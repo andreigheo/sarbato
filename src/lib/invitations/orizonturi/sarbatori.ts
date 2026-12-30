@@ -50,8 +50,8 @@ export const sarbatori = {
       questions: [
         ["Pot rămâne părinții?", "Da, am rezervat masa de lângă laborator."],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 8 martie 2027.",
+          "Trebuie să aducem șorțul?",
+          "Oferim noi șorțurile. Copiii pot veni în haine de joacă.",
         ],
       ],
     }),
@@ -103,8 +103,8 @@ export const sarbatori = {
       questions: [
         ["Ce facem dacă plouă?", "Avem o ladă cu nisip și în pavilion."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 17 octombrie 2027, ca să putem pregăti locurile.",
+          "Cum formăm echipele de exploratori?",
+          "Spune-ne vârsta fiecărui copil ca să pregătim grupele și trusele.",
         ],
       ],
     }),
@@ -159,8 +159,8 @@ export const sarbatori = {
       questions: [
         ["Putem aduce o mașinuță?", "Da, o trecem și pe ea în paradă."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 10:00. Prima oprire este la Atelierul de Joacă.",
+          "Ce scrie pe vestă?",
+          "Prenumele copilului, așa cum ni-l trimiți la confirmare.",
         ],
       ],
     }),
@@ -215,8 +215,8 @@ export const sarbatori = {
           "Toată aventura are loc în grădina împrejmuită.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 16 aprilie 2027.",
+          "Cum găsim comoara?",
+          "Primim hărți la începutul jocului și căutăm indiciile în grădină.",
         ],
       ],
     }),
@@ -269,8 +269,8 @@ export const sarbatori = {
       questions: [
         ["Avem nevoie de costume?", "Noi pregătim coronițele pentru toți."],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 10 iunie 2027, ca să putem pregăti locurile.",
+          "Alegem culoarea coroniței?",
+          "Da. Scrie-ne ce culoare preferă copilul, ca să pregătim hârtia.",
         ],
       ],
     }),
@@ -325,8 +325,8 @@ export const sarbatori = {
           "Petrecerea are loc în interior, fără piscină.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 16:00. Prima oprire este la Salonul Coral.",
+          "Pot rămâne la petrecere?",
+          "Da, spune-ne la confirmare câți adulți rămân cu cei mici.",
         ],
       ],
     }),
@@ -383,8 +383,8 @@ export const sarbatori = {
           "Un animator merge cu fiecare grupă pe tot traseul.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 11 aprilie 2027.",
+          "Ce apare pe ecusonul de astronaut?",
+          "Prenumele copilului. Trimite-l așa cum vrei să apară pe ecuson.",
         ],
       ],
     }),
@@ -439,8 +439,8 @@ export const sarbatori = {
           "Da, facem accesorii împreună la sosire.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 7 august 2027, ca să putem pregăti locurile.",
+          "Ce facem la atelier?",
+          "Ne pregătim coroanele pentru bal. Alege haine în care poți dansa.",
         ],
       ],
     }),
@@ -492,8 +492,8 @@ export const sarbatori = {
       questions: [
         ["Aduc un controller?", "Toate consolele au câte două controllere."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 16:00. Prima oprire este la Clubul Nivel.",
+          "Ce nume apare pe tabelă?",
+          "Numele tău de jucător. Trimite-l odată cu înscrierea.",
         ],
       ],
     }),
@@ -548,8 +548,8 @@ export const sarbatori = {
           "Părinții primesc formularul și condițiile circuitului înainte de eveniment.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 8 iulie 2027.",
+          "Pot veni doar în galerie?",
+          "Da, menționează că vii să susții piloții, fără să participi la curse.",
         ],
       ],
     }),
@@ -607,8 +607,8 @@ export const sarbatori = {
           "Fiecare echipă își poate păstra labirintul de carton.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 22 martie 2027, ca să putem pregăti locurile.",
+          "Au nevoie copiii de halat?",
+          "Îl primesc la atelier. Un tricou comod este suficient pe dedesubt.",
         ],
       ],
     }),
@@ -660,8 +660,8 @@ export const sarbatori = {
       questions: [
         ["Pot face un breloc în loc de brățară?", "Da, avem ambele variante."],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 15:00. Prima oprire este la Atelierul Mărgeluța.",
+          "Cum recunosc cutia mea?",
+          "Spune-ne ce inițială să punem pe ea când confirmi.",
         ],
       ],
     }),
@@ -712,8 +712,8 @@ export const sarbatori = {
           "La prima întâlnire sunt suficiente hainele de drumeție.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 1 mai 2027.",
+          "Cum anunț ora de preluare?",
+          "Trece patrula și ora la care ajung părinții.",
         ],
       ],
     }),
@@ -771,8 +771,8 @@ export const sarbatori = {
           "Fiecare meșter primește comenzi direct la stand.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 8 octombrie 2027, ca să putem pregăti locurile.",
+          "Cum aleg un atelier?",
+          "Scrie-ne la ce meșteșug vrei să rămâi și câți veniți.",
         ],
       ],
     }),
@@ -830,8 +830,8 @@ export const sarbatori = {
           "Grupurile coboară la intrarea în sat.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:30. Prima oprire este la Moara de pe Vale.",
+          "Pot veni direct la cămin?",
+          "Da. Spune-ne că ne întâlnim acolo, ca să nu te așteptăm pe potecă.",
         ],
       ],
     }),
@@ -889,8 +889,8 @@ export const sarbatori = {
           "Fiecare echipă vine cu vasul și ustensilele proprii.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 15 februarie 2027.",
+          "Cum înscriu echipa la concurs?",
+          "Trimite numele echipei și preparatul pe care îl veți găti.",
         ],
       ],
     }),
@@ -948,8 +948,8 @@ export const sarbatori = {
           "Da, fiecare copil pleacă cu dovleacul pictat.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 10 octombrie 2027, ca să putem pregăti locurile.",
+          "Cum înscriu copiii la pictură?",
+          "Anunță câți copii pictează și câte persoane rămân la masă.",
         ],
       ],
     }),
@@ -1007,8 +1007,8 @@ export const sarbatori = {
           "Traseul are aproximativ doi kilometri, cu trei opriri.",
         ],
         [
-          "La ce oră ne întâlnim?",
-          "Vă așteptăm la 09:00. Prima oprire este la Poarta a III-a.",
+          "Cum anunț o clasă de elevi?",
+          "Menționează că vii cu o clasă și câte persoane sunt în grup.",
         ],
       ],
     }),
@@ -1066,8 +1066,8 @@ export const sarbatori = {
           "Da, avem loc în sală și pentru cei care nu merg pe traseu.",
         ],
         [
-          "Cum anunț o schimbare?",
-          "Dacă se schimbă numărul de persoane, anunță organizatorii înainte de 16 decembrie 2027.",
+          "Cum primim ceata acasă?",
+          "Spune-ne că vrei să fii gazdă când anunți grupul de colindători.",
         ],
       ],
     }),
@@ -1129,8 +1129,8 @@ export const sarbatori = {
           "În sala căminului, cu o oră înainte de paradă.",
         ],
         [
-          "Până când pot confirma?",
-          "Primim confirmările până pe 21 decembrie 2027, ca să putem pregăti locurile.",
+          "Pot urmări alaiul fără mască?",
+          "Da. Spune-ne dacă participi la alai sau privești din piață.",
         ],
       ],
     }),

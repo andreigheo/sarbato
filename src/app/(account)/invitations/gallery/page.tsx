@@ -19,6 +19,7 @@ import {
 } from "@/components/invitations/template-choices";
 import { useAccountChoices } from "@/components/invitations/use-account-choices";
 import { CinematicReveal } from "@/components/invitations/cinematic-reveal";
+import { ReplyDialog } from "@/components/invitations/reply-sheet";
 import { InvitationRenderer } from "@/components/invitations/invitation-renderer";
 import { invitationExperienceFromResource } from "@/components/invitations/invitation-experience";
 import {
@@ -148,6 +149,7 @@ function Gallery() {
   const [mode, setMode] = useState<Opening>(
     () => readOpening(params.get("opening")) ?? "model",
   );
+  const [replyOpen, setReplyOpen] = useState(false);
   const [preview, setPreview] = useState<Template>();
   const [replay, setReplay] = useState(0);
   const { included } = choices;
@@ -266,7 +268,7 @@ function Gallery() {
       <Modal
         open={!!preview}
         title={preview?.name}
-        onClose={() => setPreview(undefined)}
+        onClose={() => replyOpen ? setReplyOpen(false) : setPreview(undefined)}
         size="sm"
       >
         {preview && snapshot && (
@@ -301,7 +303,9 @@ function Gallery() {
                 "Andreea",
               )}
             >
+              {replyOpen && <ReplyDialog snapshot={snapshot} onClose={() => setReplyOpen(false)} />}
               <InvitationRenderer
+                onRsvp={() => setReplyOpen(true)}
                 snapshot={snapshot}
                 resolveMedia={(_, url) => url || ""}
               />
