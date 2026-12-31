@@ -1,0 +1,44 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <application android:label="@string/app_name" android:theme="@style/LaunchTheme"
+        android:usesCleartextTraffic="${cleartext}" android:allowBackup="false" android:icon="@drawable/sarbato">
+        <service android:name=".PdfPreviewService" android:exported="false" android:isolatedProcess="true"/>
+        <activity android:name=".EntryActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".DocumentCameraActivity" android:exported="false"
+            android:excludeFromRecents="true"/>
+        <activity android:name=".InviteActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" android:excludeFromRecents="true"/>
+        <activity android:name=".VerificationLinkActivity" android:exported="true"
+            android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize"
+            android:label="Deschide linkul în Sarbato">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/verify-email"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/magic-link"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/reset-password"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/invitation"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/vendor-invitation"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/guest"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/guest/rsvp"/>
+                <data android:scheme="${verifyScheme}" android:host="${verifyHost}" android:path="/guest/companion"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".LaunchActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

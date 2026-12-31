@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp" android:height="74dp"
+    android:viewportWidth="72" android:viewportHeight="74">
+    <path
+        android:fillColor="#706024" android:strokeColor="#504416"
+        android:strokeLineJoin="round" android:strokeWidth="0.5"
+        android:pathData="M69,73 C61,63 48,58 37,49 C29,42 24,32 21,22 C26,32 30,39 38,47 C49,56 62,61 70.5,71 Q70.6,72.7 69,73 Z"/>
+    <path
+        android:strokeColor="#63541C" android:strokeLineCap="round" android:strokeWidth="1.45"
+        android:pathData="M31,42 Q27,37 21,35 M38,48 Q32,42 33,33 M46,55 Q38,50 31,51 M55,60 Q49,55 49,49 M64,66 Q57,63 51,64 M65,67 Q61,62 62,58"/>
+    <path
+        android:fillColor="#968839" android:strokeColor="#504417"
+        android:strokeLineJoin="round" android:strokeWidth="1.25"
+        android:pathData="M22,23 C16,20 10,10 11.6,2 Q12.1,0.2 14,1.8 C20,6 23.8,15 22,23 Z
+            M24,35.6 C16,35.6 6,34 1.8,26.8 Q0.6,24.5 3.4,24.4 C11,23.5 18,28 24,35.6 Z
+            M33,37 C28,30 29,20 36,14.7 Q38,13.4 38.8,16 C40.6,23 35.6,29 33,37 Z
+            M34.7,51.3 C27,51.2 24,57.4 14.4,54.7 Q7.2,52.4 11.6,49 C18,43.8 28.5,46 34.7,51.3 Z
+            M49.4,52.5 C43.6,46.6 42.6,34 48.8,28.5 Q52.7,25.5 53.8,31 C55.6,39 50.8,43.2 49.4,52.5 Z
+            M54.5,63.8 C48,64.4 45,72.2 34,69 Q30.8,67 35.2,63.9 C40.5,60 48.4,60.9 54.5,63.8 Z
+            M62,59.7 C59,55 57.4,47.5 61,42 Q62.6,39.7 64,43 C68,50.2 64.4,54 62,59.7 Z"/>
+    <path
+        android:strokeColor="#C5AE5A" android:strokeLineCap="round" android:strokeWidth="1.1"
+        android:pathData="M13,5 Q13.7,13 19,19 M4,27 Q10,32.4 19,33.3 M32,30 Q30.8,23.5 36,17 M13,51 Q19,47.8 28,49.5 M47,46 Q44.7,35 50,30 M36,66 Q41,62.4 49,63.4 M61.4,54 Q59,49 61.5,44"/>
+    <path
+        android:strokeColor="#594B18" android:strokeLineCap="round" android:strokeWidth="1"
+        android:pathData="M13.5,3 Q18,15 22,23 M4,26 Q13,29 24,35.6 M37.4,17 Q33,25 33,37 M12,51 Q23,49 34.7,51.3 M51.8,29.3 Q47,39 49.4,52.5 M35,67 Q44,63.4 54.5,63.8 M62.2,43 Q63.5,50 62,59.7"/>
+</vector>

@@ -1,0 +1,43 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.2.1'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20'
+    }
+}
+apply plugin: 'com.android.application'
+
+android {
+    namespace = 'ro.sarbato.mobile'
+    buildFeatures { buildConfig = true }
+    compileSdk = 37
+    defaultConfig {
+        applicationId = 'ro.sarbato.mobile'
+        manifestPlaceholders = [cleartext: "false", verifyHost: "sarbato.space", verifyScheme: "https"]
+        buildConfigField 'String', 'API_BASE', '"https://sarbato.space/api/v1"'
+        buildConfigField 'boolean', 'FEATURE_MAGIC_LINK_ENABLED',
+            providers.gradleProperty('FEATURE_MAGIC_LINK_ENABLED').orElse('true').get().toBoolean().toString()
+        buildConfigField 'long', 'MAGIC_WAIT_MS', '900000L'
+        minSdk = 30
+        targetSdk = 37
+        versionCode = 6
+        versionName = '0.2.4'
+    }
+    buildTypes.debug.applicationIdSuffix = '.debug'
+    buildTypes {
+        localQa {
+            initWith debug
+            // Exercise the waiting page in isolation. Never change server expiry or public builds.
+            if (providers.gradleProperty('QA_SHORT_MAGIC_WAIT').orElse('false').get().toBoolean()) {
+                buildConfigField 'long', 'MAGIC_WAIT_MS', '8000L'
+            }
+            applicationIdSuffix = ".localqa"
+            manifestPlaceholders = [cleartext: "true", verifyHost: "127.0.0.1", verifyScheme: "http"]
+            buildConfigField "String", "API_BASE", "\"http://127.0.0.1:4000/api/v1\""
+        }
+    }
+    sourceSets.main.res.srcDir '../shared/res'
+}

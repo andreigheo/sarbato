@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Storage Access Framework fixture. MANAGE_DOCUMENTS is required of callers only. -->
+        <provider android:name=".ExpiredPhotoProvider"
+            android:authorities="${applicationId}.photo-denied"
+            android:exported="true" android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS"
+            android:label="Sarbato QA">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER"/>
+            </intent-filter>
+        </provider>
+        <!-- ADB shell may launch this sender only in the isolated localQa build. -->
+        <activity android:name=".ShareTestActivity" android:exported="true"
+            android:permission="android.permission.DUMP" android:excludeFromRecents="true"/>
+        <activity android:name=".PauseTestActivity" android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:permission="android.permission.DUMP" android:excludeFromRecents="true"/>
+    </application>
+</manifest>

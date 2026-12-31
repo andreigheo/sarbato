@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Sarbato</string>
+    <string name="launch_description">Sarbato, organizator de evenimente</string>
+    <color name="launch_plum">#400F3C</color>
+    <style name="LaunchTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#481138</item>
+        <item name="android:windowBackground">@color/launch_plum</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_plum</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>
