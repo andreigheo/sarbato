@@ -88,7 +88,7 @@
       "browserslist@<=4.28.6": "4.28.7",
       "nanoid@>=3.0.0 <3.3.18": "3.3.18",
       "deepmerge-ts@<8.0.0": "8.0.2",
-      "js-yaml@4": "4.3.2",
+      "js-yaml@4": "4.3.3",
       "js-yaml@5": "5.4.1",
       "brace-expansion": "5.0.12",
       "@grpc/grpc-js@<1.14.5": "1.14.5",
