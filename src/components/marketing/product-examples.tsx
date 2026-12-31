@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   Star,
   List,
   RotateCcw,
@@ -133,7 +134,12 @@ export function GuestsSurface() {
         <tbody>
           {rows.map((guest) => (
             <tr key={guest.name}>
-              <th scope="row">{guest.name}</th>
+              <th scope="row">
+                <span className={styles.person}>
+                  <Avatar name={guest.name} size="sm" />
+                  {guest.name}
+                </span>
+              </th>
               <td>{guest.segment}</td>
               <td>
                 {guest.confirmed ? (
@@ -142,7 +148,10 @@ export function GuestsSurface() {
                     {guests.confirmed}
                   </span>
                 ) : (
-                  guests.waiting
+                  <span className={styles.waiting}>
+                    <Clock3 aria-hidden />
+                    {guests.waiting}
+                  </span>
                 )}
               </td>
             </tr>

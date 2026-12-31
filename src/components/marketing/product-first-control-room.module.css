@@ -1233,20 +1233,15 @@
   .mobileCommerceLead {
     display: inline;
   }
-
-  .story[data-story-id="furnizori"] .productPanel {
-    padding: clamp(0.875rem, 4vw, 1.125rem);
-    border-radius: 1rem;
-  }
 }
 
 .productPanel {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 0.65rem;
+  border-radius: 1rem;
   padding: 1.45rem;
   background: var(--paper);
-  box-shadow: 0 5px 13px rgba(41, 25, 40, 0.04);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--plum) 6%, transparent);
 }
 
 .finalCta {
@@ -2729,8 +2724,8 @@
 
   .productPanel {
     border-color: #e5dfe2;
-    border-radius: 0.82rem;
-    padding: 0.78rem;
+    border-radius: 1rem;
+    padding: clamp(0.875rem, 4vw, 1.125rem);
     box-shadow: 0 4px 11px rgb(41 25 40 / 4%);
   }
 
