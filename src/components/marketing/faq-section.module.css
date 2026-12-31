@@ -89,10 +89,9 @@
   height: 2.5rem;
   flex: 0 0 auto;
   border: 1px solid #c9c0cc;
-  border-radius: 0.5rem;
+  border-radius: 50%;
   background: rgb(255 255 255 / 48%);
-  transition: border-color 180ms ease, background-color 180ms ease,
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 180ms ease, background-color 180ms ease;
 }
 
 .toggle::before,
@@ -101,7 +100,7 @@
   top: 50%;
   left: 50%;
   width: 0.85rem;
-  height: 1px;
+  height: 2px;
   background: #3b183f;
   content: "";
   transform: translate(-50%, -50%);
@@ -114,12 +113,14 @@
 .item[open] .toggle {
   border-color: #3b183f;
   background: #3b183f;
-  transform: rotate(45deg);
 }
 
-.item[open] .toggle::before,
+.item[open] .toggle::before {
+  background: var(--paper);
+}
+
 .item[open] .toggle::after {
-  background: #fff9ff;
+  display: none;
 }
 
 .item p {
@@ -227,37 +228,42 @@
 
   .item {
     border: 1px solid #d8ced7;
-    border-radius: 0.52rem;
+    border-radius: 0.875rem;
     background: #fff;
   }
 
+  .item[open] {
+    border-color: var(--plum);
+    background: var(--plum-soft);
+  }
+
   .item + .item {
-    margin-top: 0.45rem;
+    margin-top: 0.625rem;
   }
 
   .item summary {
-    min-height: 2.75rem;
-    gap: 0.6rem;
-    padding: 0.85rem;
+    min-height: 3.5rem;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
   }
 
   .question {
     font-family: inherit;
     font-size: 1rem;
-    font-weight: 560;
+    font-weight: 600;
     line-height: 1.4;
   }
 
   .toggle {
-    width: 1.45rem;
-    height: 1.45rem;
+    width: 1.875rem;
+    height: 1.875rem;
     border: 0;
-    background: transparent;
+    background: var(--plum-soft);
   }
 
   .toggle::before,
   .toggle::after {
-    width: 0.55rem;
+    width: 0.75rem;
   }
 
   .item[open] .toggle {
@@ -265,9 +271,9 @@
   }
 
   .item p {
-    padding: 0 0.85rem 1rem;
-    font-size: 1rem;
-    line-height: 1.6;
+    padding: 0 1rem 1rem;
+    font-size: 0.9625rem;
+    line-height: 1.55;
   }
 }
 

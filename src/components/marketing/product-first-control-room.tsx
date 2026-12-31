@@ -641,7 +641,11 @@ function GuestsSurface() {
             <tbody>
               {chapter.rows.map((row, index) => (
                 <tr key={row[0]}>
-                  <td data-label="Nume">{row[0]}</td>
+                  <td data-label="Nume">
+                    <span className={styles.guestName} data-initial={row[0].slice(0, 1)}>
+                      {row[0]}
+                    </span>
+                  </td>
                   <td data-label="Email">{row[1]}</td>
                   <td data-label="Segment">{row[2]}</td>
                   <td data-label="Status RSVP">

@@ -1384,6 +1384,10 @@
 }
 
 .storyCopy a {
+  justify-content: center;
+  border-radius: 0.65rem;
+  padding-inline: 1rem;
+  background: var(--plum);
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -1392,10 +1396,14 @@
   align-self: flex-start;
   gap: 0.65rem;
   margin-top: 1.25rem;
-  color: var(--plum);
+  color: var(--paper);
   font-size: 0.83rem;
   font-weight: 720;
   text-decoration: none;
+}
+
+.storyCopy a:hover {
+  background: var(--plum-dark);
 }
 
 .storyCopy a svg {
@@ -1411,10 +1419,10 @@
   position: relative;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 0.65rem;
+  border-radius: 1rem;
   padding: 1.45rem;
   background: var(--paper);
-  box-shadow: 0 5px 13px rgba(41, 25, 40, 0.04);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--plum) 6%, transparent);
 }
 
 .panelHeading,
@@ -1522,8 +1530,8 @@
 }
 
 .planningViewSwitch > .planningViewActive {
-  color: var(--plum);
-  background: var(--plum-soft);
+  color: var(--paper);
+  background: var(--plum);
   font-weight: 680;
 }
 
@@ -1703,10 +1711,38 @@
   stroke-width: 1.7;
 }
 
+.guestName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  vertical-align: middle;
+}
+
+.guestName::before {
+  display: inline-grid;
+  flex: 0 0 1.35em;
+  height: 1.35em;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--plum);
+  background: var(--plum-soft);
+  content: attr(data-initial);
+  font-weight: 700;
+}
+
 .guestsPanel .status {
   gap: 0.35rem;
   padding-inline: 0;
   background: transparent;
+}
+
+.guestsPanel .statussuccess {
+  background: var(--sage-soft);
+}
+
+.guestsPanel .statusdanger {
+  color: var(--muted);
+  background: var(--plum-soft);
 }
 
 .guestsPanel .status::before {
@@ -4646,8 +4682,8 @@
 
   .productPanel {
     border-color: #e5dfe2;
-    border-radius: 0.82rem;
-    padding: 0.78rem;
+    border-radius: 1rem;
+    padding: clamp(0.875rem, 4vw, 1.125rem);
     box-shadow: 0 4px 11px rgb(41 25 40 / 4%);
   }
 
@@ -4735,7 +4771,7 @@
     display: block;
     grid-column: auto;
     color: var(--ink);
-    font-size: 0.68rem;
+    font-size: 0.8rem;
     line-height: 1.3;
   }
 
